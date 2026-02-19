@@ -49,61 +49,72 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final isLargeScreen = ResponsiveUtils.isLargeScreen(context);
+    final showSidebar = ResponsiveUtils.showSidebar(context);
     
-    return ResponsiveWrapper(
-      backgroundColor: const Color(0xFF1a1a2e),
-      child: Scaffold(
-        body: PageView(
-          controller: _pageController,
-          physics: const NeverScrollableScrollPhysics(),
-          children: _pages,
+    // En tablet/desktop: usar WebLayout con sidebar
+    if (showSidebar) {
+      return WebLayout(
+        selectedIndex: _selectedIndex,
+        onNavigate: _onTap,
+        rightPanel: const RightStatsPanel(
+          streak: 5,
+          xp: 120,
+          hearts: 4,
+          leaguePosition: 7,
+          leagueName: 'Plata',
         ),
-        bottomNavigationBar: Container(
-          padding: EdgeInsets.only(
-            bottom: isLargeScreen ? 12 : 8, 
-            top: isLargeScreen ? 12 : 8,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.08),
-                blurRadius: 20,
-                offset: const Offset(0, -5),
+        child: _pages[_selectedIndex],
+      );
+    }
+    
+    // En móvil: usar bottom navigation bar
+    return Scaffold(
+      body: PageView(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        children: _pages,
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 20,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _NavBarItem(
+                icon: Icons.home_rounded,
+                label: 'Aprender',
+                isSelected: _selectedIndex == 0,
+                onTap: () => _onTap(0),
+              ),
+              _NavBarItem(
+                icon: Icons.fitness_center_rounded,
+                label: 'Practicar',
+                isSelected: _selectedIndex == 1,
+                onTap: () => _onTap(1),
+              ),
+              _NavBarItem(
+                icon: Icons.emoji_events_rounded,
+                label: 'Ranking',
+                isSelected: _selectedIndex == 2,
+                onTap: () => _onTap(2),
+              ),
+              _NavBarItem(
+                icon: Icons.person_rounded,
+                label: 'Perfil',
+                isSelected: _selectedIndex == 3,
+                onTap: () => _onTap(3),
               ),
             ],
-          ),
-          child: SafeArea(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _NavBarItem(
-                  icon: Icons.home_rounded,
-                  label: 'Aprender',
-                  isSelected: _selectedIndex == 0,
-                  onTap: () => _onTap(0),
-                ),
-                _NavBarItem(
-                  icon: Icons.fitness_center_rounded,
-                  label: 'Practicar',
-                  isSelected: _selectedIndex == 1,
-                  onTap: () => _onTap(1),
-                ),
-                _NavBarItem(
-                  icon: Icons.emoji_events_rounded,
-                  label: 'Ranking',
-                  isSelected: _selectedIndex == 2,
-                  onTap: () => _onTap(2),
-                ),
-                _NavBarItem(
-                  icon: Icons.person_rounded,
-                  label: 'Perfil',
-                  isSelected: _selectedIndex == 3,
-                  onTap: () => _onTap(3),
-                ),
-              ],
-            ),
           ),
         ),
       ),
