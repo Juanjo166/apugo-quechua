@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "550497792750",
+    "project_id": "apugo-a6a3e",
+    "storage_bucket": "apugo-a6a3e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:550497792750:android:c9bc3456c7cb5c98fa79ff",
+        "android_client_info": {
+          "package_name": "com.example.duolingo_clone"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0ProubK5NQi_XBHzYJQmfC-KXRU00zzw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

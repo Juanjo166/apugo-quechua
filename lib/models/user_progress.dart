@@ -1,0 +1,208 @@
+/// Modelo que representa el progreso del usuario en la app
+class UserProgress {
+  final String uid;
+  final String email;
+  final int totalXp;
+  final int streak;
+  final int hearts;
+  final int crowns;
+  final String league;
+  final DateTime joinedAt;
+  final DateTime lastActivityAt;
+  final Map<int, LessonProgress> lessonsProgress;
+  final Map<String, DateTime> unlockedAchievements; // ID -> fecha de desbloqueo
+  final int perfectLessons; // Lecciones sin errores
+  final int practiceCompleted; // Sesiones de práctica completadas
+
+  UserProgress({
+    required this.uid,
+    required this.email,
+    this.totalXp = 0,
+    this.streak = 0,
+    this.hearts = 5,
+    this.crowns = 0,
+    this.league = 'Bronce',
+    DateTime? joinedAt,
+    DateTime? lastActivityAt,
+    Map<int, LessonProgress>? lessonsProgress,
+    Map<String, DateTime>? unlockedAchievements,
+    this.perfectLessons = 0,
+    this.practiceCompleted = 0,
+  })  : joinedAt = joinedAt ?? DateTime.now(),
+        lastActivityAt = lastActivityAt ?? DateTime.now(),
+        lessonsProgress = lessonsProgress ?? {},
+        unlockedAchievements = unlockedAchievements ?? {};
+
+  /// Crea una instancia desde un documento de Firestore
+  factory UserProgress.fromFirestore(Map<String, dynamic> data, String uid) {
+    Map<int, LessonProgress> lessons = {};
+    
+    if (data['lessonsProgress'] != null) {
+      final lessonsData = data['lessonsProgress'] as Map<String, dynamic>;
+      lessonsData.forEach((key, value) {
+        lessons[int.parse(key)] = LessonProgress.fromMap(value);
+      });
+    }
+
+    Map<String, DateTime> achievements = {};
+    if (data['unlockedAchievements'] != null) {
+      final achievementsData = data['unlockedAchievements'] as Map<String, dynamic>;
+      achievementsData.forEach((key, value) {
+        achievements[key] = value.toDate();
+      });
+    }
+
+    return UserProgress(
+      uid: uid,
+      email: data['email'] ?? '',
+      totalXp: data['totalXp'] ?? 0,
+      streak: data['streak'] ?? 0,
+      hearts: data['hearts'] ?? 5,
+      crowns: data['crowns'] ?? 0,
+      league: data['league'] ?? 'Bronce',
+      joinedAt: data['joinedAt']?.toDate() ?? DateTime.now(),
+      lastActivityAt: data['lastActivityAt']?.toDate() ?? DateTime.now(),
+      lessonsProgress: lessons,
+      unlockedAchievements: achievements,
+      perfectLessons: data['perfectLessons'] ?? 0,
+      practiceCompleted: data['practiceCompleted'] ?? 0,
+    );
+  }
+
+  /// Convierte a Map para guardar en Firestore
+  Map<String, dynamic> toFirestore() {
+    Map<String, dynamic> lessonsMap = {};
+    lessonsProgress.forEach((key, value) {
+      lessonsMap[key.toString()] = value.toMap();
+    });
+
+    Map<String, dynamic> achievementsMap = {};
+    unlockedAchievements.forEach((key, value) {
+      achievementsMap[key] = value;
+    });
+
+    return {
+      'email': email,
+      'totalXp': totalXp,
+      'streak': streak,
+      'hearts': hearts,
+      'crowns': crowns,
+      'league': league,
+      'joinedAt': joinedAt,
+      'lastActivityAt': lastActivityAt,
+      'lessonsProgress': lessonsMap,
+      'unlockedAchievements': achievementsMap,
+      'perfectLessons': perfectLessons,
+      'practiceCompleted': practiceCompleted,
+    };
+  }
+
+  /// Crea una copia con valores actualizados
+  UserProgress copyWith({
+    int? totalXp,
+    int? streak,
+    int? hearts,
+    int? crowns,
+    String? league,
+    DateTime? lastActivityAt,
+    Map<int, LessonProgress>? lessonsProgress,
+    Map<String, DateTime>? unlockedAchievements,
+    int? perfectLessons,
+    int? practiceCompleted,
+  }) {
+    return UserProgress(
+      uid: uid,
+      email: email,
+      totalXp: totalXp ?? this.totalXp,
+      streak: streak ?? this.streak,
+      hearts: hearts ?? this.hearts,
+      crowns: crowns ?? this.crowns,
+      league: league ?? this.league,
+      joinedAt: joinedAt,
+      lastActivityAt: lastActivityAt ?? this.lastActivityAt,
+      lessonsProgress: lessonsProgress ?? this.lessonsProgress,
+      unlockedAchievements: unlockedAchievements ?? this.unlockedAchievements,
+      perfectLessons: perfectLessons ?? this.perfectLessons,
+      practiceCompleted: practiceCompleted ?? this.practiceCompleted,
+    );
+  }
+
+  /// Verifica si un logro está desbloqueado
+  bool isAchievementUnlocked(String achievementId) {
+    return unlockedAchievements.containsKey(achievementId);
+  }
+
+  /// Obtiene el número de lecciones completadas
+  int get completedLessonsCount {
+    return lessonsProgress.values.where((l) => l.isCompleted).length;
+  }
+
+  /// Verifica si una lección está completada
+  bool isLessonCompleted(int lessonNumber) {
+    return lessonsProgress[lessonNumber]?.isCompleted ?? false;
+  }
+
+  /// Verifica si una lección está desbloqueada
+  bool isLessonUnlocked(int lessonNumber) {
+    if (lessonNumber == 1) return true; // La primera siempre está desbloqueada
+    return isLessonCompleted(lessonNumber - 1);
+  }
+
+  /// Obtiene el progreso de una lección (0.0 a 1.0)
+  double getLessonProgressValue(int lessonNumber) {
+    return lessonsProgress[lessonNumber]?.progressPercent ?? 0.0;
+  }
+}
+
+/// Progreso de una lección individual
+class LessonProgress {
+  final bool isCompleted;
+  final int bestScore;
+  final int timesCompleted;
+  final double progressPercent;
+  final DateTime? lastCompletedAt;
+
+  LessonProgress({
+    this.isCompleted = false,
+    this.bestScore = 0,
+    this.timesCompleted = 0,
+    this.progressPercent = 0.0,
+    this.lastCompletedAt,
+  });
+
+  factory LessonProgress.fromMap(Map<String, dynamic> data) {
+    return LessonProgress(
+      isCompleted: data['isCompleted'] ?? false,
+      bestScore: data['bestScore'] ?? 0,
+      timesCompleted: data['timesCompleted'] ?? 0,
+      progressPercent: (data['progressPercent'] ?? 0.0).toDouble(),
+      lastCompletedAt: data['lastCompletedAt']?.toDate(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'isCompleted': isCompleted,
+      'bestScore': bestScore,
+      'timesCompleted': timesCompleted,
+      'progressPercent': progressPercent,
+      'lastCompletedAt': lastCompletedAt,
+    };
+  }
+
+  LessonProgress copyWith({
+    bool? isCompleted,
+    int? bestScore,
+    int? timesCompleted,
+    double? progressPercent,
+    DateTime? lastCompletedAt,
+  }) {
+    return LessonProgress(
+      isCompleted: isCompleted ?? this.isCompleted,
+      bestScore: bestScore ?? this.bestScore,
+      timesCompleted: timesCompleted ?? this.timesCompleted,
+      progressPercent: progressPercent ?? this.progressPercent,
+      lastCompletedAt: lastCompletedAt ?? this.lastCompletedAt,
+    );
+  }
+}
