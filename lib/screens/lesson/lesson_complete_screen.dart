@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../widgets/animations.dart';
 import '../../services/audio_service.dart';
 
@@ -69,9 +70,11 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
 
   @override
   Widget build(BuildContext context) {
-    return ConfettiWidget(
-      isPlaying: _showConfetti && widget.isPerfect,
-      child: Scaffold(
+    return ResponsiveWrapper(
+      backgroundColor: const Color(0xFF1a1a2e),
+      child: ConfettiWidget(
+        isPlaying: _showConfetti && widget.isPerfect,
+        child: Scaffold(
         backgroundColor: AppColors.background,
         body: SafeArea(
           child: Padding(
@@ -250,6 +253,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
             ),
           ),
         ),
+      ),
       ),
     );
   }

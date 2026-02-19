@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../data/lesson_data.dart';
 import '../../widgets/button_3d.dart';
 import '../../widgets/animations.dart';
@@ -329,7 +330,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     }
     final q = questions[currentQuestion];
 
-    return Scaffold(
+    return ResponsiveWrapper(
+      backgroundColor: const Color(0xFF1a1a2e),
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close, color: Colors.grey),
@@ -438,6 +441,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           ),
           _buildBottomPanel(q),
         ],
+      ),
       ),
     );
   }

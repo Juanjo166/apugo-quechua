@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../widgets/button_3d.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -54,8 +55,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
+    return ResponsiveWrapper(
+      backgroundColor: AppColors.primaryDark,
+      child: Scaffold(
+        body: Container(
         decoration: const BoxDecoration(
           image: DecorationImage(
             image: NetworkImage(
@@ -123,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

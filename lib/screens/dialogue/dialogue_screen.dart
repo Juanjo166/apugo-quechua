@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../data/dialogue_data.dart';
 import '../../services/audio_service.dart';
 import '../../services/firestore_service.dart';
@@ -273,7 +274,9 @@ class _DialogueScreenState extends State<DialogueScreen>
         _currentStepIndex < _steps.length ? _steps[_currentStepIndex] : null;
     final progress = (_currentStepIndex + 1) / _steps.length;
 
-    return Scaffold(
+    return ResponsiveWrapper(
+      backgroundColor: const Color(0xFF1a1a2e),
+      child: Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -324,6 +327,7 @@ class _DialogueScreenState extends State<DialogueScreen>
           // Área de interacción
           if (currentStep != null) _buildInteractionArea(currentStep),
         ],
+      ),
       ),
     );
   }
