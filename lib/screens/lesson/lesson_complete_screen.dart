@@ -73,7 +73,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
     return ConfettiWidget(
         isPlaying: _showConfetti && widget.isPerfect,
         child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.scaffoldBg,
         body: SafeArea(
           child: ResponsiveBody(
             maxWidth: 600,
