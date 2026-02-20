@@ -347,10 +347,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 1.5,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+                crossAxisCount: 3,
+                childAspectRatio: 0.95,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
               ),
               itemCount: achievements.length.clamp(0, 6), // Mostrar solo 6
               itemBuilder: (context, index) {
@@ -385,12 +385,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return GestureDetector(
       onTap: () => _showAchievementDetails(achievement),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: achievement.isUnlocked 
               ? AppColors.primary.withValues(alpha: 0.08) 
               : context.subtleBg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: achievement.isUnlocked 
                 ? AppColors.primary.withValues(alpha: 0.3) 
@@ -403,15 +403,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               achievement.emoji,
               style: TextStyle(
-                fontSize: 28,
+                fontSize: 22,
                 color: achievement.isUnlocked ? null : Colors.grey,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               achievement.title,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: achievement.isUnlocked ? context.textPrimary : context.textSecondary,
               ),

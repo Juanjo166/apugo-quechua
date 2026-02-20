@@ -33,7 +33,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
         title: Text(
           '🏆 Ranking',
