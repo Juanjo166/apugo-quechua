@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../data/dialogue_data.dart';
 import '../../services/audio_service.dart';
@@ -184,7 +185,7 @@ class _DialogueScreenState extends State<DialogueScreen>
             const SizedBox(height: 8),
             Text(
               'Completaste el diálogo',
-              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 16, color: context.textSecondary),
             ),
             const SizedBox(height: 24),
 
@@ -263,7 +264,7 @@ class _DialogueScreenState extends State<DialogueScreen>
             color: color,
           ),
         ),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        Text(label, style: TextStyle(fontSize: 12, color: context.textSecondary)),
       ],
     );
   }
@@ -277,20 +278,20 @@ class _DialogueScreenState extends State<DialogueScreen>
     return ResponsiveWrapper(
       backgroundColor: const Color(0xFF1a1a2e),
       child: Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.surfaceColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.grey),
+          icon: Icon(Icons.close, color: context.iconDefault),
           onPressed: () => _showExitConfirmation(),
         ),
         title: Column(
           children: [
             Text(
               widget.dialogueTitle,
-              style: const TextStyle(
-                color: Colors.black87,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -300,7 +301,7 @@ class _DialogueScreenState extends State<DialogueScreen>
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: progress,
-                backgroundColor: Colors.grey[300],
+                backgroundColor: context.isDark ? Colors.grey.shade700 : Colors.grey[300],
                 valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
                 minHeight: 6,
               ),
@@ -401,7 +402,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                   item['speaker'] ?? 'NPC',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[600],
+                    color: context.textSecondary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -409,7 +410,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.cardColor,
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
@@ -455,7 +456,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                       const SizedBox(height: 4),
                       Text(
                         item['spanish'],
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        style: TextStyle(fontSize: 14, color: context.textSecondary),
                       ),
                     ],
                   ),
@@ -485,7 +486,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                   'Tú',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[600],
+                    color: context.textSecondary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -562,10 +563,10 @@ class _DialogueScreenState extends State<DialogueScreen>
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.cardColor,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withOpacity(context.isDark ? 0.2 : 0.1),
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),
@@ -597,7 +598,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                         width: double.infinity,
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey[300]!),
+                          border: Border.all(color: context.borderColor),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Column(
@@ -615,7 +616,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                               opt['spanish'],
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.grey[600],
+                                color: context.textSecondary,
                               ),
                             ),
                           ],
@@ -711,10 +712,10 @@ class _DialogueScreenState extends State<DialogueScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withOpacity(context.isDark ? 0.2 : 0.1),
             blurRadius: 10,
             offset: const Offset(0, -5),
           ),

@@ -132,8 +132,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildLoginCard() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final fieldColor = isDark ? Colors.white.withOpacity(0.08) : Colors.grey.shade100;
+    
     return Card(
       elevation: 8,
+      color: cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -143,18 +150,19 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               Text(
                 _isLogin ? '¡Bienvenido de nuevo!' : 'Crea tu perfil',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: textColor,
                 ),
               ),
               const SizedBox(height: 24),
               TextFormField(
                 controller: _emailController,
+                style: TextStyle(color: textColor),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.grey.shade100,
+                  fillColor: fieldColor,
                   labelText: 'Correo electrónico',
                   prefixIcon: const Icon(Icons.email_outlined),
                   border: OutlineInputBorder(
@@ -168,9 +176,10 @@ class _LoginScreenState extends State<LoginScreen> {
               TextFormField(
                 controller: _passwordController,
                 obscureText: true,
+                style: TextStyle(color: textColor),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.grey.shade100,
+                  fillColor: fieldColor,
                   labelText: 'Contraseña',
                   prefixIcon: const Icon(Icons.lock_outline),
                   border: OutlineInputBorder(

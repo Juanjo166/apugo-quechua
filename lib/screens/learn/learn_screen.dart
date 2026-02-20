@@ -36,7 +36,7 @@ class _LearnScreenState extends State<LearnScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: context.scaffoldBg,
       body: StreamBuilder<UserProgress?>(
         stream: _firestoreService.userProgressStream(),
         builder: (context, snapshot) {
@@ -227,11 +227,11 @@ class _LearnScreenState extends State<LearnScreen>
                 margin: const EdgeInsets.symmetric(horizontal: 20),
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.cardColor,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withOpacity(context.isDark ? 0.3 : 0.1),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -329,7 +329,7 @@ class _LearnScreenState extends State<LearnScreen>
         Text(
           label,
           style: TextStyle(
-            color: Colors.grey.shade600,
+            color: context.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -341,7 +341,7 @@ class _LearnScreenState extends State<LearnScreen>
     return Container(
       width: 1,
       height: 50,
-      color: Colors.grey.shade200,
+      color: context.dividerClr,
     );
   }
 
@@ -514,7 +514,7 @@ class _LearnScreenState extends State<LearnScreen>
             Text(
               'Los corazones se regeneran 1 cada 30 minutos.\n¡Vuelve pronto o practica para mejorar!',
               style: TextStyle(
-                color: Colors.grey.shade600,
+                color: context.textSecondary,
                 fontSize: 15,
                 height: 1.4,
               ),
@@ -588,7 +588,7 @@ class _LearnScreenState extends State<LearnScreen>
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: Colors.grey.shade600,
+                    color: context.textSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -736,7 +736,7 @@ class _LearnScreenState extends State<LearnScreen>
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                   color:
-                      isUnlocked ? Colors.grey.shade800 : Colors.grey.shade500,
+                      isUnlocked ? context.textPrimary : context.textSecondary,
                 ),
               ),
               if (isCompleted)

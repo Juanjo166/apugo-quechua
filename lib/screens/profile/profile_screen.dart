@@ -51,7 +51,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.scaffoldBg,
       body: StreamBuilder<UserProgress?>(
         stream: _userProgressStream,
         builder: (context, snapshot) {
@@ -62,20 +62,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // App Bar simple
               SliverAppBar(
                 floating: true,
-                backgroundColor: Colors.white,
+                backgroundColor: context.surfaceColor,
                 elevation: 0,
                 centerTitle: true,
-                title: const Text(
+                title: Text(
                   'Perfil',
                   style: TextStyle(
-                    color: Colors.black87,
+                    color: context.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 17,
                   ),
                 ),
                 actions: [
                   IconButton(
-                    icon: Icon(Icons.settings_outlined, color: Colors.grey.shade600),
+                    icon: Icon(Icons.settings_outlined, color: context.iconDefault),
                     onPressed: () => _showSettings(),
                   ),
                 ],
@@ -149,10 +149,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Nombre
         Text(
           username,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 4),
@@ -162,7 +162,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           email ?? '',
           style: TextStyle(
             fontSize: 14,
-            color: Colors.grey.shade500,
+            color: context.textSecondary,
           ),
         ),
         const SizedBox(height: 12),
@@ -184,7 +184,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -196,7 +196,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             text,
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey.shade700,
+              color: context.textSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -223,10 +223,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 8),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 2),
@@ -234,7 +234,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           label,
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey.shade500,
+            color: context.textSecondary,
           ),
         ),
       ],
@@ -253,7 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -264,16 +264,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Text(
                 'Nivel $level',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
+                  color: context.textPrimary,
                 ),
               ),
               Text(
                 '${(progressPercent * 100).toInt()}%',
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey.shade600,
+                  color: context.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -285,7 +286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: LinearProgressIndicator(
               value: progressPercent,
               minHeight: 8,
-              backgroundColor: Colors.grey.shade200,
+              backgroundColor: context.dividerClr,
               valueColor: AlwaysStoppedAnimation(AppColors.primary),
             ),
           ),
@@ -294,7 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             '${nextLevelXp - totalXp} XP para nivel ${level + 1}',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey.shade500,
+              color: context.textSecondary,
             ),
           ),
         ],
@@ -388,12 +389,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: BoxDecoration(
           color: achievement.isUnlocked 
               ? AppColors.primary.withValues(alpha: 0.08) 
-              : Colors.grey.shade50,
+              : context.subtleBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: achievement.isUnlocked 
                 ? AppColors.primary.withValues(alpha: 0.3) 
-                : Colors.grey.shade200,
+                : context.borderColor,
           ),
         ),
         child: Column(
@@ -412,7 +413,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: achievement.isUnlocked ? Colors.black87 : Colors.grey.shade400,
+                color: achievement.isUnlocked ? context.textPrimary : context.textSecondary,
               ),
               textAlign: TextAlign.center,
               maxLines: 1,
@@ -440,7 +441,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               )
             else
               Icon(Icons.lock_outline, 
-                color: Colors.grey.shade400, 
+                color: context.textSecondary, 
                 size: 14,
               ),
           ],
@@ -453,7 +454,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     HapticFeedback.lightImpact();
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: context.sheetBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -467,7 +468,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: context.handleColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -480,7 +481,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration: BoxDecoration(
                   color: achievement.isUnlocked 
                       ? Colors.amber.withValues(alpha: 0.1)
-                      : Colors.grey.shade100,
+                      : context.subtleBg,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -498,9 +499,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // Título
               Text(
                 achievement.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -510,7 +512,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 achievement.description,
                 style: TextStyle(
                   fontSize: 16,
-                  color: Colors.grey.shade600,
+                  color: context.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -522,7 +524,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration: BoxDecoration(
                   color: achievement.isUnlocked 
                       ? Colors.green.withValues(alpha: 0.1)
-                      : Colors.grey.shade100,
+                      : context.subtleBg,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -542,7 +544,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         fontWeight: FontWeight.w600,
                         color: achievement.isUnlocked 
                             ? Colors.green 
-                            : Colors.grey.shade600,
+                            : context.textSecondary,
                       ),
                     ),
                   ],
@@ -556,7 +558,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Desbloqueado el ${_formatFullDate(achievement.unlockedAt!)}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey.shade500,
+                    color: context.textSecondary,
                   ),
                 ),
               ],
@@ -619,7 +621,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required VoidCallback onTap,
     bool isDestructive = false,
   }) {
-    final color = isDestructive ? Colors.red : Colors.black87;
+    final color = isDestructive ? Colors.red : context.textPrimary;
     
     return Material(
       color: Colors.transparent,
@@ -633,7 +635,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: Colors.grey.shade100),
+              bottom: BorderSide(color: context.dividerClr),
             ),
           ),
           child: Row(
@@ -649,7 +651,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
-              Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
+              Icon(Icons.chevron_right, color: context.textSecondary, size: 20),
             ],
           ),
         ),
@@ -661,7 +663,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     HapticFeedback.lightImpact();
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: context.sheetBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -676,7 +678,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: context.handleColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -688,7 +690,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _audioService.isSoundEnabled 
                         ? Icons.volume_up_rounded 
                         : Icons.volume_off_rounded,
-                    color: Colors.grey.shade700,
+                    color: context.iconDefault,
                   ),
                   title: const Text('Efectos de sonido'),
                   trailing: Switch(
@@ -719,9 +721,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildSettingItem(IconData icon, String title) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: Colors.grey.shade700),
+      leading: Icon(icon, color: context.iconDefault),
       title: Text(title),
-      trailing: Icon(Icons.chevron_right, color: Colors.grey.shade400),
+      trailing: Icon(Icons.chevron_right, color: context.textSecondary),
       onTap: () => Navigator.pop(context),
     );
   }
@@ -736,7 +738,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Cancelar', style: TextStyle(color: Colors.grey.shade600)),
+            child: Text('Cancelar', style: TextStyle(color: context.textSecondary)),
           ),
           TextButton(
             onPressed: () {
@@ -792,19 +794,19 @@ class _AllAchievementsScreen extends StatelessWidget {
     final lockedAchievements = achievements.where((a) => !a.isUnlocked).toList();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.surfaceColor,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Todos los Logros',
           style: TextStyle(
-            color: Colors.black87,
+            color: context.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          icon: Icon(Icons.arrow_back, color: context.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -827,6 +829,7 @@ class _AllAchievementsScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildSummaryItem(
+                  context,
                   '${unlockedAchievements.length}',
                   'Desbloqueados',
                   Icons.emoji_events,
@@ -835,9 +838,10 @@ class _AllAchievementsScreen extends StatelessWidget {
                 Container(
                   width: 1,
                   height: 40,
-                  color: Colors.grey.shade300,
+                  color: context.dividerClr,
                 ),
                 _buildSummaryItem(
+                  context,
                   '${lockedAchievements.length}',
                   'Por desbloquear',
                   Icons.lock_outline,
@@ -880,7 +884,7 @@ class _AllAchievementsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSummaryItem(String value, String label, IconData icon, Color color) {
+  Widget _buildSummaryItem(BuildContext context, String value, String label, IconData icon, Color color) {
     return Column(
       children: [
         Icon(icon, color: color, size: 28),
@@ -896,7 +900,7 @@ class _AllAchievementsScreen extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey.shade600,
+            color: context.textSecondary,
           ),
         ),
       ],
@@ -910,12 +914,12 @@ class _AllAchievementsScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: achievement.isUnlocked 
             ? AppColors.primary.withValues(alpha: 0.05)
-            : Colors.grey.shade50,
+            : context.subtleBg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: achievement.isUnlocked 
               ? AppColors.primary.withValues(alpha: 0.2)
-              : Colors.grey.shade200,
+              : context.borderColor,
         ),
       ),
       child: Row(
@@ -948,7 +952,7 @@ class _AllAchievementsScreen extends StatelessWidget {
                   achievement.title,
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: achievement.isUnlocked ? Colors.black87 : Colors.grey,
+                    color: achievement.isUnlocked ? context.textPrimary : context.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -956,9 +960,7 @@ class _AllAchievementsScreen extends StatelessWidget {
                   achievement.description,
                   style: TextStyle(
                     fontSize: 12,
-                    color: achievement.isUnlocked 
-                        ? Colors.grey.shade600 
-                        : Colors.grey.shade400,
+                    color: context.textSecondary,
                   ),
                 ),
               ],
@@ -969,7 +971,7 @@ class _AllAchievementsScreen extends StatelessWidget {
               if (achievement.isUnlocked)
                 Icon(Icons.check_circle, color: AppColors.primary, size: 24)
               else
-                Icon(Icons.lock_outline, color: Colors.grey.shade400, size: 24),
+                Icon(Icons.lock_outline, color: context.textSecondary, size: 24),
               const SizedBox(height: 4),
               Text(
                 '+${achievement.rewardXp} XP',

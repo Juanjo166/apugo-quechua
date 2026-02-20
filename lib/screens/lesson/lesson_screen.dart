@@ -179,7 +179,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             const SizedBox(height: 12),
             Text(
               'Los corazones se regeneran con el tiempo. Vuelve más tarde o practica para ganar más.',
-              style: TextStyle(color: Colors.grey.shade600),
+              style: TextStyle(color: context.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -335,10 +335,10 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
       child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.grey),
+          icon: Icon(Icons.close, color: context.iconDefault),
           onPressed: () => Navigator.pop(context),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: context.surfaceColor,
         elevation: 0,
         title: ClipRRect(
           borderRadius: BorderRadius.circular(10),
@@ -349,7 +349,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                 value: _progressAnimation.value,
                 minHeight: 16,
                 color: widget.color,
-                backgroundColor: Colors.grey.shade200,
+                backgroundColor: context.isDark ? Colors.grey.shade700 : Colors.grey.shade200,
               );
             },
           ),
@@ -360,7 +360,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             margin: const EdgeInsets.only(right: 16),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: hearts > 0 ? Colors.red.shade50 : Colors.grey.shade200,
+              color: hearts > 0 ? (context.isDark ? Colors.red.withOpacity(0.15) : Colors.red.shade50) : context.subtleBg,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -450,9 +450,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     bool isSelected = selectedAnswer == text;
     bool isCorrect = text == correct;
 
-    Color baseColor = Colors.white;
-    Color borderColor = Colors.grey.shade300;
-    Color textColor = Colors.black87;
+    Color baseColor = context.cardColor;
+    Color borderColor = context.borderColor;
+    Color textColor = context.textPrimary;
 
     if (showResult && isCorrect) {
       baseColor = AppColors.successLight;
@@ -549,7 +549,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           height: 60,
           decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: Colors.grey.shade300, width: 2),
+              bottom: BorderSide(color: context.borderColor, width: 2),
             ),
           ),
           child: Row(
@@ -572,8 +572,8 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           children: pool
               .map((w) => ActionChip(
                     label: Text(w),
-                    backgroundColor: Colors.white,
-                    side: BorderSide(color: Colors.grey.shade300),
+                    backgroundColor: context.cardColor,
+                    side: BorderSide(color: context.borderColor),
                     onPressed: () => setState(() => selectedWords.add(w)),
                   ))
               .toList(),
@@ -592,9 +592,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
       decoration: BoxDecoration(
         color: showResult
             ? (isCorrect ? AppColors.successLight : AppColors.errorLight)
-            : Colors.white,
+            : context.surfaceColor,
         border: Border(
-          top: BorderSide(color: Colors.grey.shade200, width: 2),
+          top: BorderSide(color: context.dividerClr, width: 2),
         ),
       ),
       child: Column(

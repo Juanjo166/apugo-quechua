@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import '../services/pronunciation_service.dart';
 import '../data/pronunciation_data.dart';
 
@@ -109,7 +110,7 @@ class _AudioButtonState extends State<AudioButton>
             _pronunciationService.getPhoneticGuide(widget.text),
             style: TextStyle(
               fontSize: 11,
-              color: Colors.grey[600],
+              color: context.textSecondary,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -141,7 +142,7 @@ class PronunciationCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -196,7 +197,7 @@ class PronunciationCard extends StatelessWidget {
                         spanishTranslation!,
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.grey[600],
+                          color: context.textSecondary,
                         ),
                       ),
                     ],

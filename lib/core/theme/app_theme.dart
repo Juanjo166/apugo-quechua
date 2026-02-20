@@ -147,3 +147,20 @@ class AppTheme {
   // Legacy - para compatibilidad
   static ThemeData get theme => lightTheme;
 }
+
+/// Extension para acceder fácilmente a colores temáticos
+extension ThemeColors on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  Color get scaffoldBg => isDark ? AppColors.darkBackground : AppColors.lightBackground;
+  Color get surfaceColor => isDark ? AppColors.darkSurface : AppColors.lightSurface;
+  Color get cardColor => isDark ? AppColors.darkCard : AppColors.lightCard;
+  Color get textPrimary => isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+  Color get textSecondary => isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+  Color get borderColor => isDark ? AppColors.darkBorder : AppColors.lightBorder;
+  Color get fieldColor => isDark ? Colors.white.withOpacity(0.08) : Colors.grey.shade100;
+  Color get subtleBg => isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade50;
+  Color get dividerClr => isDark ? AppColors.darkBorder.withOpacity(0.5) : Colors.grey.shade200;
+  Color get iconDefault => isDark ? AppColors.darkTextSecondary : Colors.grey.shade600;
+  Color get sheetBg => isDark ? AppColors.darkSurface : Colors.white;
+  Color get handleColor => isDark ? Colors.white.withOpacity(0.3) : Colors.grey.shade300;
+}

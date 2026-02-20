@@ -58,7 +58,7 @@ class _PracticeScreenState extends State<PracticeScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: context.scaffoldBg,
       body: StreamBuilder<UserProgress?>(
         stream: _userProgressStream,
         builder: (context, snapshot) {
@@ -102,12 +102,12 @@ class _PracticeScreenState extends State<PracticeScreen>
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Text(
+                        Text(
                           'Modos de Práctica',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1a1a2e),
+                            color: context.textPrimary,
                           ),
                         ),
                       ],
@@ -300,11 +300,11 @@ class _PracticeScreenState extends State<PracticeScreen>
         margin: const EdgeInsets.symmetric(horizontal: 20),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.cardColor,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withOpacity(context.isDark ? 0.2 : 0.08),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -320,14 +320,14 @@ class _PracticeScreenState extends State<PracticeScreen>
               color: Colors.red,
               onTap: hearts < 5 ? () => _showRefillDialog() : null,
             ),
-            Container(width: 1, height: 40, color: Colors.grey.shade200),
+            Container(width: 1, height: 40, color: context.dividerClr),
             _buildStatItem(
               icon: Icons.local_fire_department_rounded,
               value: '$streak',
               label: 'Racha',
               color: Colors.orange,
             ),
-            Container(width: 1, height: 40, color: Colors.grey.shade200),
+            Container(width: 1, height: 40, color: context.dividerClr),
             _buildStatItem(
               icon: Icons.star_rounded,
               value: '$totalXP',
@@ -372,7 +372,7 @@ class _PracticeScreenState extends State<PracticeScreen>
             label,
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey.shade600,
+              color: context.textSecondary,
             ),
           ),
         ],
@@ -432,7 +432,7 @@ class _PracticeScreenState extends State<PracticeScreen>
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.cardColor,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -488,7 +488,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                           fontWeight: FontWeight.bold,
                           color: isLocked
                               ? Colors.grey.shade500
-                              : const Color(0xFF1a1a2e),
+                              : context.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -498,7 +498,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                           fontSize: 14,
                           color: isLocked
                               ? Colors.grey.shade400
-                              : Colors.grey.shade600,
+                              : context.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -509,7 +509,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                         ),
                         decoration: BoxDecoration(
                           color: isLocked
-                              ? Colors.grey.shade100
+                              ? context.subtleBg
                               : gradientColors[0].withOpacity(0.1),
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -532,7 +532,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: isLocked
-                        ? Colors.grey.shade100
+                        ? context.subtleBg
                         : gradientColors[0].withOpacity(0.1),
                     shape: BoxShape.circle,
                   ),
@@ -580,9 +580,9 @@ class _PracticeScreenState extends State<PracticeScreen>
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: context.sheetBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -591,7 +591,7 @@ class _PracticeScreenState extends State<PracticeScreen>
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: context.handleColor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -617,7 +617,7 @@ class _PracticeScreenState extends State<PracticeScreen>
               'Los corazones se regeneran automáticamente\n1 cada 30 minutos',
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey.shade600,
+                color: context.textSecondary,
                 height: 1.5,
               ),
               textAlign: TextAlign.center,
@@ -630,7 +630,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                     onPressed: () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: BorderSide(color: Colors.grey.shade300),
+                      side: BorderSide(color: context.borderColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -638,7 +638,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                     child: Text(
                       'Esperar',
                       style: TextStyle(
-                        color: Colors.grey.shade700,
+                        color: context.textPrimary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

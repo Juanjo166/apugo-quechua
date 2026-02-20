@@ -280,7 +280,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                 'No tienes errores pendientes.\n¡Sigue practicando para mantenerlo así!',
                 style: TextStyle(
                   fontSize: 16,
-                  color: Colors.grey.shade600,
+                  color: context.textSecondary,
                   height: 1.5,
                 ),
                 textAlign: TextAlign.center,
@@ -331,7 +331,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
                         value: _progressAnimation?.value ?? 0,
-                        backgroundColor: Colors.grey.shade200,
+                        backgroundColor: context.isDark ? Colors.grey.shade700 : Colors.grey.shade200,
                         valueColor: const AlwaysStoppedAnimation(Colors.red),
                         minHeight: 12,
                       ),
@@ -421,7 +421,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
             type == 'sentence' ? 'Ordena las palabras:' : 'Selecciona la respuesta correcta:',
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey.shade600,
+              color: context.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -450,9 +450,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
         final isSelected = selectedAnswer == option;
         final isCorrect = option == q['correct'];
         
-        Color bgColor = Colors.white;
-        Color borderColor = Colors.grey.shade300;
-        Color textColor = Colors.black87;
+        Color bgColor = context.cardColor;
+        Color borderColor = context.borderColor;
+        Color textColor = context.textPrimary;
         
         if (showResult) {
           if (isCorrect) {
@@ -514,14 +514,14 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
           constraints: const BoxConstraints(minHeight: 80),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: context.subtleBg,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: showResult
                   ? (selectedAnswer == questions[currentQuestion]['correct']
                       ? Colors.green
                       : Colors.red)
-                  : Colors.grey.shade300,
+                  : context.borderColor,
               width: 2,
             ),
           ),
@@ -534,7 +534,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.cardColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.red.shade300),
                     boxShadow: [
@@ -568,9 +568,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.cardColor,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: context.borderColor),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.05),
@@ -738,7 +738,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                 'Has repasado ${questions.length} errores',
                 style: TextStyle(
                   fontSize: 16,
-                  color: Colors.grey.shade600,
+                  color: context.textSecondary,
                 ),
               ),
               const SizedBox(height: 32),
@@ -746,11 +746,11 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.cardColor,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withOpacity(context.isDark ? 0.15 : 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -765,14 +765,14 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                       label: 'Correctas',
                       color: Colors.green,
                     ),
-                    Container(width: 1, height: 50, color: Colors.grey.shade200),
+                    Container(width: 1, height: 50, color: context.dividerClr),
                     _buildStatColumn(
                       icon: Icons.percent,
                       value: '$accuracy%',
                       label: 'Precisión',
                       color: Colors.blue,
                     ),
-                    Container(width: 1, height: 50, color: Colors.grey.shade200),
+                    Container(width: 1, height: 50, color: context.dividerClr),
                     _buildStatColumn(
                       icon: Icons.error_outline,
                       value: '$remainingErrors',
@@ -843,7 +843,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
           label,
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey.shade600,
+            color: context.textSecondary,
           ),
         ),
       ],

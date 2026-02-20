@@ -111,10 +111,10 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                   delay: 1,
                   child: Text(
                     widget.isPerfect ? '¡Perfecto!' : '¡Lección Completada!',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -126,7 +126,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                     widget.lessonTitle,
                     style: TextStyle(
                       fontSize: 18,
-                      color: AppColors.textSecondary,
+                      color: context.textSecondary,
                     ),
                   ),
                 ),
@@ -155,7 +155,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                                 size: index == 1 ? 80 : 60,
                                 color: isEarned
                                     ? AppColors.warning
-                                    : Colors.grey.shade300,
+                                    : (context.isDark ? Colors.grey.shade600 : Colors.grey.shade300),
                               ),
                             ),
                           );
@@ -172,11 +172,11 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                   child: Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.cardColor,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withOpacity(context.isDark ? 0.15 : 0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -194,7 +194,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                         Container(
                           width: 1,
                           height: 40,
-                          color: Colors.grey.shade200,
+                          color: context.dividerClr,
                         ),
                         _StatItem(
                           icon: Icons.check_circle_rounded,
@@ -205,7 +205,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                         Container(
                           width: 1,
                           height: 40,
-                          color: Colors.grey.shade200,
+                          color: context.dividerClr,
                         ),
                         _StatItem(
                           icon: Icons.percent_rounded,
@@ -280,17 +280,17 @@ class _StatItem extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: context.textPrimary,
           ),
         ),
         Text(
           label,
           style: TextStyle(
             fontSize: 12,
-            color: AppColors.textSecondary,
+            color: context.textSecondary,
           ),
         ),
       ],

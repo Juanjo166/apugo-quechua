@@ -35,14 +35,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           '🏆 Ranking',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: context.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: context.surfaceColor,
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
@@ -160,8 +160,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Colors.amber.shade50,
-            Colors.white,
+            context.isDark ? Colors.amber.withOpacity(0.08) : Colors.amber.shade50,
+            context.scaffoldBg,
           ],
         ),
       ),
@@ -249,7 +249,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 12,
-              color: isMe ? AppColors.primary : AppColors.textPrimary,
+              color: isMe ? AppColors.primary : context.textPrimary,
             ),
           ),
         ),
@@ -258,7 +258,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           '$xp XP',
           style: TextStyle(
             fontSize: 11,
-            color: AppColors.textSecondary,
+            color: context.textSecondary,
           ),
         ),
         const SizedBox(height: 8),
@@ -324,12 +324,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             ),
           ),
           const SizedBox(width: 16),
-          const Expanded(
+          Expanded(
             child: Text(
               'Tu posición actual',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -363,12 +363,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isMe ? AppColors.primary.withOpacity(0.1) : Colors.white,
+        color: isMe ? AppColors.primary.withOpacity(0.1) : context.cardColor,
         borderRadius: BorderRadius.circular(12),
         border: isMe ? Border.all(color: AppColors.primary, width: 2) : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withOpacity(context.isDark ? 0.15 : 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -384,19 +384,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
-                color: isMe ? AppColors.primary : AppColors.textSecondary,
+                color: isMe ? AppColors.primary : context.textSecondary,
               ),
             ),
           ),
           // Avatar
           CircleAvatar(
             radius: 20,
-            backgroundColor: isMe ? AppColors.primary : Colors.grey.shade200,
+            backgroundColor: isMe ? AppColors.primary : (context.isDark ? Colors.grey.shade700 : Colors.grey.shade200),
             child: Text(
               displayName[0].toUpperCase(),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: isMe ? Colors.white : AppColors.textPrimary,
+                color: isMe ? Colors.white : context.textPrimary,
               ),
             ),
           ),
@@ -410,7 +410,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                   isMe ? '$displayName (Tú)' : displayName,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: isMe ? AppColors.primary : AppColors.textPrimary,
+                    color: isMe ? AppColors.primary : context.textPrimary,
                   ),
                 ),
                 if (streak > 0)
@@ -422,7 +422,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                         ' $streak días',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.textSecondary,
                         ),
                       ),
                     ],
@@ -436,14 +436,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             decoration: BoxDecoration(
               color: isMe 
                   ? AppColors.primary.withOpacity(0.2) 
-                  : Colors.grey.shade100,
+                  : context.subtleBg,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               '$xp XP',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: isMe ? AppColors.primary : AppColors.textPrimary,
+                color: isMe ? AppColors.primary : context.textPrimary,
               ),
             ),
           ),

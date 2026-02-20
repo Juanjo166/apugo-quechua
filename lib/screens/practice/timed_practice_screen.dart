@@ -230,7 +230,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     final q = questions[currentQuestion];
 
     return Scaffold(
-      backgroundColor: Colors.blue.shade50,
+      backgroundColor: context.isDark ? context.scaffoldBg : Colors.blue.shade50,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close, color: Colors.white),
@@ -315,10 +315,10 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
                   const SizedBox(height: 20),
                   Text(
                     q['question'],
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: context.textPrimary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -344,8 +344,8 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     bool isSelected = selectedAnswer == text;
     bool isCorrect = text == correct;
 
-    Color bgColor = Colors.white;
-    Color borderColor = Colors.grey.shade300;
+    Color bgColor = context.cardColor;
+    Color borderColor = context.borderColor;
 
     if (showResult && isCorrect) {
       bgColor = AppColors.successLight;
@@ -385,7 +385,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.blue : Colors.black87,
+                    color: isSelected ? Colors.blue : context.textPrimary,
                   ),
                 ),
               ),
@@ -419,7 +419,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
               border: Border.all(
                 color: showResult 
                     ? (isCorrect ? AppColors.success : AppColors.error)
-                    : Colors.grey.shade300,
+                    : context.borderColor,
                 width: 2,
               ),
             ),
@@ -463,12 +463,12 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.cardColor,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300, width: 2),
+                  border: Border.all(color: context.borderColor, width: 2),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.shade300,
+                      color: context.borderColor,
                       offset: const Offset(0, 3),
                       blurRadius: 0,
                     ),
@@ -476,8 +476,8 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
                 ),
                 child: Text(
                   word,
-                  style: const TextStyle(
-                    color: Colors.black87,
+                  style: TextStyle(
+                    color: context.textPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
                   ),
@@ -555,7 +555,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.cardColor,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -572,7 +572,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
                         Container(
                           width: 1,
                           height: 50,
-                          color: Colors.grey.shade200,
+                          color: context.dividerClr,
                         ),
                         _buildStatItem(
                           icon: Icons.check_circle,
@@ -661,7 +661,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
           label,
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey.shade600,
+            color: context.textSecondary,
           ),
         ),
       ],
