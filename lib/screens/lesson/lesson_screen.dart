@@ -457,15 +457,15 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     if (showResult && isCorrect) {
       baseColor = context.isDark ? AppColors.success.withOpacity(0.15) : AppColors.successLight;
       borderColor = AppColors.success;
-      textColor = AppColors.success;
+      textColor = context.isDark ? Colors.white : AppColors.success;
     } else if (showResult && isSelected && !isCorrect) {
       baseColor = context.isDark ? AppColors.error.withOpacity(0.15) : AppColors.errorLight;
       borderColor = AppColors.error;
-      textColor = AppColors.error;
+      textColor = context.isDark ? Colors.white : AppColors.error;
     } else if (isSelected) {
       baseColor = context.isDark ? Colors.blue.withOpacity(0.15) : Colors.blue.shade50;
       borderColor = Colors.blue;
-      textColor = Colors.blue;
+      textColor = context.isDark ? Colors.white : Colors.blue;
     }
 
     Widget optionContent = AnimatedContainer(
@@ -477,7 +477,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
         border: Border.all(color: borderColor, width: 2),
         boxShadow: [
           BoxShadow(
-            color: borderColor,
+            color: context.isDark ? borderColor.withOpacity(0.4) : borderColor,
             offset: const Offset(0, 4),
             blurRadius: 0,
           )
