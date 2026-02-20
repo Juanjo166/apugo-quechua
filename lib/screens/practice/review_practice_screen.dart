@@ -196,20 +196,13 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   @override
   Widget build(BuildContext context) {
     if (isCompleted) {
-      return ResponsiveWrapper(
-        backgroundColor: context.isDark ? context.scaffoldBg : Colors.green,
-        maxWidth: 600,
-        child: _buildCompletedScreen(),
-      );
+      return _buildCompletedScreen();
     }
 
     final q = questions[currentQuestion];
     final lessonInfo = _getLessonInfo(q);
 
-    return ResponsiveWrapper(
-      backgroundColor: context.isDark ? context.scaffoldBg : Colors.green.shade50,
-      maxWidth: 600,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: context.isDark ? context.scaffoldBg : Colors.green.shade50,
       appBar: AppBar(
         leading: IconButton(
@@ -266,7 +259,9 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
           ),
         ],
       ),
-      body: Column(
+      body: ResponsiveBody(
+        maxWidth: 600,
+        child: Column(
         children: [
           // Indicador de lección
           Container(
@@ -606,7 +601,9 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
     return Scaffold(
       backgroundColor: isPerfect ? Colors.amber : Colors.green,
       body: SafeArea(
-        child: Padding(
+        child: ResponsiveBody(
+          maxWidth: 600,
+          child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -728,6 +725,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
               ),
             ],
           ),
+        ),
         ),
       ),
     );

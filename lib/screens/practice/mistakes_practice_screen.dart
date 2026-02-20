@@ -227,7 +227,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
       content = Scaffold(
         backgroundColor: context.scaffoldBg,
         body: SafeArea(
-          child: Column(
+          child: ResponsiveBody(
+            maxWidth: 600,
+            child: Column(
             children: [
               _buildHeader(),
               Expanded(
@@ -236,15 +238,12 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               _buildBottomPanel(),
             ],
           ),
+          ),
         ),
       );
     }
 
-    return ResponsiveWrapper(
-      backgroundColor: context.scaffoldBg,
-      maxWidth: 600,
-      child: content,
-    );
+    return content;
   }
 
   Widget _buildEmptyState() {
@@ -259,7 +258,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
         ),
       ),
       body: Center(
-        child: Padding(
+        child: ResponsiveBody(
+          maxWidth: 600,
+          child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -311,6 +312,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -714,7 +716,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
+        child: ResponsiveBody(
+          maxWidth: 600,
+          child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -821,6 +825,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               ),
             ],
           ),
+        ),
         ),
       ),
     );

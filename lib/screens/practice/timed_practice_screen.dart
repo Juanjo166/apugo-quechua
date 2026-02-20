@@ -225,19 +225,12 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
   @override
   Widget build(BuildContext context) {
     if (gameOver) {
-      return ResponsiveWrapper(
-        backgroundColor: context.isDark ? context.scaffoldBg : (completedAllQuestions ? AppColors.success : Colors.blue),
-        maxWidth: 600,
-        child: _buildGameOverScreen(),
-      );
+      return _buildGameOverScreen();
     }
 
     final q = questions[currentQuestion];
 
-    return ResponsiveWrapper(
-      backgroundColor: context.isDark ? context.scaffoldBg : Colors.blue.shade50,
-      maxWidth: 600,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: context.isDark ? context.scaffoldBg : Colors.blue.shade50,
       appBar: AppBar(
         leading: IconButton(
@@ -305,7 +298,9 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
           ],
         ),
       ),
-      body: Column(
+      body: ResponsiveBody(
+        maxWidth: 600,
+        child: Column(
         children: [
           Expanded(
             child: Padding(
@@ -541,7 +536,9 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     return Scaffold(
       backgroundColor: completedAllQuestions ? AppColors.success : Colors.blue,
       body: SafeArea(
-        child: Padding(
+        child: ResponsiveBody(
+          maxWidth: 600,
+          child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -644,6 +641,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
               ),
             ],
           ),
+        ),
         ),
       ),
     );

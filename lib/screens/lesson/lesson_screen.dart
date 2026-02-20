@@ -330,10 +330,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     }
     final q = questions[currentQuestion];
 
-    return ResponsiveWrapper(
-      backgroundColor: context.isDark ? context.scaffoldBg : const Color(0xFF1a1a2e),
-      maxWidth: 600,
-      child: Scaffold(
+    return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: Icon(Icons.close, color: context.iconDefault),
@@ -393,10 +390,12 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
+      body: ResponsiveBody(
+        maxWidth: 600,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

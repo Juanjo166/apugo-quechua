@@ -275,10 +275,7 @@ class _DialogueScreenState extends State<DialogueScreen>
         _currentStepIndex < _steps.length ? _steps[_currentStepIndex] : null;
     final progress = (_currentStepIndex + 1) / _steps.length;
 
-    return ResponsiveWrapper(
-      backgroundColor: context.isDark ? context.scaffoldBg : const Color(0xFF1a1a2e),
-      maxWidth: 600,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: context.scaffoldBg,
       appBar: AppBar(
         backgroundColor: context.surfaceColor,
@@ -311,7 +308,9 @@ class _DialogueScreenState extends State<DialogueScreen>
         ),
         centerTitle: true,
       ),
-      body: Column(
+      body: ResponsiveBody(
+        maxWidth: 600,
+        child: Column(
         children: [
           // Historial de conversación
           Expanded(

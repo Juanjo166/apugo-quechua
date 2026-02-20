@@ -70,17 +70,16 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(
-      backgroundColor: context.isDark ? context.scaffoldBg : const Color(0xFF1a1a2e),
-      maxWidth: 600,
-      child: ConfettiWidget(
+    return ConfettiWidget(
         isPlaying: _showConfetti && widget.isPerfect,
         child: Scaffold(
         backgroundColor: AppColors.background,
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
+          child: ResponsiveBody(
+            maxWidth: 600,
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Spacer(),

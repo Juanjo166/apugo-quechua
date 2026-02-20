@@ -55,11 +55,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(
-      backgroundColor: AppColors.primaryDark,
-      maxWidth: 500,
-      child: Scaffold(
-        body: Container(
+    return Scaffold(
+      body: Container(
         decoration: const BoxDecoration(
           image: DecorationImage(
             image: NetworkImage(
@@ -75,9 +72,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         child: SafeArea(
           child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
+            child: ResponsiveBody(
+              maxWidth: 500,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
                 children: [
                   // Logo animado simple
                   TweenAnimationBuilder(
