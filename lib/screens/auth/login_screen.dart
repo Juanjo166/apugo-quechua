@@ -57,6 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return ResponsiveWrapper(
       backgroundColor: AppColors.primaryDark,
+      maxWidth: 500,
       child: Scaffold(
         body: Container(
         decoration: const BoxDecoration(

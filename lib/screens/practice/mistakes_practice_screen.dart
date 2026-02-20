@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../data/lesson_data.dart';
@@ -201,14 +202,16 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
 
   @override
   Widget build(BuildContext context) {
+    Widget content;
+
     if (isLoading) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
+      content = Scaffold(
+        backgroundColor: context.scaffoldBg,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.close, color: Colors.grey),
+            icon: Icon(Icons.close, color: context.iconDefault),
             onPressed: () => Navigator.pop(context),
           ),
         ),
@@ -216,29 +219,31 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
           child: CircularProgressIndicator(color: AppColors.primary),
         ),
       );
-    }
-
-    if (questions.isEmpty) {
-      return _buildEmptyState();
-    }
-
-    if (isCompleted) {
-      return _buildCompletionScreen();
-    }
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            Expanded(
-              child: _buildQuestionContent(),
-            ),
-            _buildBottomPanel(),
-          ],
+    } else if (questions.isEmpty) {
+      content = _buildEmptyState();
+    } else if (isCompleted) {
+      content = _buildCompletionScreen();
+    } else {
+      content = Scaffold(
+        backgroundColor: context.scaffoldBg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: _buildQuestionContent(),
+              ),
+              _buildBottomPanel(),
+            ],
+          ),
         ),
-      ),
+      );
+    }
+
+    return ResponsiveWrapper(
+      backgroundColor: context.scaffoldBg,
+      maxWidth: 600,
+      child: content,
     );
   }
 

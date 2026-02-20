@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../data/lesson_data.dart';
 import '../../widgets/button_3d.dart';
 import '../../services/firestore_service.dart';
@@ -195,13 +196,20 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   @override
   Widget build(BuildContext context) {
     if (isCompleted) {
-      return _buildCompletedScreen();
+      return ResponsiveWrapper(
+        backgroundColor: context.isDark ? context.scaffoldBg : Colors.green,
+        maxWidth: 600,
+        child: _buildCompletedScreen(),
+      );
     }
 
     final q = questions[currentQuestion];
     final lessonInfo = _getLessonInfo(q);
 
-    return Scaffold(
+    return ResponsiveWrapper(
+      backgroundColor: context.isDark ? context.scaffoldBg : Colors.green.shade50,
+      maxWidth: 600,
+      child: Scaffold(
       backgroundColor: context.isDark ? context.scaffoldBg : Colors.green.shade50,
       appBar: AppBar(
         leading: IconButton(
@@ -326,6 +334,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
           // Panel inferior
           _buildBottomPanel(),
         ],
+      ),
       ),
     );
   }

@@ -276,7 +276,8 @@ class _DialogueScreenState extends State<DialogueScreen>
     final progress = (_currentStepIndex + 1) / _steps.length;
 
     return ResponsiveWrapper(
-      backgroundColor: const Color(0xFF1a1a2e),
+      backgroundColor: context.isDark ? context.scaffoldBg : const Color(0xFF1a1a2e),
+      maxWidth: 600,
       child: Scaffold(
       backgroundColor: context.scaffoldBg,
       appBar: AppBar(

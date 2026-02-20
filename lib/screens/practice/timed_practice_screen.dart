@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'dart:async';
 import 'dart:math';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../data/lesson_data.dart';
 import '../../widgets/button_3d.dart';
 import '../../services/firestore_service.dart';
@@ -224,12 +225,19 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
   @override
   Widget build(BuildContext context) {
     if (gameOver) {
-      return _buildGameOverScreen();
+      return ResponsiveWrapper(
+        backgroundColor: context.isDark ? context.scaffoldBg : (completedAllQuestions ? AppColors.success : Colors.blue),
+        maxWidth: 600,
+        child: _buildGameOverScreen(),
+      );
     }
 
     final q = questions[currentQuestion];
 
-    return Scaffold(
+    return ResponsiveWrapper(
+      backgroundColor: context.isDark ? context.scaffoldBg : Colors.blue.shade50,
+      maxWidth: 600,
+      child: Scaffold(
       backgroundColor: context.isDark ? context.scaffoldBg : Colors.blue.shade50,
       appBar: AppBar(
         leading: IconButton(
@@ -336,6 +344,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
             ),
           ),
         ],
+      ),
       ),
     );
   }

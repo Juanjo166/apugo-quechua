@@ -331,7 +331,8 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     final q = questions[currentQuestion];
 
     return ResponsiveWrapper(
-      backgroundColor: const Color(0xFF1a1a2e),
+      backgroundColor: context.isDark ? context.scaffoldBg : const Color(0xFF1a1a2e),
+      maxWidth: 600,
       child: Scaffold(
       appBar: AppBar(
         leading: IconButton(

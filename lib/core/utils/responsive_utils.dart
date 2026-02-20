@@ -67,8 +67,8 @@ class ResponsiveUtils {
   static bool isLargeScreen(BuildContext context) => isTabletOrLarger(context);
 }
 
-/// Widget wrapper - ahora simplemente retorna el child
-/// El layout real se maneja en WebLayout
+/// Widget wrapper que centra y limita el ancho del contenido en pantallas grandes.
+/// Ideal para pantallas standalone (login, lección, diálogo) que no usan WebLayout.
 class ResponsiveWrapper extends StatelessWidget {
   final Widget child;
   final Color? backgroundColor;
@@ -87,8 +87,21 @@ class ResponsiveWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Ya no envolvemos - el layout se maneja en WebLayout
-    return child;
+    final isWide = ResponsiveUtils.isTabletOrLarger(context);
+    if (!isWide) return child;
+
+    final effectiveMax = maxWidth ?? 500.0;
+    final bg = backgroundColor ?? Theme.of(context).scaffoldBackgroundColor;
+
+    return Container(
+      color: bg,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: effectiveMax),
+          child: child,
+        ),
+      ),
+    );
   }
 }
 
