@@ -68,6 +68,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
     
     // En móvil: usar bottom navigation bar
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final navBarColor = isDark ? AppColors.darkNavBar : AppColors.lightNavBar;
+    
     return Scaffold(
       body: PageView(
         controller: _pageController,
@@ -77,10 +81,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: navBarColor,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withOpacity(isDark ? 0.3 : 0.08),
               blurRadius: 20,
               offset: const Offset(0, -5),
             ),
@@ -163,6 +167,10 @@ class _NavBarItemState extends State<_NavBarItem> with SingleTickerProviderState
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final unselectedColor = isDark ? AppColors.darkTextSecondary : Colors.grey.shade400;
+    
     return GestureDetector(
       onTapDown: (_) => _controller.forward(),
       onTapUp: (_) {
@@ -194,7 +202,7 @@ class _NavBarItemState extends State<_NavBarItem> with SingleTickerProviderState
                       size: widget.isSelected ? 28 : 24,
                       color: widget.isSelected 
                           ? AppColors.primary 
-                          : Colors.grey.shade400,
+                          : unselectedColor,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -207,7 +215,7 @@ class _NavBarItemState extends State<_NavBarItem> with SingleTickerProviderState
                           : FontWeight.normal,
                       color: widget.isSelected 
                           ? AppColors.primary 
-                          : Colors.grey.shade400,
+                          : unselectedColor,
                     ),
                     child: Text(widget.label),
                   ),

@@ -122,7 +122,7 @@ class WebLayout extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF131F24),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Row(
         children: [
           // Sidebar izquierdo
@@ -136,7 +136,7 @@ class WebLayout extends StatelessWidget {
           // Contenido central
           Expanded(
             child: Container(
-              color: const Color(0xFF131F24),
+              color: Theme.of(context).scaffoldBackgroundColor,
               child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
@@ -176,13 +176,19 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final sidebarColor = isDark ? AppColors.darkSidebar : AppColors.lightSidebar;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    
     return Container(
       width: width,
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2C34),
+        color: sidebarColor,
         border: Border(
           right: BorderSide(
-            color: Colors.white.withOpacity(0.1),
+            color: borderColor.withOpacity(0.3),
             width: 1,
           ),
         ),
@@ -213,10 +219,10 @@ class _Sidebar extends StatelessWidget {
                   ),
                   if (isExpanded) ...[
                     const SizedBox(width: 12),
-                    const Text(
+                    Text(
                       'ApuGo',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: textColor,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
@@ -267,7 +273,7 @@ class _Sidebar extends StatelessWidget {
                 child: Text(
                   'Aprende Quechua',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
+                    color: textColor.withOpacity(0.5),
                     fontSize: 12,
                   ),
                 ),
@@ -304,9 +310,14 @@ class _SidebarItemState extends State<_SidebarItem> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final hoverColor = isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05);
+    
     final color = widget.isSelected
         ? AppColors.primary
-        : (_isHovered ? Colors.white : Colors.white.withOpacity(0.7));
+        : (_isHovered ? textColor : textColor.withOpacity(0.7));
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -326,7 +337,7 @@ class _SidebarItemState extends State<_SidebarItem> {
           decoration: BoxDecoration(
             color: widget.isSelected
                 ? AppColors.primary.withOpacity(0.15)
-                : (_isHovered ? Colors.white.withOpacity(0.05) : Colors.transparent),
+                : (_isHovered ? hoverColor : Colors.transparent),
             borderRadius: BorderRadius.circular(12),
             border: widget.isSelected
                 ? Border.all(color: AppColors.primary.withOpacity(0.3))
@@ -377,8 +388,12 @@ class RightStatsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    
     return Container(
-      color: const Color(0xFF131F24),
+      color: bgColor,
       padding: const EdgeInsets.all(20),
       child: SingleChildScrollView(
         child: Column(
@@ -412,7 +427,7 @@ class RightStatsPanel extends StatelessWidget {
               title: 'División $leagueName',
               trailing: TextButton(
                 onPressed: () {},
-                child: Text(
+                child: const Text(
                   'VER LIGAS',
                   style: TextStyle(
                     color: AppColors.primary,
@@ -437,26 +452,28 @@ class RightStatsPanel extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Estás en el puesto #$leaguePosition',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Estás en el puesto #$leaguePosition',
+                          style: TextStyle(
+                            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      Text(
-                        leaguePosition <= 10
-                            ? '¡Vas muy bien!'
-                            : 'Sigue practicando',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.6),
-                          fontSize: 13,
+                        Text(
+                          leaguePosition <= 10
+                              ? '¡Vas muy bien!'
+                              : 'Sigue practicando',
+                          style: TextStyle(
+                            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                            fontSize: 13,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -469,7 +486,7 @@ class RightStatsPanel extends StatelessWidget {
               title: 'Desafíos del día',
               trailing: TextButton(
                 onPressed: () {},
-                child: Text(
+                child: const Text(
                   'VER TODOS',
                   style: TextStyle(
                     color: AppColors.primary,
@@ -526,14 +543,18 @@ class _StatBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    
     return Row(
       children: [
         Icon(icon, color: color, size: 22),
         const SizedBox(width: 4),
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: textColor,
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
@@ -556,13 +577,19 @@ class _PanelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2C34),
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.1),
+          color: borderColor.withOpacity(0.3),
         ),
       ),
       child: Column(
@@ -573,8 +600,8 @@ class _PanelCard extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: textColor,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
@@ -607,6 +634,10 @@ class _ChallengeItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
     final isComplete = progress >= total;
     
     return Row(
@@ -627,8 +658,8 @@ class _ChallengeItem extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: textColor,
                   fontWeight: FontWeight.w500,
                   fontSize: 14,
                 ),
@@ -638,7 +669,7 @@ class _ChallengeItem extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
                   value: progress / total,
-                  backgroundColor: Colors.white.withOpacity(0.1),
+                  backgroundColor: textSecondary.withOpacity(0.2),
                   valueColor: AlwaysStoppedAnimation(
                     isComplete ? AppColors.primary : iconColor,
                   ),
@@ -652,7 +683,7 @@ class _ChallengeItem extends StatelessWidget {
         Text(
           '$progress / $total',
           style: TextStyle(
-            color: Colors.white.withOpacity(0.6),
+            color: textSecondary,
             fontSize: 12,
           ),
         ),

@@ -34,7 +34,9 @@ class ApuGoApp extends StatelessWidget {
     return MaterialApp(
       title: 'ApuGo',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.theme,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.system, // Se adapta al sistema
       home: const AuthWrapper(),
     );
   }
