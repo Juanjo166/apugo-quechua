@@ -5,6 +5,9 @@ import 'core/theme/app_theme.dart';
 import 'screens/auth_wrapper.dart';
 import 'services/audio_service.dart';
 import 'services/pronunciation_service.dart';
+import 'services/theme_service.dart';
+
+final themeService = ThemeService();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,13 +34,18 @@ class ApuGoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'ApuGo',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system, // Se adapta al sistema
-      home: const AuthWrapper(),
+    return ListenableBuilder(
+      listenable: themeService,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'ApuGo',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeService.themeMode,
+          home: const AuthWrapper(),
+        );
+      },
     );
   }
 }

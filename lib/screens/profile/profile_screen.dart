@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
+import '../../main.dart' show themeService;
 import '../../models/user_progress.dart';
 import '../../models/achievement.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
@@ -707,7 +708,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 _buildSettingItem(Icons.notifications_none_rounded, 'Notificaciones'),
-                _buildSettingItem(Icons.dark_mode_outlined, 'Tema oscuro'),
+                // Toggle de tema
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    context.isDark 
+                        ? Icons.dark_mode_rounded 
+                        : Icons.light_mode_rounded,
+                    color: context.iconDefault,
+                  ),
+                  title: const Text('Tema oscuro'),
+                  trailing: Switch(
+                    value: context.isDark,
+                    activeColor: AppColors.primary,
+                    onChanged: (value) async {
+                      await themeService.setThemeMode(
+                        value ? ThemeMode.dark : ThemeMode.light,
+                      );
+                      setModalState(() {});
+                      setState(() {});
+                    },
+                  ),
+                ),
                 _buildSettingItem(Icons.language_rounded, 'Idioma'),
                 _buildSettingItem(Icons.info_outline_rounded, 'Acerca de'),
               ],
