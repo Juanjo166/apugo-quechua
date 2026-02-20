@@ -406,10 +406,10 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                       Expanded(
                         child: Text(
                           q['question'],
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -455,13 +455,15 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     Color textColor = context.textPrimary;
 
     if (showResult && isCorrect) {
-      baseColor = AppColors.successLight;
+      baseColor = context.isDark ? AppColors.success.withOpacity(0.15) : AppColors.successLight;
       borderColor = AppColors.success;
+      textColor = AppColors.success;
     } else if (showResult && isSelected && !isCorrect) {
-      baseColor = AppColors.errorLight;
+      baseColor = context.isDark ? AppColors.error.withOpacity(0.15) : AppColors.errorLight;
       borderColor = AppColors.error;
+      textColor = AppColors.error;
     } else if (isSelected) {
-      baseColor = Colors.blue.shade50;
+      baseColor = context.isDark ? Colors.blue.withOpacity(0.15) : Colors.blue.shade50;
       borderColor = Colors.blue;
       textColor = Colors.blue;
     }
@@ -591,7 +593,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: showResult
-            ? (isCorrect ? AppColors.successLight : AppColors.errorLight)
+            ? (isCorrect
+                ? (context.isDark ? AppColors.success.withOpacity(0.15) : AppColors.successLight)
+                : (context.isDark ? AppColors.error.withOpacity(0.15) : AppColors.errorLight))
             : context.surfaceColor,
         border: Border(
           top: BorderSide(color: context.dividerClr, width: 2),
@@ -624,7 +628,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                       if (!isCorrect)
                         Text(
                           'Respuesta: ${q['correct']}',
-                          style: const TextStyle(color: Colors.red),
+                          style: TextStyle(color: AppColors.error),
                         ),
                     ],
                   ),
