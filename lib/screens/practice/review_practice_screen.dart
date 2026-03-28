@@ -62,7 +62,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   void _setupCurrentQuestion() {
     final q = questions[currentQuestion];
     if (q['type'] == 'sentence') {
-      final words = List<String>.from(q['words']);
+      final words = LessonData.getSentenceWords(q);
       words.shuffle(Random());
       availableWords = words;
       selectedWords = [];
@@ -166,15 +166,15 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   Future<void> _saveProgress() async {
     if (score > 0) {
       try {
-        await _firestoreService.completeLession(
+        await _firestoreService.completePracticeSession(
           lessonNumber: 99, // Práctica repaso
-          score: score,
-          totalQuestions: correctAnswers,
+          xpEarned: score,
         );
         
         // Incrementar contador de prácticas
-        await _firestoreService.incrementPracticeCompleted();
         
+        await _firestoreService.incrementPracticeCompleted();
+
         // Verificar logros
         final newAchievements = await _firestoreService.checkAndUnlockAchievements();
         

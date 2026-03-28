@@ -69,7 +69,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
     
     final q = questions[currentQuestion];
     if (q['type'] == 'sentence') {
-      final words = List<String>.from(q['words'] ?? []);
+      final words = LessonData.getSentenceWords(q);
       words.shuffle(Random());
       availableWords = words;
       selectedWords = [];
@@ -173,7 +173,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
   Future<void> _saveProgress() async {
     if (score > 0) {
       try {
-        await _firestoreService.completeLession(
+        await _firestoreService.completePracticeSession(
           lessonNumber: 98, // ID especial para repaso de errores
           score: score,
           totalQuestions: correctAnswers,

@@ -543,7 +543,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   }
 
   Widget _buildSentence(Map q) {
-    List<String> pool = List.from(q['words'])
+    List<String> pool = LessonData.getSentenceWords(
+      Map<String, dynamic>.from(q),
+    )
       ..removeWhere((w) => selectedWords.contains(w));
     return Column(
       children: [

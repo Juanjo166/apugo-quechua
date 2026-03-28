@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../widgets/button_3d.dart';
@@ -15,8 +15,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+
   bool _isLoading = false;
   bool _isLogin = true;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -26,8 +28,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _authenticate() async {
+    FocusScope.of(context).unfocus();
+
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _isLoading = true);
+
     try {
       if (_isLogin) {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
@@ -42,9 +48,10 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message ?? 'Error de autenticación'),
+          content: Text(e.message ?? 'Error de autenticacion'),
           backgroundColor: Colors.red,
         ),
       );
@@ -55,167 +62,460 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: NetworkImage(
-                "https://www.transparenttextures.com/patterns/cubes.png"),
-            fit: BoxFit.cover,
-            opacity: 0.05,
-          ),
-          gradient: LinearGradient(
-            colors: [AppColors.primary, AppColors.primaryDark],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      isDark ? const Color(0xFF122B0A) : AppColors.primaryDark,
+                      AppColors.primary,
+                      isDark
+                          ? const Color(0xFF1E4921)
+                          : const Color(0xFF8BE24B),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: -80,
+              right: -30,
+              child: _buildGlowCircle(
+                size: 220,
+                color: Colors.white.withValues(alpha: 0.12),
+              ),
+            ),
+            Positioned(
+              top: 180,
+              left: -70,
+              child: _buildGlowCircle(
+                size: 180,
+                color: Colors.yellow.withValues(alpha: 0.14),
+              ),
+            ),
+            Positioned(
+              bottom: -60,
+              right: 20,
+              child: _buildGlowCircle(
+                size: 180,
+                color: Colors.white.withValues(alpha: 0.1),
+              ),
+            ),
+            SafeArea(
+              child: Center(
+                child: ResponsiveBody(
+                  maxWidth: 560,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                    child: Column(
+                      children: [
+                        _buildHero(),
+                        const SizedBox(height: 24),
+                        _buildLoginCard(isDark),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGlowCircle({required double size, required Color color}) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHero() {
+    final chips = [
+      (Icons.bolt_rounded, 'Lecciones cortas'),
+      (Icons.record_voice_over_rounded, 'Pronunciacion'),
+      (Icons.emoji_events_rounded, 'Ranking semanal'),
+    ];
+
+    return Column(
+      children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.9, end: 1),
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeOutBack,
+          builder: (context, value, child) {
+            return Transform.scale(scale: value, child: child);
+          },
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 30,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.terrain_rounded,
+              size: 64,
+              color: AppColors.primary,
+            ),
           ),
         ),
-        child: SafeArea(
-          child: Center(
-            child: ResponsiveBody(
-              maxWidth: 500,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
+        const SizedBox(height: 20),
+        const Text(
+          'ApuGo',
+          style: TextStyle(
+            fontSize: 40,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Aprende Quechua con retos cortos, practica guiada y progreso visible.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.4,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: chips.map((chip) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Logo animado simple
-                  TweenAnimationBuilder(
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 800),
-                    builder: (context, double value, child) {
-                      return Transform.scale(scale: value, child: child);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(25),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 15,
-                            offset: Offset(0, 8),
-                          )
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.language,
-                        size: 70,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'ApuGo',
-                    style: TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w900,
+                  Icon(chip.$1, size: 16, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    chip.$2,
+                    style: const TextStyle(
                       color: Colors.white,
-                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const Text(
-                    'Aprende Quechua jugando',
-                    style: TextStyle(fontSize: 18, color: Colors.white70),
-                  ),
-                  const SizedBox(height: 40),
-                  _buildLoginCard(),
                 ],
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoginCard(bool isDark) {
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final subtextColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final cardColor = isDark
+        ? AppColors.darkCard.withValues(alpha: 0.96)
+        : Colors.white.withValues(alpha: 0.96);
+    final fieldColor =
+        isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.12),
+            blurRadius: 30,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildModeSwitch(),
+                const SizedBox(height: 24),
+                Text(
+                  _isLogin ? 'Retoma tu progreso' : 'Crea tu perfil en minutos',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _isLogin
+                      ? 'Entra para seguir tus lecciones, practica y ranking semanal.'
+                      : 'Guarda tu XP, desbloquea unidades y vuelve cuando quieras.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.4,
+                    color: subtextColor,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [
+                    AutofillHints.username,
+                    AutofillHints.email
+                  ],
+                  style: TextStyle(color: textColor),
+                  decoration: _buildInputDecoration(
+                    label: 'Correo electronico',
+                    hint: 'tu@email.com',
+                    icon: Icons.alternate_email_rounded,
+                    fillColor: fieldColor,
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) return 'Ingresa tu correo';
+                    if (!email.contains('@')) return 'Correo invalido';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: _isLogin
+                      ? const [AutofillHints.password]
+                      : const [AutofillHints.newPassword],
+                  onFieldSubmitted: (_) => _isLoading ? null : _authenticate(),
+                  style: TextStyle(color: textColor),
+                  decoration: _buildInputDecoration(
+                    label: 'Contrasena',
+                    hint: _isLogin ? 'Tu contrasena' : 'Minimo 6 caracteres',
+                    icon: Icons.lock_outline_rounded,
+                    fillColor: fieldColor,
+                    trailing: IconButton(
+                      onPressed: () {
+                        setState(() => _obscurePassword = !_obscurePassword);
+                      },
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                      ),
+                    ),
+                  ),
+                  validator: (value) {
+                    final password = value ?? '';
+                    if (password.isEmpty) return 'Ingresa tu contrasena';
+                    if (password.length < 6) return 'Minimo 6 caracteres';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.flash_on_rounded,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _isLogin
+                              ? 'Tu progreso y racha se restauran automaticamente.'
+                              : 'Tu cuenta guardara XP, unidades y sesiones de practica.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            color: subtextColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: Button3D(
+                    text: _isLogin ? 'ENTRAR Y CONTINUAR' : 'CREAR MI CUENTA',
+                    color: AppColors.primary,
+                    onPressed: _isLoading ? null : _authenticate,
+                    isLoading: _isLoading,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _isLogin = !_isLogin;
+                      });
+                    },
+                    child: Text(
+                      _isLogin
+                          ? 'Todavia no tienes cuenta? Registrate'
+                          : 'Ya tienes cuenta? Inicia sesion',
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModeSwitch() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildModeChip(
+              label: 'Ingresar',
+              selected: _isLogin,
+              onTap: () => setState(() => _isLogin = true),
+            ),
+          ),
+          Expanded(
+            child: _buildModeChip(
+              label: 'Crear cuenta',
+              selected: !_isLogin,
+              onTap: () => setState(() => _isLogin = false),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: selected ? Colors.white : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color:
+                    selected ? AppColors.primaryDark : AppColors.textSecondary,
               ),
             ),
           ),
         ),
       ),
-      ),
     );
   }
 
-  Widget _buildLoginCard() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final cardColor = isDark ? AppColors.darkCard : AppColors.lightCard;
-    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final fieldColor = isDark ? Colors.white.withOpacity(0.08) : Colors.grey.shade100;
-    
-    return Card(
-      elevation: 8,
-      color: cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              Text(
-                _isLogin ? '¡Bienvenido de nuevo!' : 'Crea tu perfil',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
-                ),
-              ),
-              const SizedBox(height: 24),
-              TextFormField(
-                controller: _emailController,
-                style: TextStyle(color: textColor),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: fieldColor,
-                  labelText: 'Correo electrónico',
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                validator: (v) => v!.contains('@') ? null : 'Correo inválido',
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: true,
-                style: TextStyle(color: textColor),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: fieldColor,
-                  labelText: 'Contraseña',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                validator: (v) =>
-                    v!.length < 6 ? 'Mínimo 6 caracteres' : null,
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: Button3D(
-                  text: _isLogin ? 'INGRESAR' : 'REGISTRARSE',
-                  color: AppColors.primary,
-                  onPressed: _isLoading ? null : _authenticate,
-                  isLoading: _isLoading,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => setState(() => _isLogin = !_isLogin),
-                child: Text(
-                  _isLogin ? 'CREAR CUENTA' : 'YA TENGO CUENTA',
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+  InputDecoration _buildInputDecoration({
+    required String label,
+    required String hint,
+    required IconData icon,
+    required Color fillColor,
+    Widget? trailing,
+  }) {
+    return InputDecoration(
+      filled: true,
+      fillColor: fillColor,
+      labelText: label,
+      hintText: hint,
+      prefixIcon: Icon(icon),
+      suffixIcon: trailing,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide.none,
       ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
     );
   }
 }

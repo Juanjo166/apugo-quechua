@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import '../data/lesson_data.dart';
 import '../models/user_progress.dart';
 import '../models/achievement.dart';
 
@@ -20,6 +21,38 @@ class FirestoreService {
   /// Obtiene el UID del usuario actual
   String? get currentUserId => _auth.currentUser?.uid;
 
+  String get _currentWeekKey {
+    final now = DateTime.now();
+    final startOfWeek = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: now.weekday - 1));
+
+    final month = startOfWeek.month.toString().padLeft(2, '0');
+    final day = startOfWeek.day.toString().padLeft(2, '0');
+    return '${startOfWeek.year}-$month-$day';
+  }
+
+  int _getWeeklyXpFromData(Map<String, dynamic> data) {
+    if (data['weeklyXpWeek'] != _currentWeekKey) {
+      return 0;
+    }
+
+    return data['weeklyXp'] ?? 0;
+  }
+
+  Map<String, dynamic> _buildXpUpdate(
+    Map<String, dynamic> data,
+    int xpEarned,
+  ) {
+    return {
+      'totalXp': FieldValue.increment(xpEarned),
+      'weeklyXp': _getWeeklyXpFromData(data) + xpEarned,
+      'weeklyXpWeek': _currentWeekKey,
+    };
+  }
+
   // ==================== USUARIO ====================
 
   /// Crea o actualiza el perfil del usuario en Firestore
@@ -33,7 +66,11 @@ class FirestoreService {
         uid: user.uid,
         email: user.email ?? '',
       );
-      await docRef.set(userProgress.toFirestore());
+      await docRef.set({
+        ...userProgress.toFirestore(),
+        'weeklyXp': 0,
+        'weeklyXpWeek': _currentWeekKey,
+      });
     } else {
       // Usuario existente - verificar si se rompió la racha
       await _checkIfStreakBroken();
@@ -47,18 +84,19 @@ class FirestoreService {
 
     final docRef = _usersCollection.doc(currentUserId);
     final doc = await docRef.get();
-    
+
     if (!doc.exists) return;
 
     final data = doc.data()!;
     final lastActivity = (data['lastActivityAt'] as Timestamp?)?.toDate();
     final currentStreak = data['streak'] ?? 0;
-    
+
     // Si no hay actividad previa o racha ya es 0, no hacer nada
     if (lastActivity == null || currentStreak == 0) return;
 
     final now = DateTime.now();
-    final lastDate = DateTime(lastActivity.year, lastActivity.month, lastActivity.day);
+    final lastDate =
+        DateTime(lastActivity.year, lastActivity.month, lastActivity.day);
     final today = DateTime(now.year, now.month, now.day);
     final daysDifference = today.difference(lastDate).inDays;
 
@@ -77,7 +115,7 @@ class FirestoreService {
 
     final docRef = _usersCollection.doc(currentUserId);
     final doc = await docRef.get();
-    
+
     if (!doc.exists) return 0;
 
     final data = doc.data()!;
@@ -85,7 +123,7 @@ class FirestoreService {
     final currentStreak = data['streak'] ?? 0;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    
+
     int newStreak = currentStreak;
 
     // Si racha es 0 o no hay actividad previa, empezar en 1
@@ -93,7 +131,8 @@ class FirestoreService {
       newStreak = 1;
     } else {
       // Calcular diferencia en días
-      final lastDate = DateTime(lastActivity.year, lastActivity.month, lastActivity.day);
+      final lastDate =
+          DateTime(lastActivity.year, lastActivity.month, lastActivity.day);
       final daysDifference = today.difference(lastDate).inDays;
 
       if (daysDifference == 0) {
@@ -147,6 +186,12 @@ class FirestoreService {
     required int score,
     required int totalQuestions,
   }) async {
+    if (!LessonData.isCourseLessonNumber(lessonNumber)) {
+      throw ArgumentError(
+        'completeLession solo acepta lecciones reales del curso: $lessonNumber',
+      );
+    }
+
     if (currentUserId == null) {
       throw Exception('Usuario no autenticado');
     }
@@ -170,20 +215,24 @@ class FirestoreService {
       throw Exception('Documento de usuario no encontrado');
     }
 
-    final currentProgress = UserProgress.fromFirestore(updatedDoc.data()!, currentUserId!);
-    
+    final currentProgress =
+        UserProgress.fromFirestore(updatedDoc.data()!, currentUserId!);
+
     // Calcular XP ganado (ej: 10 XP por respuesta correcta)
     final xpGained = score;
-    
+
     // Obtener progreso actual de la lección
     final currentLessonProgress = currentProgress.lessonsProgress[lessonNumber];
-    final isFirstCompletion = currentLessonProgress == null || !currentLessonProgress.isCompleted;
-    
+    final isFirstCompletion =
+        currentLessonProgress == null || !currentLessonProgress.isCompleted;
+
     // Crear nuevo progreso de lección
     final newLessonProgress = LessonProgress(
       isCompleted: true,
-      bestScore: currentLessonProgress != null 
-          ? (score > currentLessonProgress.bestScore ? score : currentLessonProgress.bestScore)
+      bestScore: currentLessonProgress != null
+          ? (score > currentLessonProgress.bestScore
+              ? score
+              : currentLessonProgress.bestScore)
           : score,
       timesCompleted: (currentLessonProgress?.timesCompleted ?? 0) + 1,
       progressPercent: 1.0,
@@ -195,7 +244,8 @@ class FirestoreService {
     lessonsUpdate['lessonsProgress.$lessonNumber'] = newLessonProgress.toMap();
 
     // Calcular nuevas coronas (1 corona por lección completada por primera vez)
-    final newCrowns = isFirstCompletion ? currentProgress.crowns + 1 : currentProgress.crowns;
+    final newCrowns =
+        isFirstCompletion ? currentProgress.crowns + 1 : currentProgress.crowns;
 
     // Verificar y actualizar streak
     final newStreak = await checkAndUpdateStreak();
@@ -203,8 +253,48 @@ class FirestoreService {
     // Actualizar documento
     await docRef.update({
       ...lessonsUpdate,
-      'totalXp': FieldValue.increment(xpGained),
+      ..._buildXpUpdate(updatedDoc.data()!, xpGained),
       'crowns': newCrowns,
+      'streak': newStreak,
+      'lastActivityAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Guarda una sesiÃ³n de prÃ¡ctica sin tocar el progreso del curso.
+  /// Acepta parÃ¡metros legacy para migrar llamadas viejas sin romperlas.
+  Future<void> completePracticeSession({
+    int? xpEarned,
+    int? score,
+    int? lessonNumber,
+    int? totalQuestions,
+  }) async {
+    if (currentUserId == null) {
+      throw Exception('Usuario no autenticado');
+    }
+
+    final earnedXp = xpEarned ?? score ?? 0;
+
+    final docRef = _usersCollection.doc(currentUserId);
+    final doc = await docRef.get();
+
+    if (!doc.exists) {
+      final user = _auth.currentUser;
+      if (user != null) {
+        await createUserProfile(user);
+      } else {
+        throw Exception('No se pudo crear el perfil del usuario');
+      }
+    }
+
+    final updatedDoc = await docRef.get();
+    if (!updatedDoc.exists) {
+      throw Exception('Documento de usuario no encontrado');
+    }
+
+    final newStreak = await checkAndUpdateStreak();
+
+    await docRef.update({
+      ..._buildXpUpdate(updatedDoc.data()!, earnedXp),
       'streak': newStreak,
       'lastActivityAt': FieldValue.serverTimestamp(),
     });
@@ -252,19 +342,19 @@ class FirestoreService {
 
     final data = doc.data()!;
     int currentHearts = data['hearts'] ?? 5;
-    
+
     if (currentHearts >= 5) return 5; // Ya tiene todos los corazones
-    
+
     final lastHeartLost = data['lastHeartLostAt']?.toDate();
     if (lastHeartLost == null) return currentHearts;
-    
+
     // Calcular cuántos corazones regenerar (1 cada 30 minutos)
     final minutesPassed = DateTime.now().difference(lastHeartLost).inMinutes;
     final heartsToRegenerate = minutesPassed ~/ 30;
-    
+
     if (heartsToRegenerate > 0) {
       final newHearts = (currentHearts + heartsToRegenerate).clamp(0, 5);
-      
+
       if (newHearts > currentHearts) {
         await _usersCollection.doc(currentUserId).update({
           'hearts': newHearts,
@@ -272,7 +362,7 @@ class FirestoreService {
         return newHearts;
       }
     }
-    
+
     return currentHearts;
   }
 
@@ -285,15 +375,15 @@ class FirestoreService {
 
     final data = doc.data()!;
     final currentHearts = data['hearts'] ?? 5;
-    
+
     if (currentHearts >= 5) return 0; // Ya tiene todos
-    
+
     final lastHeartLost = data['lastHeartLostAt']?.toDate();
     if (lastHeartLost == null) return 30;
-    
+
     final minutesPassed = DateTime.now().difference(lastHeartLost).inMinutes;
     final minutesInCurrentCycle = minutesPassed % 30;
-    
+
     return 30 - minutesInCurrentCycle;
   }
 
@@ -308,28 +398,41 @@ class FirestoreService {
 
   // ==================== RANKING ====================
 
-  /// Obtiene el ranking de usuarios ordenado por XP
-  Future<List<Map<String, dynamic>>> getLeaderboard({int limit = 20}) async {
+  /// Obtiene el ranking de usuarios ordenado por XP total o semanal
+  Future<List<Map<String, dynamic>>> getLeaderboard({
+    int limit = 20,
+    bool weekly = false,
+  }) async {
     try {
       final snapshot = await _usersCollection.get();
 
       final users = snapshot.docs.map((doc) {
         final data = doc.data();
+        final weeklyXp = _getWeeklyXpFromData(data);
         return {
           'uid': doc.id,
           'email': data['email'] ?? '',
           'totalXp': data['totalXp'] ?? 0,
+          'weeklyXp': weeklyXp,
           'streak': data['streak'] ?? 0,
           'crowns': data['crowns'] ?? 0,
           'league': data['league'] ?? 'Bronce',
         };
       }).toList();
 
+      final filteredUsers = weekly
+          ? users.where((user) => (user['weeklyXp'] as int) > 0).toList()
+          : users;
+
       // Ordenar localmente
-      users.sort((a, b) => (b['totalXp'] as int).compareTo(a['totalXp'] as int));
-      
+      filteredUsers.sort(
+        (a, b) => weekly
+            ? (b['weeklyXp'] as int).compareTo(a['weeklyXp'] as int)
+            : (b['totalXp'] as int).compareTo(a['totalXp'] as int),
+      );
+
       // Limitar resultados
-      return users.take(limit).toList();
+      return filteredUsers.take(limit).toList();
     } catch (e) {
       debugPrint('Error en getLeaderboard: $e');
       rethrow;
@@ -337,28 +440,39 @@ class FirestoreService {
   }
 
   /// Stream del ranking para actualizaciones en tiempo real
-  Stream<List<Map<String, dynamic>>> leaderboardStream({int limit = 20}) {
+  Stream<List<Map<String, dynamic>>> leaderboardStream({
+    int limit = 20,
+    bool weekly = false,
+  }) {
     // Usar query simple sin orderBy para evitar problemas de índice
-    return _usersCollection
-        .limit(limit)
-        .snapshots()
-        .map((snapshot) {
+    return _usersCollection.snapshots().map((snapshot) {
       final users = snapshot.docs.map((doc) {
         final data = doc.data();
-        debugPrint('Usuario encontrado: ${data['email']} - XP: ${data['totalXp']}');
+        debugPrint(
+            'Usuario encontrado: ${data['email']} - XP: ${data['totalXp']}');
+        final weeklyXp = _getWeeklyXpFromData(data);
         return {
           'uid': doc.id,
           'email': data['email'] ?? '',
           'totalXp': data['totalXp'] ?? 0,
+          'weeklyXp': weeklyXp,
           'streak': data['streak'] ?? 0,
           'crowns': data['crowns'] ?? 0,
         };
       }).toList();
-      
+
+      final filteredUsers = weekly
+          ? users.where((user) => (user['weeklyXp'] as int) > 0).toList()
+          : users;
+
       // Ordenar localmente por XP
-      users.sort((a, b) => (b['totalXp'] as int).compareTo(a['totalXp'] as int));
-      
-      return users;
+      filteredUsers.sort(
+        (a, b) => weekly
+            ? (b['weeklyXp'] as int).compareTo(a['weeklyXp'] as int)
+            : (b['totalXp'] as int).compareTo(a['totalXp'] as int),
+      );
+
+      return filteredUsers.take(limit).toList();
     });
   }
 
@@ -373,7 +487,12 @@ class FirestoreService {
 
     // Crear un ID único para la pregunta basado en el contenido
     final questionId = '${lessonNumber}_${question['question'].hashCode}';
-    
+    final sentenceWords = question['words'] != null
+        ? List<String>.from(question['words'])
+        : (question['type'] == 'sentence' && question['options'] != null
+            ? List<String>.from(question['options'])
+            : null);
+
     await _usersCollection.doc(currentUserId).set({
       'missedQuestions': {
         questionId: {
@@ -382,7 +501,7 @@ class FirestoreService {
           'options': question['options'],
           'correct': question['correct'],
           'type': question['type'] ?? 'choice',
-          'words': question['words'],
+          'words': sentenceWords,
           'missedAt': FieldValue.serverTimestamp(),
           'timesWrong': FieldValue.increment(1),
         }
@@ -408,7 +527,7 @@ class FirestoreService {
 
     final data = doc.data()!;
     final missedQuestions = data['missedQuestions'] as Map<String, dynamic>?;
-    
+
     if (missedQuestions == null || missedQuestions.isEmpty) return [];
 
     return missedQuestions.entries.map((entry) {
@@ -417,7 +536,8 @@ class FirestoreService {
         'id': entry.key,
         'lessonNumber': q['lessonNumber'],
         'question': q['question'],
-        'options': q['options'] != null ? List<String>.from(q['options']) : null,
+        'options':
+            q['options'] != null ? List<String>.from(q['options']) : null,
         'correct': q['correct'],
         'type': q['type'] ?? 'choice',
         'words': q['words'] != null ? List<String>.from(q['words']) : null,
@@ -435,7 +555,7 @@ class FirestoreService {
 
     final data = doc.data()!;
     final missedQuestions = data['missedQuestions'] as Map<String, dynamic>?;
-    
+
     return missedQuestions?.length ?? 0;
   }
 
@@ -473,10 +593,12 @@ class FirestoreService {
 
       switch (achievement.type) {
         case AchievementType.firstLesson:
-          shouldUnlock = progress.completedLessonsCount >= achievement.targetValue;
+          shouldUnlock =
+              progress.completedLessonsCount >= achievement.targetValue;
           break;
         case AchievementType.lessons:
-          shouldUnlock = progress.completedLessonsCount >= achievement.targetValue;
+          shouldUnlock =
+              progress.completedLessonsCount >= achievement.targetValue;
           break;
         case AchievementType.streak:
           shouldUnlock = progress.streak >= achievement.targetValue;
@@ -491,14 +613,15 @@ class FirestoreService {
           shouldUnlock = progress.practiceCompleted >= achievement.targetValue;
           break;
         case AchievementType.firstWeek:
-          final daysSinceJoin = DateTime.now().difference(progress.joinedAt).inDays;
+          final daysSinceJoin =
+              DateTime.now().difference(progress.joinedAt).inDays;
           shouldUnlock = daysSinceJoin >= 7 && progress.streak >= 1;
           break;
       }
 
       if (shouldUnlock) {
         newlyUnlocked.add(achievement);
-        achievementsToSave['unlockedAchievements.${achievement.id}'] = 
+        achievementsToSave['unlockedAchievements.${achievement.id}'] =
             FieldValue.serverTimestamp();
         bonusXp += achievement.rewardXp;
       }
@@ -506,9 +629,12 @@ class FirestoreService {
 
     // Guardar logros desbloqueados y sumar XP de recompensa
     if (achievementsToSave.isNotEmpty) {
+      final doc = await _usersCollection.doc(currentUserId).get();
+      if (!doc.exists) return newlyUnlocked;
+
       await _usersCollection.doc(currentUserId).update({
         ...achievementsToSave,
-        'totalXp': FieldValue.increment(bonusXp),
+        ..._buildXpUpdate(doc.data()!, bonusXp),
       });
     }
 
@@ -537,9 +663,11 @@ class FirestoreService {
   Future<void> updateXP(int xpToAdd) async {
     if (currentUserId == null) return;
 
-    await _usersCollection.doc(currentUserId).update({
-      'totalXp': FieldValue.increment(xpToAdd),
-    });
+    final docRef = _usersCollection.doc(currentUserId);
+    final doc = await docRef.get();
+    if (!doc.exists) return;
+
+    await docRef.update(_buildXpUpdate(doc.data()!, xpToAdd));
   }
 
   /// Obtiene todos los logros con su estado de desbloqueo
@@ -564,9 +692,9 @@ class FirestoreService {
 
     return _usersCollection.doc(currentUserId).snapshots().map((doc) {
       if (!doc.exists) return AchievementsList.all;
-      
+
       final progress = UserProgress.fromFirestore(doc.data()!, currentUserId!);
-      
+
       return AchievementsList.all.map((achievement) {
         final unlockedAt = progress.unlockedAchievements[achievement.id];
         return achievement.copyWith(

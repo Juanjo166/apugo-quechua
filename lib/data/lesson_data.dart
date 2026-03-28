@@ -50,11 +50,20 @@ class LessonData {
     return lesson['title'] as String;
   }
 
+  static bool isCourseLessonNumber(int lessonNumber) {
+    return lessons.any((lesson) => lesson['id'] == lessonNumber);
+  }
+
   /// Mezcla las opciones de cada pregunta para que la respuesta correcta no siempre esté en la misma posición
   static List<Map<String, dynamic>> _shuffleOptions(List<Map<String, dynamic>> questions) {
     final random = Random();
     return questions.map((q) {
       final newQ = Map<String, dynamic>.from(q);
+      if (newQ['type'] == 'sentence' &&
+          newQ['words'] == null &&
+          newQ['options'] != null) {
+        newQ['words'] = List<String>.from(newQ['options']);
+      }
       if (newQ['options'] != null) {
         final options = List<String>.from(newQ['options']);
         options.shuffle(random);
@@ -62,6 +71,20 @@ class LessonData {
       }
       return newQ;
     }).toList();
+  }
+
+  static List<String> getSentenceWords(Map<String, dynamic> question) {
+    final rawWords = question['words'];
+    if (rawWords is List) {
+      return List<String>.from(rawWords);
+    }
+
+    final rawOptions = question['options'];
+    if (rawOptions is List) {
+      return List<String>.from(rawOptions);
+    }
+
+    return const [];
   }
 
   static List<Map<String, dynamic>> getQuestions(int lessonNumber) {
@@ -1300,7 +1323,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "¿Cuánto cuesta?"',
-            'options': ['Hayk\'a', 'chaniki?'],
+            'words': ['Hayk\'a', 'chaniki?'],
             'correct': 'Hayk\'a chaniki?',
             'image': '💰'
           },
@@ -1328,7 +1351,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Quiero comprar papas"',
-            'options': ['munani', 'Papata', 'rantiy'],
+            'words': ['munani', 'Papata', 'rantiy'],
             'correct': 'Papata rantiy munani',
             'image': '🥔'
           },
@@ -1360,7 +1383,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Me duele la cabeza"',
-            'options': ['nanawan', 'Umay'],
+            'words': ['nanawan', 'Umay'],
             'correct': 'Umay nanawan',
             'image': '🤕'
           },
@@ -1388,7 +1411,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Estoy bien" (respuesta de salud)',
-            'options': ['kashani', 'Qhali'],
+            'words': ['kashani', 'Qhali'],
             'correct': 'Qhali kashani',
             'image': '💪'
           },
@@ -1420,7 +1443,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "¡Feliz fiesta!"',
-            'options': ['raymita!', 'Kusikuy'],
+            'words': ['raymita!', 'Kusikuy'],
             'correct': 'Kusikuy raymita!',
             'image': '🎊'
           },
@@ -1480,7 +1503,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Sigue recto"',
-            'options': ['riy', 'Chiqan'],
+            'words': ['riy', 'Chiqan'],
             'correct': 'Chiqan riy',
             'image': '⬆️'
           },
@@ -1508,7 +1531,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "¿Dónde está el mercado?"',
-            'options': ['qhatuqa?', 'Maypitaq'],
+            'words': ['qhatuqa?', 'Maypitaq'],
             'correct': 'Maypitaq qhatuqa?',
             'image': '🧭'
           },
@@ -1540,7 +1563,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Trabajo en la chacra"',
-            'options': ['llank\'ani', 'Chakrapi'],
+            'words': ['llank\'ani', 'Chakrapi'],
             'correct': 'Chakrapi llank\'ani',
             'image': '👨‍🌾'
           },
@@ -1600,7 +1623,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Me gusta cantar"',
-            'options': ['gustawan', 'Takiy'],
+            'words': ['gustawan', 'Takiy'],
             'correct': 'Takiy gustawan',
             'image': '🎵'
           },
@@ -1660,7 +1683,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Había una vez..."',
-            'options': ['karan...', 'Huk', 'kuti'],
+            'words': ['karan...', 'Huk', 'kuti'],
             'correct': 'Huk kuti karan...',
             'image': '📚'
           },
@@ -1720,7 +1743,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "La luna es hermosa"',
-            'options': ['sumaqmi', 'Killaqa'],
+            'words': ['sumaqmi', 'Killaqa'],
             'correct': 'Killaqa sumaqmi',
             'image': '🌕'
           },
@@ -1774,7 +1797,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Quiero bajar aquí"',
-            'options': ['munani', 'uray', 'Kaypi'],
+            'words': ['munani', 'uray', 'Kaypi'],
             'correct': 'Kaypi uray munani',
             'image': '🚏'
           },
@@ -1802,7 +1825,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Voy a Cusco"',
-            'options': ['rishani', 'Qusquman'],
+            'words': ['rishani', 'Qusquman'],
             'correct': 'Qusquman rishani',
             'image': '🏙️'
           },
@@ -1834,7 +1857,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Quiero agua, por favor"',
-            'options': ['munani,', 'Yakuta', 'ama hina kaspa'],
+            'words': ['munani,', 'Yakuta', 'ama hina kaspa'],
             'correct': 'Yakuta munani, ama hina kaspa',
             'image': '💧'
           },
@@ -1862,7 +1885,7 @@ class LessonData {
           {
             'type': 'sentence',
             'question': 'Ordena: "Muy rico, gracias"',
-            'options': ['mishki,', 'Anchata', 'añay'],
+            'words': ['mishki,', 'Anchata', 'añay'],
             'correct': 'Anchata mishki, añay',
             'image': '👍'
           },

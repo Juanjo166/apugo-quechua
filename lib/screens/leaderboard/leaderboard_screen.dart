@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/firestore_service.dart';
 import '../../widgets/loading_states.dart';
@@ -14,7 +14,7 @@ class LeaderboardScreen extends StatefulWidget {
 class _LeaderboardScreenState extends State<LeaderboardScreen>
     with SingleTickerProviderStateMixin {
   final FirestoreService _firestoreService = FirestoreService();
-  late TabController _tabController;
+  late final TabController _tabController;
 
   @override
   void initState() {
@@ -28,6 +28,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     super.dispose();
   }
 
+  int _getXpValue(Map<String, dynamic> user, {required bool weekly}) {
+    return weekly ? (user['weeklyXp'] ?? 0) : (user['totalXp'] ?? 0);
+  }
+
+  String _displayNameForUser(Map<String, dynamic> user) {
+    final email = user['email'] as String? ?? '';
+    final username = email.split('@')[0];
+
+    if (username.isEmpty) {
+      return 'Usuario';
+    }
+
+    return username[0].toUpperCase() + username.substring(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
@@ -36,7 +51,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       backgroundColor: context.scaffoldBg,
       appBar: AppBar(
         title: Text(
-          '🏆 Ranking',
+          'Ranking',
           style: TextStyle(
             color: context.textPrimary,
             fontWeight: FontWeight.bold,
@@ -59,20 +74,25 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildLeaderboardList(currentUserId, limit: 10),
+          _buildLeaderboardList(currentUserId, limit: 10, weekly: true),
           _buildLeaderboardList(currentUserId, limit: 50),
         ],
       ),
     );
   }
 
-  Widget _buildLeaderboardList(String? currentUserId, {int limit = 20}) {
-    // Probar con FutureBuilder para debug
+  Widget _buildLeaderboardList(
+    String? currentUserId, {
+    int limit = 20,
+    bool weekly = false,
+  }) {
     return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _firestoreService.getLeaderboard(limit: limit),
+      future: _firestoreService.getLeaderboard(limit: limit, weekly: weekly),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: LoadingMascot(message: 'Cargando ranking...'));
+          return const Center(
+            child: LoadingMascot(message: 'Cargando ranking...'),
+          );
         }
 
         if (snapshot.hasError) {
@@ -103,14 +123,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         final leaderboard = snapshot.data ?? [];
 
         if (leaderboard.isEmpty) {
-          return const EmptyState(
-            title: 'Sin participantes',
-            subtitle: '¡Sé el primero en aparecer completando lecciones!',
+          return EmptyState(
+            title: weekly ? 'Sin actividad esta semana' : 'Sin participantes',
+            subtitle: weekly
+                ? 'Completa una leccion o practica para aparecer en este ranking.'
+                : 'Se el primero en aparecer completando lecciones.',
             icon: Icons.emoji_events_outlined,
           );
         }
 
-        // Encontrar posición del usuario actual
         int? myPosition;
         for (int i = 0; i < leaderboard.length; i++) {
           if (leaderboard[i]['uid'] == currentUserId) {
@@ -121,28 +142,39 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
         return Column(
           children: [
-            // Top 3 destacado (solo si hay 3 o más)
-            if (leaderboard.length >= 3) 
-              _buildTop3(leaderboard.take(3).toList(), currentUserId),
-            
-            // Mi posición (si no estoy en top 3 y hay más de 3)
+            if (leaderboard.length >= 3)
+              _buildTop3(
+                leaderboard.take(3).toList(),
+                currentUserId,
+                weekly: weekly,
+              ),
             if (myPosition != null && myPosition > 3)
-              _buildMyPositionCard(leaderboard[myPosition - 1], myPosition),
-
-            // Lista de usuarios
+              _buildMyPositionCard(
+                leaderboard[myPosition - 1],
+                myPosition,
+                weekly: weekly,
+              ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                // Si hay menos de 3, mostrar todos. Si hay 3+, mostrar desde el 4to
-                itemCount: leaderboard.length < 3 ? leaderboard.length : leaderboard.length - 3,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                itemCount: leaderboard.length < 3
+                    ? leaderboard.length
+                    : leaderboard.length - 3,
                 itemBuilder: (context, index) {
-                  // Si hay menos de 3, el índice empieza en 0 (posición 1)
-                  // Si hay 3+, el índice empieza después del top 3 (posición 4)
-                  final position = leaderboard.length < 3 ? index + 1 : index + 4;
+                  final position =
+                      leaderboard.length < 3 ? index + 1 : index + 4;
                   final user = leaderboard[position - 1];
                   final isMe = user['uid'] == currentUserId;
 
-                  return _buildLeaderboardItem(user, position, isMe);
+                  return _buildLeaderboardItem(
+                    user,
+                    position,
+                    isMe,
+                    weekly: weekly,
+                  );
                 },
               ),
             ),
@@ -152,7 +184,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     );
   }
 
-  Widget _buildTop3(List<Map<String, dynamic>> top3, String? currentUserId) {
+  Widget _buildTop3(
+    List<Map<String, dynamic>> top3,
+    String? currentUserId, {
+    required bool weekly,
+  }) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -160,7 +196,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            context.isDark ? Colors.amber.withOpacity(0.08) : Colors.amber.shade50,
+            context.isDark
+                ? Colors.amber.withValues(alpha: 0.08)
+                : Colors.amber.shade50,
             context.scaffoldBg,
           ],
         ),
@@ -169,45 +207,48 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // 2do lugar
           if (top3.length > 1)
-            _buildPodiumItem(top3[1], 2, currentUserId),
-          // 1er lugar (más alto)
-          _buildPodiumItem(top3[0], 1, currentUserId),
-          // 3er lugar
+            _buildPodiumItem(top3[1], 2, currentUserId, weekly: weekly),
+          _buildPodiumItem(top3[0], 1, currentUserId, weekly: weekly),
           if (top3.length > 2)
-            _buildPodiumItem(top3[2], 3, currentUserId),
+            _buildPodiumItem(top3[2], 3, currentUserId, weekly: weekly),
         ],
       ),
     );
   }
 
-  Widget _buildPodiumItem(Map<String, dynamic> user, int position, String? currentUserId) {
+  Widget _buildPodiumItem(
+    Map<String, dynamic> user,
+    int position,
+    String? currentUserId, {
+    required bool weekly,
+  }) {
     final isMe = user['uid'] == currentUserId;
-    final email = user['email'] as String? ?? '';
-    final username = email.split('@')[0];
-    final displayName = username.isNotEmpty 
-        ? username[0].toUpperCase() + username.substring(1) 
-        : 'Usuario';
-    final xp = user['totalXp'] ?? 0;
+    final displayName = _displayNameForUser(user);
+    final xp = _getXpValue(user, weekly: weekly);
 
     final colors = {
       1: Colors.amber,
       2: Colors.grey.shade400,
       3: Colors.brown.shade300,
     };
-
     final heights = {1: 100.0, 2: 70.0, 3: 50.0};
     final avatarSizes = {1: 50.0, 2: 40.0, 3: 35.0};
-    final medals = {1: '🥇', 2: '🥈', 3: '🥉'};
+    final medalIcons = {
+      1: Icons.emoji_events,
+      2: Icons.workspace_premium,
+      3: Icons.military_tech,
+    };
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Medalla
-        Text(medals[position]!, style: TextStyle(fontSize: position == 1 ? 32 : 24)),
+        Icon(
+          medalIcons[position],
+          size: position == 1 ? 32 : 24,
+          color: colors[position],
+        ),
         const SizedBox(height: 8),
-        // Avatar
         Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -218,16 +259,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             boxShadow: isMe
                 ? [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.3),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       blurRadius: 10,
                       spreadRadius: 2,
-                    )
+                    ),
                   ]
                 : null,
           ),
           child: CircleAvatar(
             radius: avatarSizes[position],
-            backgroundColor: colors[position]!.withOpacity(0.2),
+            backgroundColor: colors[position]!.withValues(alpha: 0.2),
             child: Text(
               displayName[0].toUpperCase(),
               style: TextStyle(
@@ -239,11 +280,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           ),
         ),
         const SizedBox(height: 8),
-        // Nombre
         SizedBox(
           width: 80,
           child: Text(
-            isMe ? '¡Tú!' : displayName,
+            isMe ? 'Tu' : displayName,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -253,7 +293,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             ),
           ),
         ),
-        // XP
         Text(
           '$xp XP',
           style: TextStyle(
@@ -262,7 +301,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           ),
         ),
         const SizedBox(height: 8),
-        // Podio
         Container(
           width: 70,
           height: heights[position],
@@ -274,7 +312,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
               end: Alignment.bottomCenter,
               colors: [
                 colors[position]!,
-                colors[position]!.withOpacity(0.7),
+                colors[position]!.withValues(alpha: 0.7),
               ],
             ),
           ),
@@ -293,14 +331,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     );
   }
 
-  Widget _buildMyPositionCard(Map<String, dynamic> user, int position) {
-    final xp = user['totalXp'] ?? 0;
+  Widget _buildMyPositionCard(
+    Map<String, dynamic> user,
+    int position, {
+    required bool weekly,
+  }) {
+    final xp = _getXpValue(user, weekly: weekly);
 
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.1),
+        color: AppColors.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.primary, width: 2),
       ),
@@ -326,7 +368,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           const SizedBox(width: 16),
           Expanded(
             child: Text(
-              'Tu posición actual',
+              weekly ? 'Tu posicion semanal' : 'Tu posicion actual',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: context.textPrimary,
@@ -350,25 +392,29 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     );
   }
 
-  Widget _buildLeaderboardItem(Map<String, dynamic> user, int position, bool isMe) {
-    final email = user['email'] as String? ?? '';
-    final username = email.split('@')[0];
-    final displayName = username.isNotEmpty 
-        ? username[0].toUpperCase() + username.substring(1) 
-        : 'Usuario';
-    final xp = user['totalXp'] ?? 0;
+  Widget _buildLeaderboardItem(
+    Map<String, dynamic> user,
+    int position,
+    bool isMe, {
+    required bool weekly,
+  }) {
+    final displayName = _displayNameForUser(user);
+    final xp = _getXpValue(user, weekly: weekly);
     final streak = user['streak'] ?? 0;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isMe ? AppColors.primary.withOpacity(0.1) : context.cardColor,
+        color:
+            isMe ? AppColors.primary.withValues(alpha: 0.1) : context.cardColor,
         borderRadius: BorderRadius.circular(12),
         border: isMe ? Border.all(color: AppColors.primary, width: 2) : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(context.isDark ? 0.15 : 0.03),
+            color: Colors.black.withValues(
+              alpha: context.isDark ? 0.15 : 0.03,
+            ),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -376,7 +422,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       ),
       child: Row(
         children: [
-          // Posición
           SizedBox(
             width: 30,
             child: Text(
@@ -388,10 +433,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
               ),
             ),
           ),
-          // Avatar
           CircleAvatar(
             radius: 20,
-            backgroundColor: isMe ? AppColors.primary : (context.isDark ? Colors.grey.shade700 : Colors.grey.shade200),
+            backgroundColor: isMe
+                ? AppColors.primary
+                : (context.isDark
+                    ? Colors.grey.shade700
+                    : Colors.grey.shade200),
             child: Text(
               displayName[0].toUpperCase(),
               style: TextStyle(
@@ -401,13 +449,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             ),
           ),
           const SizedBox(width: 12),
-          // Nombre y streak
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isMe ? '$displayName (Tú)' : displayName,
+                  isMe ? '$displayName (Tu)' : displayName,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: isMe ? AppColors.primary : context.textPrimary,
@@ -416,10 +463,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                 if (streak > 0)
                   Row(
                     children: [
-                      const Icon(Icons.local_fire_department, 
-                          color: Colors.orange, size: 14),
+                      const Icon(
+                        Icons.local_fire_department,
+                        color: Colors.orange,
+                        size: 14,
+                      ),
                       Text(
-                        ' $streak días',
+                        ' $streak dias',
                         style: TextStyle(
                           fontSize: 12,
                           color: context.textSecondary,
@@ -430,12 +480,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
               ],
             ),
           ),
-          // XP
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: isMe 
-                  ? AppColors.primary.withOpacity(0.2) 
+              color: isMe
+                  ? AppColors.primary.withValues(alpha: 0.2)
                   : context.subtleBg,
               borderRadius: BorderRadius.circular(20),
             ),

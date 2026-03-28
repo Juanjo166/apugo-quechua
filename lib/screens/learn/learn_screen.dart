@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/lesson_data.dart';
 import '../../services/firestore_service.dart';
 import '../../models/user_progress.dart';
 import '../lesson/lesson_screen.dart';
@@ -113,8 +114,15 @@ class _LearnScreenState extends State<LearnScreen>
                         Icons.auto_awesome, Colors.indigo),
                     _buildPathNode(context, 21, 'Qhatu', Icons.shopping_cart,
                         Colors.teal, 0, userProgress, 20),
-                    _buildPathNode(context, 22, 'Qhali kay', Icons.local_hospital,
-                        Colors.red, -40, userProgress, 21),
+                    _buildPathNode(
+                        context,
+                        22,
+                        'Qhali kay',
+                        Icons.local_hospital,
+                        Colors.red,
+                        -40,
+                        userProgress,
+                        21),
                     _buildPathNode(context, 23, 'Raymi', Icons.celebration,
                         Colors.pink, 0, userProgress, 22),
                     _buildPathNode(context, 24, 'Ñan', Icons.directions,
@@ -125,16 +133,23 @@ class _LearnScreenState extends State<LearnScreen>
                         Colors.purple, -40, userProgress, 25),
                     _buildPathNode(context, 27, 'Willakuy', Icons.menu_book,
                         Colors.brown, 0, userProgress, 26),
-                    _buildPathNode(context, 28, 'Hanan Pacha', Icons.nights_stay,
-                        Colors.indigo, 40, userProgress, 27),
+                    _buildPathNode(context, 28, 'Hanan Pacha',
+                        Icons.nights_stay, Colors.indigo, 40, userProgress, 27),
 
                     // UNIDAD 4 - Conversacional
-                    _buildUnitHeader('Unidad 4', 'Conversacional',
-                        Icons.chat, Colors.deepPurple),
+                    _buildUnitHeader('Unidad 4', 'Conversacional', Icons.chat,
+                        Colors.deepPurple),
                     _buildPathNode(context, 29, 'Antawa', Icons.directions_bus,
                         Colors.orange, 0, userProgress, 28),
-                    _buildPathNode(context, 30, 'Mikhuy wasi', Icons.restaurant_menu,
-                        Colors.red, -40, userProgress, 29),
+                    _buildPathNode(
+                        context,
+                        30,
+                        'Mikhuy wasi',
+                        Icons.restaurant_menu,
+                        Colors.red,
+                        -40,
+                        userProgress,
+                        29),
 
                     const SizedBox(height: 40),
                     _buildDialoguesSection(),
@@ -149,152 +164,579 @@ class _LearnScreenState extends State<LearnScreen>
     );
   }
 
+  int? _getNextLessonNumber(UserProgress? userProgress) {
+    for (final lesson in LessonData.lessons) {
+      final lessonNumber = lesson['id'] as int;
+      final isUnlocked =
+          userProgress?.isLessonUnlocked(lessonNumber) ?? (lessonNumber == 1);
+      final isCompleted =
+          userProgress?.isLessonCompleted(lessonNumber) ?? false;
+
+      if (isUnlocked && !isCompleted) {
+        return lessonNumber;
+      }
+    }
+
+    return null;
+  }
+
+  String _getUnitLabel(int lessonNumber) {
+    if (lessonNumber <= 12) return 'Unidad 1';
+    if (lessonNumber <= 20) return 'Unidad 2';
+    if (lessonNumber <= 28) return 'Unidad 3';
+    return 'Unidad 4';
+  }
+
+  Future<void> _openLesson(int lessonNumber, Color color) async {
+    final hearts = await _firestoreService.checkAndRegenerateHearts();
+    if (hearts <= 0 && mounted) {
+      _showNoHeartsDialog();
+      return;
+    }
+
+    if (!mounted) return;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LessonScreen(
+          lessonNumber: lessonNumber,
+          color: color,
+        ),
+      ),
+    );
+  }
+
   Widget _buildHeader(UserProgress? userProgress) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isCompact = screenWidth < 430;
+    final isVeryCompact = screenWidth < 380;
+    final isUltraCompact = screenWidth < 360;
     final hearts = userProgress?.hearts ?? 5;
     final streak = userProgress?.streak ?? 0;
     final totalXp = userProgress?.totalXp ?? 0;
-    final completedLessons = userProgress?.lessonsProgress.values
-            .where((lesson) => lesson.isCompleted)
-            .length ??
-        0;
+    final completedLessons = userProgress?.completedLessonsCount ?? 0;
+    final totalLessons = LessonData.lessons.length;
+    final progressPercent =
+        totalLessons == 0 ? 0.0 : completedLessons / totalLessons;
+    final nextLesson = _getNextLessonNumber(userProgress);
+    final nextLessonTitle = nextLesson != null
+        ? LessonData.getLessonTitle(nextLesson)
+        : 'Curso completado';
+    final nextLessonSubtitle = nextLesson != null
+        ? '${_getUnitLabel(nextLesson)} · Sigue tu camino'
+        : 'Repasa dialogos o vuelve a tus lecciones favoritas';
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      margin: EdgeInsets.fromLTRB(
+        isCompact ? 8 : 12,
+        isCompact ? 8 : 12,
+        isCompact ? 8 : 12,
+        0,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [Color(0xFF58cc02), Color(0xFF46a302)],
         ),
+        borderRadius: BorderRadius.circular(isCompact ? 28 : 32),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: context.isDark ? 0.24 : 0.10),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
       child: SafeArea(
         bottom: false,
-        child: Column(
+        child: Stack(
           children: [
-            // App bar
+            Positioned(
+              top: -42,
+              right: -24,
+              child: Container(
+                width: isCompact ? 118 : 150,
+                height: isCompact ? 118 : 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 110,
+              left: -40,
+              child: Container(
+                width: isCompact ? 72 : 100,
+                height: isCompact ? 72 : 100,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.yellow.withValues(alpha: 0.12),
+                ),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Row(
+              padding: EdgeInsets.fromLTRB(
+                isCompact ? 16 : 20,
+                isCompact ? 12 : 16,
+                isCompact ? 16 : 20,
+                isCompact ? 18 : 28,
+              ),
+              child: Column(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.flag_rounded,
-                      color: Colors.white,
-                      size: 24,
+                  Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(isCompact ? 7 : 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius:
+                              BorderRadius.circular(isCompact ? 12 : 14),
+                        ),
+                        child: Icon(
+                          Icons.terrain_rounded,
+                          color: Colors.white,
+                          size: isCompact ? 18 : 24,
+                        ),
+                      ),
+                      SizedBox(width: isCompact ? 10 : 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Curso de Quechua',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: isCompact ? 16 : 20,
+                              ),
+                            ),
+                            Text(
+                              'ApuGO',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: isCompact ? 11.5 : 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _buildMiniStat(
+                          Icons.favorite, '$hearts', Colors.red.shade300),
+                      SizedBox(width: isCompact ? 6 : 8),
+                      _buildMiniStat(
+                        Icons.local_fire_department,
+                        '$streak',
+                        Colors.orange,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: isCompact ? 12 : 20),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompact ? 10 : 12,
+                        vertical: isCompact ? 5 : 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$completedLessons de $totalLessons lecciones completadas',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: isCompact ? 12.5 : 16,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
+                  SizedBox(height: isCompact ? 10 : 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Sigue tu camino',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isCompact ? 22 : 30,
+                        fontWeight: FontWeight.w900,
+                        height: 1.05,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: isCompact ? 6 : 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Tu progreso queda claro, tu siguiente paso tambien.',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isCompact ? 13 : 15,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: isCompact ? 12 : 18),
+                  Container(
+                    padding: EdgeInsets.all(isCompact ? 12 : 18),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(isCompact ? 22 : 24),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.18),
+                      ),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Curso de Quechua',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 20,
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.insights_rounded,
+                              color: Colors.white,
+                              size: isCompact ? 16 : 18,
+                            ),
+                            SizedBox(width: isCompact ? 6 : 8),
+                            Text(
+                              'Progreso general',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: isCompact ? 12.5 : 14,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              '${(progressPercent * 100).round()}%',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: isCompact ? 12.5 : 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: isCompact ? 8 : 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: progressPercent.clamp(0.0, 1.0),
+                            minHeight: isCompact ? 7 : 10,
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.18),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white.withValues(alpha: 0.92),
+                            ),
                           ),
                         ),
-                        Text(
-                          'ApuGO',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14,
+                        SizedBox(height: isCompact ? 10 : 16),
+                        Container(
+                          padding: EdgeInsets.all(isCompact ? 12 : 18),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius:
+                                BorderRadius.circular(isCompact ? 20 : 22),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.10),
+                                blurRadius: 18,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: nextLesson != null
+                                ? () =>
+                                    _openLesson(nextLesson, AppColors.primary)
+                                : null,
+                            child: isCompact
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            width: isUltraCompact ? 42 : 44,
+                                            height: isUltraCompact ? 42 : 44,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primary
+                                                  .withValues(alpha: 0.10),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                            child: Icon(
+                                              nextLesson != null
+                                                  ? Icons.play_arrow_rounded
+                                                  : Icons.verified_rounded,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  nextLesson != null
+                                                      ? 'Siguiente leccion'
+                                                      : 'Ya completaste el recorrido',
+                                                  style: TextStyle(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color:
+                                                        context.textSecondary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  nextLessonTitle,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: isUltraCompact
+                                                        ? 14
+                                                        : isVeryCompact
+                                                            ? 15
+                                                            : 16,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: context.textPrimary,
+                                                    height: 1.15,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  nextLessonSubtitle,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    color:
+                                                        context.textSecondary,
+                                                    height: 1.3,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Align(
+                                        alignment: isUltraCompact
+                                            ? Alignment.center
+                                            : Alignment.centerRight,
+                                        child: SizedBox(
+                                          width: isUltraCompact
+                                              ? double.infinity
+                                              : null,
+                                          child: _buildContinuePill(
+                                            nextLesson != null
+                                                ? 'Continuar'
+                                                : 'Listo',
+                                            compact: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    children: [
+                                      Container(
+                                        width: 52,
+                                        height: 52,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary
+                                              .withValues(alpha: 0.10),
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                        ),
+                                        child: Icon(
+                                          nextLesson != null
+                                              ? Icons.play_arrow_rounded
+                                              : Icons.verified_rounded,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              nextLesson != null
+                                                  ? 'Siguiente leccion'
+                                                  : 'Ya completaste el recorrido',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: context.textSecondary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              nextLessonTitle,
+                                              style: TextStyle(
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold,
+                                                color: context.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              nextLessonSubtitle,
+                                              style: TextStyle(
+                                                color: context.textSecondary,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      _buildContinuePill(
+                                        nextLesson != null
+                                            ? 'Continuar'
+                                            : 'Listo',
+                                      ),
+                                    ],
+                                  ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // Mini stats
-                  _buildMiniStat(
-                      Icons.favorite, '$hearts', Colors.red.shade300),
-                  const SizedBox(width: 8),
-                  _buildMiniStat(
-                      Icons.local_fire_department, '$streak', Colors.orange),
+                  Transform.translate(
+                    offset: Offset(0, isCompact ? 12 : 18),
+                    child: Container(
+                      margin:
+                          EdgeInsets.symmetric(horizontal: isCompact ? 0 : 6),
+                      padding: EdgeInsets.all(isCompact ? 12 : 20),
+                      decoration: BoxDecoration(
+                        color: context.cardColor,
+                        borderRadius:
+                            BorderRadius.circular(isCompact ? 20 : 24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: context.isDark ? 0.24 : 0.10,
+                            ),
+                            blurRadius: 24,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildStatItem(
+                            icon: Icons.favorite,
+                            value: '$hearts',
+                            label: 'Vidas',
+                            color: Colors.red,
+                            compact: isCompact,
+                          ),
+                          _buildDivider(compact: isCompact),
+                          _buildStatItem(
+                            icon: Icons.local_fire_department,
+                            value: '$streak',
+                            label: 'Racha',
+                            color: Colors.orange,
+                            compact: isCompact,
+                          ),
+                          _buildDivider(compact: isCompact),
+                          _buildStatItem(
+                            icon: Icons.bolt,
+                            value: '$totalXp',
+                            label: 'XP Total',
+                            color: Colors.amber,
+                            compact: isCompact,
+                          ),
+                          _buildDivider(compact: isCompact),
+                          _buildStatItem(
+                            icon: Icons.check_circle,
+                            value: '$completedLessons',
+                            label: 'Lecciones',
+                            color: AppColors.primary,
+                            compact: isCompact,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 42),
                 ],
               ),
             ),
-
-            // Stats Card flotante
-            Transform.translate(
-              offset: const Offset(0, 20),
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: context.cardColor,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(context.isDark ? 0.3 : 0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildStatItem(
-                      icon: Icons.favorite,
-                      value: '$hearts',
-                      label: 'Vidas',
-                      color: Colors.red,
-                    ),
-                    _buildDivider(),
-                    _buildStatItem(
-                      icon: Icons.local_fire_department,
-                      value: '$streak',
-                      label: 'Racha',
-                      color: Colors.orange,
-                    ),
-                    _buildDivider(),
-                    _buildStatItem(
-                      icon: Icons.bolt,
-                      value: '$totalXp',
-                      label: 'XP Total',
-                      color: Colors.amber,
-                    ),
-                    _buildDivider(),
-                    _buildStatItem(
-                      icon: Icons.check_circle,
-                      value: '$completedLessons',
-                      label: 'Lecciones',
-                      color: AppColors.primary,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMiniStat(IconData icon, String value, Color color) {
+  Widget _buildContinuePill(String label, {bool compact = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 18 : 16,
+        vertical: compact ? 10 : 12,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: compact ? 14 : 15,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMiniStat(IconData icon, String value, Color color) {
+    final isCompact = MediaQuery.of(context).size.width < 430;
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 8 : 10,
+        vertical: isCompact ? 5 : 6,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 16),
-          const SizedBox(width: 4),
+          Icon(icon, color: color, size: isCompact ? 14 : 16),
+          SizedBox(width: isCompact ? 3 : 4),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 14,
+              fontSize: isCompact ? 13 : 14,
             ),
           ),
         ],
@@ -307,40 +749,41 @@ class _LearnScreenState extends State<LearnScreen>
     required String value,
     required String label,
     required Color color,
+    bool compact = false,
   }) {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(compact ? 7 : 8),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: color, size: 20),
+          child: Icon(icon, color: color, size: compact ? 18 : 20),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: compact ? 6 : 8),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 18,
+            fontSize: compact ? 16 : 18,
           ),
         ),
         Text(
           label,
           style: TextStyle(
             color: context.textSecondary,
-            fontSize: 12,
+            fontSize: compact ? 11 : 12,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildDivider() {
+  Widget _buildDivider({bool compact = false}) {
     return Container(
       width: 1,
-      height: 50,
+      height: compact ? 42 : 50,
       color: context.dividerClr,
     );
   }
@@ -365,7 +808,7 @@ class _LearnScreenState extends State<LearnScreen>
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.purple.withOpacity(0.3),
+              color: Colors.purple.withValues(alpha: 0.3),
               blurRadius: 15,
               offset: const Offset(0, 8),
             ),
@@ -376,7 +819,7 @@ class _LearnScreenState extends State<LearnScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
@@ -412,7 +855,7 @@ class _LearnScreenState extends State<LearnScreen>
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -427,6 +870,7 @@ class _LearnScreenState extends State<LearnScreen>
     );
   }
 
+  // ignore: unused_element
   Widget _buildComingSoon() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -438,7 +882,7 @@ class _LearnScreenState extends State<LearnScreen>
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.purple.withOpacity(0.3),
+            color: Colors.purple.withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -449,7 +893,7 @@ class _LearnScreenState extends State<LearnScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Text('🎉', style: TextStyle(fontSize: 30)),
@@ -556,17 +1000,20 @@ class _LearnScreenState extends State<LearnScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [color.withOpacity(0.1), color.withOpacity(0.05)],
+          colors: [
+            color.withValues(alpha: 0.1),
+            color.withValues(alpha: 0.05),
+          ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 24),
@@ -581,7 +1028,7 @@ class _LearnScreenState extends State<LearnScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: color.withOpacity(0.9),
+                    color: color.withValues(alpha: 0.9),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -596,7 +1043,7 @@ class _LearnScreenState extends State<LearnScreen>
             ),
           ),
           Icon(Icons.arrow_forward_ios,
-              color: color.withOpacity(0.5), size: 16),
+              color: color.withValues(alpha: 0.5), size: 16),
         ],
       ),
     );
@@ -646,27 +1093,7 @@ class _LearnScreenState extends State<LearnScreen>
           child: Column(
             children: [
               GestureDetector(
-                onTap: isUnlocked
-                    ? () async {
-                        // Verificar corazones antes de iniciar
-                        final hearts =
-                            await _firestoreService.checkAndRegenerateHearts();
-                        if (hearts <= 0 && mounted) {
-                          _showNoHeartsDialog();
-                          return;
-                        }
-                        if (!mounted) return;
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => LessonScreen(
-                              lessonNumber: lessonNum,
-                              color: color,
-                            ),
-                          ),
-                        );
-                      }
-                    : null,
+                onTap: isUnlocked ? () => _openLesson(lessonNum, color) : null,
                 child: Container(
                   width: 85,
                   height: 85,
@@ -687,8 +1114,8 @@ class _LearnScreenState extends State<LearnScreen>
                       BoxShadow(
                         color: isUnlocked
                             ? Color.lerp(displayColor, Colors.black, 0.4)!
-                                .withOpacity(0.6)
-                            : Colors.grey.shade400.withOpacity(0.5),
+                                .withValues(alpha: 0.6)
+                            : Colors.grey.shade400.withValues(alpha: 0.5),
                         offset: const Offset(0, 6),
                         blurRadius: isUnlocked ? 8 : 0,
                       ),
@@ -704,9 +1131,9 @@ class _LearnScreenState extends State<LearnScreen>
                         child: CircularProgressIndicator(
                           value: isCompleted ? 1.0 : progressValue,
                           strokeWidth: 4,
-                          backgroundColor: Colors.white.withOpacity(0.2),
+                          backgroundColor: Colors.white.withValues(alpha: 0.2),
                           valueColor: AlwaysStoppedAnimation(
-                            Colors.white.withOpacity(0.5),
+                            Colors.white.withValues(alpha: 0.5),
                           ),
                         ),
                       ),
@@ -714,7 +1141,7 @@ class _LearnScreenState extends State<LearnScreen>
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
+                          color: Colors.white.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(

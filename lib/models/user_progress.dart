@@ -1,3 +1,5 @@
+import '../data/lesson_data.dart';
+
 /// Modelo que representa el progreso del usuario en la app
 class UserProgress {
   final String uid;
@@ -134,7 +136,13 @@ class UserProgress {
 
   /// Obtiene el número de lecciones completadas
   int get completedLessonsCount {
-    return lessonsProgress.values.where((l) => l.isCompleted).length;
+    return lessonsProgress.entries
+        .where(
+          (entry) =>
+              LessonData.isCourseLessonNumber(entry.key) &&
+              entry.value.isCompleted,
+        )
+        .length;
   }
 
   /// Verifica si una lección está completada

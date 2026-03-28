@@ -67,7 +67,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     final q = questions[currentQuestion];
     if (q['type'] == 'sentence') {
       // Preparar palabras para ordenar
-      final words = List<String>.from(q['words']);
+      final words = LessonData.getSentenceWords(q);
       words.shuffle(Random());
       availableWords = words;
       selectedWords = [];
@@ -101,7 +101,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     if (score > 0) {
       try {
         // El XP ya se sumará en completeLession
-        await _firestoreService.completeLession(
+        await _firestoreService.completePracticeSession(
           lessonNumber: 100, // Práctica contrarreloj
           score: score,
           totalQuestions: correctAnswers,

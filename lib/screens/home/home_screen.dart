@@ -17,7 +17,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   int _selectedIndex = 0;
   late PageController _pageController;
-  
+
   final List<Widget> _pages = const [
     LearnScreen(),
     PracticeScreen(),
@@ -50,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final showSidebar = ResponsiveUtils.showSidebar(context);
-    
+
     // En tablet/desktop: usar WebLayout con sidebar
     if (showSidebar) {
       return WebLayout(
@@ -66,31 +66,49 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         child: _pages[_selectedIndex],
       );
     }
-    
+
     // En móvil: usar bottom navigation bar
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final navBarColor = isDark ? AppColors.darkNavBar : AppColors.lightNavBar;
-    
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isCompact = screenWidth < 430;
+    final isVeryCompact = screenWidth < 370;
+
     return Scaffold(
       body: PageView(
         controller: _pageController,
         physics: const NeverScrollableScrollPhysics(),
         children: _pages,
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: navBarColor,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.3 : 0.08),
-              blurRadius: 20,
-              offset: const Offset(0, -5),
-            ),
-          ],
+      bottomNavigationBar: SafeArea(
+        minimum: EdgeInsets.fromLTRB(
+          isCompact ? 10 : 14,
+          0,
+          isCompact ? 10 : 14,
+          isCompact ? 10 : 14,
         ),
-        child: SafeArea(
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: isCompact ? 6 : 10,
+            vertical: isCompact ? 7 : 10,
+          ),
+          decoration: BoxDecoration(
+            color: navBarColor,
+            borderRadius: BorderRadius.circular(isCompact ? 24 : 28),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.06)
+                  : Colors.black.withValues(alpha: 0.04),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.10),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -98,24 +116,32 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 icon: Icons.home_rounded,
                 label: 'Aprender',
                 isSelected: _selectedIndex == 0,
+                compact: isCompact,
+                veryCompact: isVeryCompact,
                 onTap: () => _onTap(0),
               ),
               _NavBarItem(
                 icon: Icons.fitness_center_rounded,
                 label: 'Practicar',
                 isSelected: _selectedIndex == 1,
+                compact: isCompact,
+                veryCompact: isVeryCompact,
                 onTap: () => _onTap(1),
               ),
               _NavBarItem(
                 icon: Icons.emoji_events_rounded,
                 label: 'Ranking',
                 isSelected: _selectedIndex == 2,
+                compact: isCompact,
+                veryCompact: isVeryCompact,
                 onTap: () => _onTap(2),
               ),
               _NavBarItem(
                 icon: Icons.person_rounded,
                 label: 'Perfil',
                 isSelected: _selectedIndex == 3,
+                compact: isCompact,
+                veryCompact: isVeryCompact,
                 onTap: () => _onTap(3),
               ),
             ],
@@ -130,12 +156,16 @@ class _NavBarItem extends StatefulWidget {
   final IconData icon;
   final String label;
   final bool isSelected;
+  final bool compact;
+  final bool veryCompact;
   final VoidCallback onTap;
 
   const _NavBarItem({
     required this.icon,
     required this.label,
     required this.isSelected,
+    required this.compact,
+    required this.veryCompact,
     required this.onTap,
   });
 
@@ -143,7 +173,8 @@ class _NavBarItem extends StatefulWidget {
   State<_NavBarItem> createState() => _NavBarItemState();
 }
 
-class _NavBarItemState extends State<_NavBarItem> with SingleTickerProviderStateMixin {
+class _NavBarItemState extends State<_NavBarItem>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
 
@@ -169,62 +200,111 @@ class _NavBarItemState extends State<_NavBarItem> with SingleTickerProviderState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final unselectedColor = isDark ? AppColors.darkTextSecondary : Colors.grey.shade400;
-    
-    return GestureDetector(
-      onTapDown: (_) => _controller.forward(),
-      onTapUp: (_) {
-        _controller.reverse();
-        widget.onTap();
-      },
-      onTapCancel: () => _controller.reverse(),
-      child: AnimatedBuilder(
-        animation: _scaleAnimation,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _scaleAnimation.value,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: widget.isSelected 
-                    ? AppColors.primary.withOpacity(0.1) 
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    child: Icon(
-                      widget.icon,
-                      size: widget.isSelected ? 28 : 24,
-                      color: widget.isSelected 
-                          ? AppColors.primary 
-                          : unselectedColor,
+    final unselectedColor =
+        isDark ? AppColors.darkTextSecondary : Colors.grey.shade400;
+    final buttonRadius = widget.compact ? 18.0 : 20.0;
+    final itemPadding = EdgeInsets.symmetric(
+      horizontal: widget.compact ? (widget.veryCompact ? 8 : 10) : 12,
+      vertical: widget.compact ? 6 : 8,
+    );
+    final iconPadding = widget.compact ? 7.0 : 8.0;
+    final selectedIconSize = widget.compact ? 23.0 : 26.0;
+    final unselectedIconSize = widget.compact ? 20.0 : 23.0;
+    final selectedFontSize = widget.compact ? 10.5 : 12.0;
+    final unselectedFontSize = widget.compact ? 10.0 : 11.0;
+    final indicatorWidth = widget.compact ? 14.0 : 18.0;
+    final indicatorHeight = widget.compact ? 3.0 : 4.0;
+
+    return AnimatedBuilder(
+      animation: _scaleAnimation,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: _scaleAnimation.value,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(buttonRadius),
+              onTap: widget.onTap,
+              onHighlightChanged: (isHighlighted) {
+                if (isHighlighted) {
+                  _controller.forward();
+                } else {
+                  _controller.reverse();
+                }
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                padding: itemPadding,
+                decoration: BoxDecoration(
+                  color: widget.isSelected
+                      ? AppColors.primary.withValues(alpha: 0.12)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(buttonRadius),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.all(iconPadding),
+                      decoration: BoxDecoration(
+                        color: widget.isSelected
+                            ? AppColors.primary.withValues(alpha: 0.14)
+                            : Colors.transparent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        widget.icon,
+                        size: widget.isSelected
+                            ? selectedIconSize
+                            : unselectedIconSize,
+                        color: widget.isSelected
+                            ? AppColors.primary
+                            : unselectedColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 200),
-                    style: TextStyle(
-                      fontSize: widget.isSelected ? 12 : 11,
-                      fontWeight: widget.isSelected 
-                          ? FontWeight.bold 
-                          : FontWeight.normal,
-                      color: widget.isSelected 
-                          ? AppColors.primary 
-                          : unselectedColor,
+                    SizedBox(height: widget.compact ? 3 : 4),
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      style: TextStyle(
+                        fontSize: widget.isSelected
+                            ? selectedFontSize
+                            : unselectedFontSize,
+                        fontWeight: widget.isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: widget.isSelected
+                            ? AppColors.primary
+                            : unselectedColor,
+                      ),
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    child: Text(widget.label),
-                  ),
-                ],
+                    SizedBox(height: widget.compact ? 3 : 4),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      width: widget.isSelected ? indicatorWidth : 6,
+                      height: indicatorHeight,
+                      decoration: BoxDecoration(
+                        color: widget.isSelected
+                            ? AppColors.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
