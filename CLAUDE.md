@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **`OPENSPEC.md` is the project's source of truth** — vision, feature contracts,
+> invariants, constraints, planned work, and the development guide. Read it
+> before making changes. This file is the operational quick reference: commands
+> and the architectural orientation you need to start moving. Where the two
+> overlap, OPENSPEC.md is authoritative and should be updated first.
+
 ## Project
 
 **ApuGO** — a Flutter app for learning Quechua, modeled on Duolingo. The pubspec name is still `duolingo_clone`, but the app class is `ApuGoApp` and user-facing strings are Spanish. Backend is Firebase (Auth + Firestore, project `apugo-a6a3e`). Targets mobile, desktop, and web; web is deployed to Vercel.
