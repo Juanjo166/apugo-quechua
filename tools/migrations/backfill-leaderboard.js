@@ -13,11 +13,15 @@
  * jugar, porque la entrada solo se crea al sincronizar.
  *
  * ORDEN DE DESPLIEGUE
- *   1. Publicar la app nueva (escribe y lee `leaderboard`).
- *   2. Ejecutar este script.
- *   3. Publicar las reglas: firebase deploy --only firestore:rules,firestore:indexes
- * Invertir 2 y 3 deja el ranking vacio; adelantar el 3 rompe el ranking de las
- * versiones antiguas todavia instaladas.
+ *   1. Ejecutar este script (Admin SDK: ignora las reglas, se puede correr con
+ *      las reglas antiguas todavia activas).
+ *   2. Publicar las reglas: firebase deploy --only firestore:rules,firestore:indexes
+ *   3. Publicar la app nueva.
+ *
+ * Las reglas van ANTES que la app: las anteriores solo contemplaban
+ * /users/{userId} y Firestore deniega por defecto lo no permitido, asi que con
+ * ellas activas la app nueva no podria leer ni escribir `leaderboard`.
+ * Entre 2 y 3 la app antigua pierde el ranking; hazlos seguidos.
  *
  * USO
  *   npm install

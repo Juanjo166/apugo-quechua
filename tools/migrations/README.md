@@ -86,12 +86,24 @@ cd ../.. && flutter test test/leaderboard_projection_test.dart   # en Dart
 
 El orden importa. Las tres cosas van juntas:
 
-1. **Publicar la app nueva** — escribe y lee `leaderboard`.
-2. **Ejecutar `backfill-leaderboard.js --apply`.**
-3. **Publicar las reglas** — `firebase deploy --only firestore:rules,firestore:indexes`.
+1. **Ejecutar `backfill-leaderboard.js --apply`.** Usa el Admin SDK, que ignora
+   las reglas, así que puede correrse con las reglas antiguas todavía activas y
+   sin que la app en producción se entere.
+2. **Publicar las reglas** — `firebase deploy --only firestore:rules,firestore:indexes`.
+3. **Publicar la app nueva.**
 
-Invertir 2 y 3 deja el ranking vacío. Adelantar el 3 rompe el ranking de las
-versiones de la app todavía instaladas, que siguen leyendo `users`.
+Las reglas van **antes** que la app. Las reglas anteriores solo contemplaban
+`/users/{userId}`, y Firestore deniega por defecto lo que no se permite de
+forma explícita: con ellas activas, la app nueva no podría ni leer ni escribir
+`leaderboard/`, así que el ranking saldría vacío y `syncLeaderboardEntry()`
+fallaría en silencio.
+
+El precio es una ventana entre los pasos 2 y 3 en la que la app antigua pierde
+el ranking, porque lee `users` en bloque. El resto de la app no se ve afectado:
+cada usuario sigue leyendo su propio documento. Haz los dos pasos seguidos.
+
+Guarda una copia de las reglas activas antes del paso 2: `firebase deploy` las
+sobrescribe y volver atrás requiere pegarlas de nuevo en la consola.
 
 ### `question_counts.json`
 
