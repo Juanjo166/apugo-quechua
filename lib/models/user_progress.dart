@@ -13,8 +13,9 @@ class UserProgress {
   final DateTime lastActivityAt;
   final Map<int, LessonProgress> lessonsProgress;
   final Map<String, DateTime> unlockedAchievements; // ID -> fecha de desbloqueo
-  final int perfectLessons; // Lecciones sin errores
+  final int perfectLessons; // Lecciones distintas completadas sin errores
   final int practiceCompleted; // Sesiones de práctica completadas
+  final Map<String, DateTime> completedDialogues; // ID -> primera finalización
 
   UserProgress({
     required this.uid,
@@ -30,10 +31,12 @@ class UserProgress {
     Map<String, DateTime>? unlockedAchievements,
     this.perfectLessons = 0,
     this.practiceCompleted = 0,
+    Map<String, DateTime>? completedDialogues,
   })  : joinedAt = joinedAt ?? DateTime.now(),
         lastActivityAt = lastActivityAt ?? DateTime.now(),
         lessonsProgress = lessonsProgress ?? {},
-        unlockedAchievements = unlockedAchievements ?? {};
+        unlockedAchievements = unlockedAchievements ?? {},
+        completedDialogues = completedDialogues ?? {};
 
   /// Crea una instancia desde un documento de Firestore
   factory UserProgress.fromFirestore(Map<String, dynamic> data, String uid) {
@@ -54,6 +57,15 @@ class UserProgress {
       });
     }
 
+    Map<String, DateTime> dialogues = {};
+    if (data['completedDialogues'] != null) {
+      final dialoguesData = data['completedDialogues'] as Map<String, dynamic>;
+      dialoguesData.forEach((key, value) {
+        final date = value?.toDate();
+        if (date != null) dialogues[key] = date;
+      });
+    }
+
     return UserProgress(
       uid: uid,
       email: data['email'] ?? '',
@@ -68,6 +80,7 @@ class UserProgress {
       unlockedAchievements: achievements,
       perfectLessons: data['perfectLessons'] ?? 0,
       practiceCompleted: data['practiceCompleted'] ?? 0,
+      completedDialogues: dialogues,
     );
   }
 
@@ -83,6 +96,11 @@ class UserProgress {
       achievementsMap[key] = value;
     });
 
+    Map<String, dynamic> dialoguesMap = {};
+    completedDialogues.forEach((key, value) {
+      dialoguesMap[key] = value;
+    });
+
     return {
       'email': email,
       'totalXp': totalXp,
@@ -96,6 +114,7 @@ class UserProgress {
       'unlockedAchievements': achievementsMap,
       'perfectLessons': perfectLessons,
       'practiceCompleted': practiceCompleted,
+      'completedDialogues': dialoguesMap,
     };
   }
 
@@ -111,6 +130,7 @@ class UserProgress {
     Map<String, DateTime>? unlockedAchievements,
     int? perfectLessons,
     int? practiceCompleted,
+    Map<String, DateTime>? completedDialogues,
   }) {
     return UserProgress(
       uid: uid,
@@ -126,12 +146,23 @@ class UserProgress {
       unlockedAchievements: unlockedAchievements ?? this.unlockedAchievements,
       perfectLessons: perfectLessons ?? this.perfectLessons,
       practiceCompleted: practiceCompleted ?? this.practiceCompleted,
+      completedDialogues: completedDialogues ?? this.completedDialogues,
     );
   }
 
   /// Verifica si un logro está desbloqueado
   bool isAchievementUnlocked(String achievementId) {
     return unlockedAchievements.containsKey(achievementId);
+  }
+
+  /// Verifica si un diálogo ya se completó alguna vez
+  bool isDialogueCompleted(int dialogueId) {
+    return completedDialogues.containsKey('$dialogueId');
+  }
+
+  /// Verifica si una lección se completó alguna vez sin errores
+  bool isLessonPerfect(int lessonNumber) {
+    return lessonsProgress[lessonNumber]?.isPerfect ?? false;
   }
 
   /// Obtiene el número de lecciones completadas
@@ -170,12 +201,17 @@ class LessonProgress {
   final double progressPercent;
   final DateTime? lastCompletedAt;
 
+  /// True si alguna vez se completó sin ningún fallo. Es acumulativo: una
+  /// repetición con errores no lo vuelve a poner en false.
+  final bool isPerfect;
+
   LessonProgress({
     this.isCompleted = false,
     this.bestScore = 0,
     this.timesCompleted = 0,
     this.progressPercent = 0.0,
     this.lastCompletedAt,
+    this.isPerfect = false,
   });
 
   factory LessonProgress.fromMap(Map<String, dynamic> data) {
@@ -185,6 +221,7 @@ class LessonProgress {
       timesCompleted: data['timesCompleted'] ?? 0,
       progressPercent: (data['progressPercent'] ?? 0.0).toDouble(),
       lastCompletedAt: data['lastCompletedAt']?.toDate(),
+      isPerfect: data['isPerfect'] ?? false,
     );
   }
 
@@ -195,6 +232,7 @@ class LessonProgress {
       'timesCompleted': timesCompleted,
       'progressPercent': progressPercent,
       'lastCompletedAt': lastCompletedAt,
+      'isPerfect': isPerfect,
     };
   }
 
@@ -204,6 +242,7 @@ class LessonProgress {
     int? timesCompleted,
     double? progressPercent,
     DateTime? lastCompletedAt,
+    bool? isPerfect,
   }) {
     return LessonProgress(
       isCompleted: isCompleted ?? this.isCompleted,
@@ -211,6 +250,7 @@ class LessonProgress {
       timesCompleted: timesCompleted ?? this.timesCompleted,
       progressPercent: progressPercent ?? this.progressPercent,
       lastCompletedAt: lastCompletedAt ?? this.lastCompletedAt,
+      isPerfect: isPerfect ?? this.isPerfect,
     );
   }
 }

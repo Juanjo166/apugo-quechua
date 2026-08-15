@@ -9,6 +9,7 @@ import '../../widgets/button_3d.dart';
 import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
+import '../../widgets/practice_xp_notice.dart';
 
 class TimedPracticeScreen extends StatefulWidget {
   const TimedPracticeScreen({super.key});
@@ -33,6 +34,8 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
   bool gameOver = false;
   bool completedAllQuestions = false;
   Timer? _timer;
+  /// XP realmente concedido tras el tope diario. Null hasta que se guarda.
+  PracticeXpResult? _xpResult;
   
   // Para ejercicios de ordenar oraciones
   List<String> selectedWords = [];
@@ -100,13 +103,13 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     // Guardar XP ganado
     if (score > 0) {
       try {
-        // El XP ya se sumará en completeLession
-        await _firestoreService.completePracticeSession(
+        final result = await _firestoreService.completePracticeSession(
           lessonNumber: 100, // Práctica contrarreloj
           score: score,
           totalQuestions: correctAnswers,
         );
-        
+        if (mounted) setState(() => _xpResult = result);
+
         // Incrementar contador de prácticas completadas
         await _firestoreService.incrementPracticeCompleted();
         
@@ -571,7 +574,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
                       children: [
                         _buildStatItem(
                           icon: Icons.bolt,
-                          value: '$score',
+                          value: '${_xpResult?.grantedXp ?? score}',
                           label: 'XP Ganado',
                           color: Colors.amber,
                         ),
@@ -588,6 +591,7 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
                         ),
                       ],
                     ),
+                    PracticeXpCapNotice(result: _xpResult),
                   ],
                 ),
               ),

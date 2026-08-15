@@ -5,6 +5,23 @@ import '../data/lesson_data.dart';
 import '../models/user_progress.dart';
 import '../models/achievement.dart';
 
+/// Resultado de registrar una práctica: lo que se pidió frente a lo concedido
+/// tras aplicar el tope diario.
+class PracticeXpResult {
+  final int requestedXp;
+  final int grantedXp;
+  final int remainingToday;
+
+  const PracticeXpResult({
+    required this.requestedXp,
+    required this.grantedXp,
+    required this.remainingToday,
+  });
+
+  /// True si el tope diario recortó la recompensa.
+  bool get wasCapped => grantedXp < requestedXp;
+}
+
 /// Servicio para manejar todas las operaciones con Firestore
 class FirestoreService {
   static final FirestoreService _instance = FirestoreService._internal();
@@ -14,25 +31,81 @@ class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  /// Referencia a la colección de usuarios
+  /// Fracción de XP que se otorga al repetir contenido ya completado.
+  /// Evita que repetir la lección 1 en bucle sea la vía óptima al ranking,
+  /// pero sin dejar la repetición sin recompensa (modelo Duolingo).
+  static const double repeatXpMultiplier = 0.33;
+
+  /// Aplica la reducción por repetición. Si se ganó algo de XP, nunca baja
+  /// de 1: redondear a 0 haría que repetir pareciese un error de la app.
+  static int applyRepeatPenalty(int xp) {
+    if (xp <= 0) return 0;
+    final reduced = (xp * repeatXpMultiplier).round();
+    return reduced < 1 ? 1 : reduced;
+  }
+
+  /// Tope de XP por día procedente de prácticas (modos 98/99/100).
+  ///
+  /// Las prácticas no tienen "primera vez" —son sesiones aleatorias— así que la
+  /// reducción por repetición no las cubre. Sin tope, una sesión de repaso
+  /// (hasta 225 XP) rinde más que una lección nueva (160) y es infinita.
+  /// El límite se fija en el orden de una lección: practicar sigue mereciendo
+  /// la pena, pero no sustituye a avanzar en el curso.
+  static const int dailyPracticeXpCap = 200;
+
+  /// Cuánto XP de una práctica cabe todavía en el tope de hoy.
+  static int grantablePracticeXp({
+    required int requested,
+    required int alreadyEarnedToday,
+  }) {
+    if (requested <= 0) return 0;
+    final remaining = dailyPracticeXpCap - alreadyEarnedToday;
+    if (remaining <= 0) return 0;
+    return requested > remaining ? remaining : requested;
+  }
+
+  /// Referencia a la colección de usuarios (privada: solo su dueño la lee)
   CollectionReference<Map<String, dynamic>> get _usersCollection =>
       _db.collection('users');
+
+  /// Proyección pública para el ranking.
+  ///
+  /// Existe porque Firestore no permite limitar campos en una lectura: si el
+  /// ranking leyera `users`, cada usuario podría ver el email, las preguntas
+  /// falladas y el progreso completo de todos los demás. Aquí solo va lo que
+  /// el ranking muestra. Ver firestore.rules.
+  CollectionReference<Map<String, dynamic>> get _leaderboardCollection =>
+      _db.collection('leaderboard');
+
+  /// Nombre visible derivado del email. Se guarda ya derivado para que el
+  /// email no viaje a una colección que todo el mundo puede leer.
+  static String displayNameFromEmail(String email) {
+    final username = email.split('@').first.trim();
+    if (username.isEmpty) return 'Usuario';
+    final capped = username.length > 40 ? username.substring(0, 40) : username;
+    return capped[0].toUpperCase() + capped.substring(1);
+  }
 
   /// Obtiene el UID del usuario actual
   String? get currentUserId => _auth.currentUser?.uid;
 
-  String get _currentWeekKey {
-    final now = DateTime.now();
+  /// Clave de la semana (fecha del lunes) a la que pertenece [date].
+  ///
+  /// La replica en JS de tools/migrations/plan-leaderboard.js debe devolver
+  /// exactamente lo mismo; ambas estan cubiertas por los mismos casos de test.
+  static String weekKeyFor(DateTime date) {
     final startOfWeek = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(Duration(days: now.weekday - 1));
+      date.year,
+      date.month,
+      date.day,
+    ).subtract(Duration(days: date.weekday - 1));
 
     final month = startOfWeek.month.toString().padLeft(2, '0');
     final day = startOfWeek.day.toString().padLeft(2, '0');
     return '${startOfWeek.year}-$month-$day';
   }
+
+  String get _currentWeekKey => weekKeyFor(DateTime.now());
 
   int _getWeeklyXpFromData(Map<String, dynamic> data) {
     if (data['weeklyXpWeek'] != _currentWeekKey) {
@@ -40,6 +113,23 @@ class FirestoreService {
     }
 
     return data['weeklyXp'] ?? 0;
+  }
+
+  String get _currentDayKey {
+    final now = DateTime.now();
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    return '${now.year}-$month-$day';
+  }
+
+  /// XP de práctica acumulado hoy. Igual que `weeklyXp`, el contador se
+  /// reinicia de forma perezosa comparando la clave del día guardada.
+  int _getPracticeXpTodayFromData(Map<String, dynamic> data) {
+    if (data['practiceXpDay'] != _currentDayKey) {
+      return 0;
+    }
+
+    return data['practiceXpToday'] ?? 0;
   }
 
   Map<String, dynamic> _buildXpUpdate(
@@ -75,6 +165,10 @@ class FirestoreService {
       // Usuario existente - verificar si se rompió la racha
       await _checkIfStreakBroken();
     }
+
+    // Da de alta (o repara) la entrada publica del ranking. Tambien cubre a
+    // los usuarios creados antes de que existiera la coleccion.
+    await syncLeaderboardEntry();
   }
 
   /// Verifica si la racha se rompió (pasó más de 1 día sin actividad)
@@ -185,6 +279,7 @@ class FirestoreService {
     required int lessonNumber,
     required int score,
     required int totalQuestions,
+    bool isPerfect = false,
   }) async {
     if (!LessonData.isCourseLessonNumber(lessonNumber)) {
       throw ArgumentError(
@@ -218,13 +313,18 @@ class FirestoreService {
     final currentProgress =
         UserProgress.fromFirestore(updatedDoc.data()!, currentUserId!);
 
-    // Calcular XP ganado (ej: 10 XP por respuesta correcta)
-    final xpGained = score;
-
     // Obtener progreso actual de la lección
     final currentLessonProgress = currentProgress.lessonsProgress[lessonNumber];
     final isFirstCompletion =
         currentLessonProgress == null || !currentLessonProgress.isCompleted;
+
+    // XP completo la primera vez; reducido al repetir una lección ya superada.
+    final xpGained = isFirstCompletion ? score : applyRepeatPenalty(score);
+
+    // Una lección cuenta como perfecta una sola vez, la primera que se supera
+    // sin fallos. Repetirla en perfecto no vuelve a sumar.
+    final wasAlreadyPerfect = currentLessonProgress?.isPerfect ?? false;
+    final countsAsNewPerfect = isPerfect && !wasAlreadyPerfect;
 
     // Crear nuevo progreso de lección
     final newLessonProgress = LessonProgress(
@@ -237,6 +337,7 @@ class FirestoreService {
       timesCompleted: (currentLessonProgress?.timesCompleted ?? 0) + 1,
       progressPercent: 1.0,
       lastCompletedAt: DateTime.now(),
+      isPerfect: wasAlreadyPerfect || isPerfect,
     );
 
     // Actualizar el mapa de lecciones
@@ -257,12 +358,47 @@ class FirestoreService {
       'crowns': newCrowns,
       'streak': newStreak,
       'lastActivityAt': FieldValue.serverTimestamp(),
+      if (countsAsNewPerfect) 'perfectLessons': FieldValue.increment(1),
     });
+
+    await syncLeaderboardEntry();
+  }
+
+  /// Registra un diálogo terminado. XP completo la primera vez y reducido en
+  /// las siguientes: antes cada repetición otorgaba la recompensa íntegra.
+  Future<void> completeDialogue({
+    required int dialogueId,
+    required int xpEarned,
+  }) async {
+    if (currentUserId == null) return;
+
+    final docRef = _usersCollection.doc(currentUserId);
+    final doc = await docRef.get();
+    if (!doc.exists) return;
+
+    final data = doc.data()!;
+    final completed = data['completedDialogues'] as Map<String, dynamic>?;
+    final isFirstCompletion = completed?[('$dialogueId')] == null;
+
+    final xpGained =
+        isFirstCompletion ? xpEarned : applyRepeatPenalty(xpEarned);
+
+    await docRef.update({
+      ..._buildXpUpdate(data, xpGained),
+      if (isFirstCompletion)
+        'completedDialogues.$dialogueId': FieldValue.serverTimestamp(),
+      'lastActivityAt': FieldValue.serverTimestamp(),
+    });
+
+    await syncLeaderboardEntry();
   }
 
   /// Guarda una sesiÃ³n de prÃ¡ctica sin tocar el progreso del curso.
   /// Acepta parÃ¡metros legacy para migrar llamadas viejas sin romperlas.
-  Future<void> completePracticeSession({
+  ///
+  /// El XP queda limitado por [dailyPracticeXpCap]. Devuelve cuánto se concedió
+  /// realmente para que la pantalla no anuncie una cifra que no se ha sumado.
+  Future<PracticeXpResult> completePracticeSession({
     int? xpEarned,
     int? score,
     int? lessonNumber,
@@ -291,13 +427,42 @@ class FirestoreService {
       throw Exception('Documento de usuario no encontrado');
     }
 
+    final data = updatedDoc.data()!;
+    final alreadyEarnedToday = _getPracticeXpTodayFromData(data);
+    final grantedXp = grantablePracticeXp(
+      requested: earnedXp,
+      alreadyEarnedToday: alreadyEarnedToday,
+    );
+
+    // La racha se actualiza aunque el tope deje el XP en 0: la sesión se jugó.
     final newStreak = await checkAndUpdateStreak();
 
     await docRef.update({
-      ..._buildXpUpdate(updatedDoc.data()!, earnedXp),
+      ..._buildXpUpdate(data, grantedXp),
+      'practiceXpToday': alreadyEarnedToday + grantedXp,
+      'practiceXpDay': _currentDayKey,
       'streak': newStreak,
       'lastActivityAt': FieldValue.serverTimestamp(),
     });
+
+    await syncLeaderboardEntry();
+
+    return PracticeXpResult(
+      requestedXp: earnedXp,
+      grantedXp: grantedXp,
+      remainingToday:
+          dailyPracticeXpCap - (alreadyEarnedToday + grantedXp),
+    );
+  }
+
+  /// XP de práctica que el usuario puede ganar todavía hoy.
+  Future<int> getRemainingPracticeXpToday() async {
+    if (currentUserId == null) return dailyPracticeXpCap;
+
+    final doc = await _usersCollection.doc(currentUserId).get();
+    if (!doc.exists) return dailyPracticeXpCap;
+
+    return dailyPracticeXpCap - _getPracticeXpTodayFromData(doc.data()!);
   }
 
   /// Actualiza el progreso parcial de una lección (durante la lección)
@@ -398,41 +563,87 @@ class FirestoreService {
 
   // ==================== RANKING ====================
 
+  /// Sincroniza la entrada pública del usuario con su perfil privado.
+  ///
+  /// Se llama tras cada operación que cambia XP, racha o coronas. Un fallo aquí
+  /// no debe tumbar la lección que acaba de terminar el usuario: el ranking se
+  /// pondrá al día en la siguiente sincronización.
+  Future<void> syncLeaderboardEntry() async {
+    final uid = currentUserId;
+    if (uid == null) return;
+
+    try {
+      final doc = await _usersCollection.doc(uid).get();
+      if (!doc.exists) return;
+
+      final data = doc.data()!;
+      await _leaderboardCollection.doc(uid).set({
+        'displayName': displayNameFromEmail(data['email'] ?? ''),
+        'totalXp': data['totalXp'] ?? 0,
+        'weeklyXp': _getWeeklyXpFromData(data),
+        'weeklyXpWeek': _currentWeekKey,
+        'streak': data['streak'] ?? 0,
+        'crowns': data['crowns'] ?? 0,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('No se pudo sincronizar el ranking: $e');
+    }
+  }
+
+  Map<String, dynamic> _leaderboardEntryFrom(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+    return {
+      'uid': doc.id,
+      'displayName': data['displayName'] ?? 'Usuario',
+      'totalXp': data['totalXp'] ?? 0,
+      'weeklyXp': data['weeklyXp'] ?? 0,
+      'streak': data['streak'] ?? 0,
+      'crowns': data['crowns'] ?? 0,
+    };
+  }
+
+  /// Construye la consulta del ranking.
+  ///
+  /// Ordena y limita en el servidor. Antes se descargaba la coleccion entera y
+  /// se ordenaba en cliente, con un coste de lecturas proporcional al numero
+  /// total de usuarios en cada consulta.
+  Query<Map<String, dynamic>> _leaderboardQuery({
+    required int limit,
+    required bool weekly,
+  }) {
+    if (weekly) {
+      // Filtrar por semana evita arrastrar el XP semanal caducado de quien no
+      // ha jugado. Requiere el indice compuesto de firestore.indexes.json.
+      return _leaderboardCollection
+          .where('weeklyXpWeek', isEqualTo: _currentWeekKey)
+          .orderBy('weeklyXp', descending: true)
+          .limit(limit);
+    }
+
+    return _leaderboardCollection
+        .orderBy('totalXp', descending: true)
+        .limit(limit);
+  }
+
   /// Obtiene el ranking de usuarios ordenado por XP total o semanal
   Future<List<Map<String, dynamic>>> getLeaderboard({
     int limit = 20,
     bool weekly = false,
   }) async {
     try {
-      final snapshot = await _usersCollection.get();
+      final snapshot =
+          await _leaderboardQuery(limit: limit, weekly: weekly).get();
 
-      final users = snapshot.docs.map((doc) {
-        final data = doc.data();
-        final weeklyXp = _getWeeklyXpFromData(data);
-        return {
-          'uid': doc.id,
-          'email': data['email'] ?? '',
-          'totalXp': data['totalXp'] ?? 0,
-          'weeklyXp': weeklyXp,
-          'streak': data['streak'] ?? 0,
-          'crowns': data['crowns'] ?? 0,
-          'league': data['league'] ?? 'Bronce',
-        };
-      }).toList();
+      final entries = snapshot.docs.map(_leaderboardEntryFrom).toList();
 
-      final filteredUsers = weekly
-          ? users.where((user) => (user['weeklyXp'] as int) > 0).toList()
-          : users;
-
-      // Ordenar localmente
-      filteredUsers.sort(
-        (a, b) => weekly
-            ? (b['weeklyXp'] as int).compareTo(a['weeklyXp'] as int)
-            : (b['totalXp'] as int).compareTo(a['totalXp'] as int),
-      );
-
-      // Limitar resultados
-      return filteredUsers.take(limit).toList();
+      // En el ranking semanal no tiene sentido mostrar a quien aun no ha
+      // sumado nada esta semana.
+      return weekly
+          ? entries.where((e) => (e['weeklyXp'] as int) > 0).toList()
+          : entries;
     } catch (e) {
       debugPrint('Error en getLeaderboard: $e');
       rethrow;
@@ -444,36 +655,14 @@ class FirestoreService {
     int limit = 20,
     bool weekly = false,
   }) {
-    // Usar query simple sin orderBy para evitar problemas de índice
-    return _usersCollection.snapshots().map((snapshot) {
-      final users = snapshot.docs.map((doc) {
-        final data = doc.data();
-        debugPrint(
-            'Usuario encontrado: ${data['email']} - XP: ${data['totalXp']}');
-        final weeklyXp = _getWeeklyXpFromData(data);
-        return {
-          'uid': doc.id,
-          'email': data['email'] ?? '',
-          'totalXp': data['totalXp'] ?? 0,
-          'weeklyXp': weeklyXp,
-          'streak': data['streak'] ?? 0,
-          'crowns': data['crowns'] ?? 0,
-        };
-      }).toList();
-
-      final filteredUsers = weekly
-          ? users.where((user) => (user['weeklyXp'] as int) > 0).toList()
-          : users;
-
-      // Ordenar localmente por XP
-      filteredUsers.sort(
-        (a, b) => weekly
-            ? (b['weeklyXp'] as int).compareTo(a['weeklyXp'] as int)
-            : (b['totalXp'] as int).compareTo(a['totalXp'] as int),
-      );
-
-      return filteredUsers.take(limit).toList();
-    });
+    return _leaderboardQuery(limit: limit, weekly: weekly).snapshots().map(
+      (snapshot) {
+        final entries = snapshot.docs.map(_leaderboardEntryFrom).toList();
+        return weekly
+            ? entries.where((e) => (e['weeklyXp'] as int) > 0).toList()
+            : entries;
+      },
+    );
   }
 
   // ==================== ERRORES / REPASAR ====================
@@ -636,18 +825,12 @@ class FirestoreService {
         ...achievementsToSave,
         ..._buildXpUpdate(doc.data()!, bonusXp),
       });
+
+      // El bonus de los logros tambien cuenta para el ranking.
+      await syncLeaderboardEntry();
     }
 
     return newlyUnlocked;
-  }
-
-  /// Incrementa el contador de lecciones perfectas
-  Future<void> incrementPerfectLessons() async {
-    if (currentUserId == null) return;
-
-    await _usersCollection.doc(currentUserId).update({
-      'perfectLessons': FieldValue.increment(1),
-    });
   }
 
   /// Incrementa el contador de prácticas completadas

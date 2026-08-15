@@ -132,11 +132,18 @@ class _DialogueScreenState extends State<DialogueScreen>
     );
 
     final baseXp = dialogue['xpReward'] as int;
-    final earnedXp = (_correctAnswers / _totalChoices * baseXp).round();
+    // _totalChoices es 0 si el diálogo no tiene pasos de elección (p. ej. el
+    // caso `default` de getDialogueSteps): 0/0 da NaN y .round() lanza.
+    final earnedXp = _totalChoices == 0
+        ? 0
+        : (_correctAnswers / _totalChoices * baseXp).round();
 
-    // Guardar XP
+    // Guardar XP. completeDialogue reduce la recompensa si ya se había hecho.
     final firestoreService = FirestoreService();
-    await firestoreService.updateXP(earnedXp);
+    await firestoreService.completeDialogue(
+      dialogueId: widget.dialogueId,
+      xpEarned: earnedXp,
+    );
 
     if (!mounted) return;
 
@@ -151,7 +158,8 @@ class _DialogueScreenState extends State<DialogueScreen>
   }
 
   Widget _buildCompletionDialog(int earnedXp) {
-    final percentage = (_correctAnswers / _totalChoices * 100).round();
+    final percentage =
+        _totalChoices == 0 ? 0 : (_correctAnswers / _totalChoices * 100).round();
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

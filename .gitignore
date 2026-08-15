@@ -41,3 +41,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Migraciones (tools/migrations)
+node_modules/
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+firestore-debug.log
+firebase-debug.log

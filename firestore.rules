@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para ApuGO.
+//
+// Principio: `users/{uid}` es privado y solo lo ve su dueño. El ranking no
+// puede leer de ahi porque Firestore no permite restringir campos en una
+// lectura: quien puede leer el documento lee el email, los errores fallados y
+// el progreso completo. Por eso existe `leaderboard/{uid}`, una proyeccion
+// publica que solo contiene lo que el ranking necesita mostrar.
+//
+// Desplegar con: firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // La entrada solo puede contener los campos previstos y con tipos sanos.
+    // Evita que se cuelen datos privados o payloads arbitrarios en una
+    // coleccion que todo el mundo puede leer.
+    function isValidLeaderboardEntry() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+               'displayName', 'totalXp', 'weeklyXp',
+               'weeklyXpWeek', 'streak', 'crowns', 'updatedAt'
+             ])
+             && d.keys().hasAll([
+                  'displayName', 'totalXp', 'weeklyXp',
+                  'weeklyXpWeek', 'streak', 'crowns'
+                ])
+             && d.displayName is string
+             && d.displayName.size() > 0
+             && d.displayName.size() <= 40
+             && d.totalXp is int && d.totalXp >= 0
+             && d.weeklyXp is int && d.weeklyXp >= 0
+             && d.weeklyXpWeek is string && d.weeklyXpWeek.size() <= 10
+             && d.streak is int && d.streak >= 0
+             && d.crowns is int && d.crowns >= 0;
+    }
+
+    // Perfil completo: email, progreso, corazones, preguntas falladas, logros.
+    // Estrictamente privado.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      // El borrado de cuenta debe pasar por un proceso administrativo, no por
+      // el cliente.
+      allow delete: if false;
+    }
+
+    // Proyeccion publica para el ranking. Cualquier usuario autenticado la lee;
+    // solo el dueno escribe la suya.
+    //
+    // Nota: al escribirla el cliente, un usuario puede falsear su propio XP.
+    // Eso ya era posible sobre `users/{uid}` en el modelo actual, asi que no
+    // se pierde ninguna garantia. Para cerrarlo hace falta mover la escritura a
+    // una Cloud Function (requiere plan Blaze) y prohibir el write aqui.
+    match /leaderboard/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) && isValidLeaderboardEntry();
+    }
+
+    // Todo lo no contemplado queda cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

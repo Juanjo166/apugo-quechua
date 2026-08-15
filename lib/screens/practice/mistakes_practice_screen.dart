@@ -7,6 +7,7 @@ import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../data/lesson_data.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
+import '../../widgets/practice_xp_notice.dart';
 
 class MistakesPracticeScreen extends StatefulWidget {
   const MistakesPracticeScreen({super.key});
@@ -28,6 +29,8 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
   bool showResult = false;
   bool isLoading = true;
   bool isCompleted = false;
+  /// XP realmente concedido tras el tope diario. Null hasta que se guarda.
+  PracticeXpResult? _xpResult;
   List<String> selectedWords = [];
   List<String> availableWords = [];
   
@@ -173,12 +176,13 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
   Future<void> _saveProgress() async {
     if (score > 0) {
       try {
-        await _firestoreService.completePracticeSession(
+        final result = await _firestoreService.completePracticeSession(
           lessonNumber: 98, // ID especial para repaso de errores
           score: score,
           totalQuestions: correctAnswers,
         );
-        
+        if (mounted) setState(() => _xpResult = result);
+
         // Incrementar contador de prácticas
         await _firestoreService.incrementPracticeCompleted();
         
@@ -791,6 +795,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                   ],
                 ),
               ),
+              PracticeXpCapNotice(result: _xpResult),
               const SizedBox(height: 16),
               if (remainingErrors > 0)
                 Text(
