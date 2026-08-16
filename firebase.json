@@ -1,1 +1,38 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"apugo-a6a3e","appId":"1:550497792750:android:c9bc3456c7cb5c98fa79ff","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"apugo-a6a3e","configurations":{"android":"1:550497792750:android:c9bc3456c7cb5c98fa79ff","ios":"1:550497792750:ios:b9a55bb0ad2fb7bbfa79ff","macos":"1:550497792750:ios:b9a55bb0ad2fb7bbfa79ff","web":"1:550497792750:web:7052dfb10335804efa79ff","windows":"1:550497792750:web:53bf49154bab8c40fa79ff"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8577
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "apugo-a6a3e",
+          "appId": "1:550497792750:android:c9bc3456c7cb5c98fa79ff",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "apugo-a6a3e",
+          "configurations": {
+            "android": "1:550497792750:android:c9bc3456c7cb5c98fa79ff",
+            "ios": "1:550497792750:ios:b9a55bb0ad2fb7bbfa79ff",
+            "macos": "1:550497792750:ios:b9a55bb0ad2fb7bbfa79ff",
+            "web": "1:550497792750:web:7052dfb10335804efa79ff",
+            "windows": "1:550497792750:web:53bf49154bab8c40fa79ff"
+          }
+        }
+      }
+    }
+  }
+}

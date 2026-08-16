@@ -8,6 +8,7 @@ import '../../widgets/button_3d.dart';
 import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
+import '../../widgets/practice_xp_notice.dart';
 
 class ReviewPracticeScreen extends StatefulWidget {
   const ReviewPracticeScreen({super.key});
@@ -28,6 +29,8 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   String? selectedAnswer;
   bool showResult = false;
   bool isCompleted = false;
+  /// XP realmente concedido tras el tope diario. Null hasta que se guarda.
+  PracticeXpResult? _xpResult;
   
   // Para ejercicios de ordenar oraciones
   List<String> selectedWords = [];
@@ -166,11 +169,12 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   Future<void> _saveProgress() async {
     if (score > 0) {
       try {
-        await _firestoreService.completePracticeSession(
+        final result = await _firestoreService.completePracticeSession(
           lessonNumber: 99, // Práctica repaso
           xpEarned: score,
         );
-        
+        if (mounted) setState(() => _xpResult = result);
+
         // Incrementar contador de prácticas
         
         await _firestoreService.incrementPracticeCompleted();
@@ -647,7 +651,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
                       children: [
                         _buildStatItem(
                           icon: Icons.bolt,
-                          value: '$score',
+                          value: '${_xpResult?.grantedXp ?? score}',
                           label: 'XP Ganado',
                           color: Colors.amber,
                         ),
@@ -675,6 +679,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
                         ),
                       ],
                     ),
+                    PracticeXpCapNotice(result: _xpResult),
                   ],
                 ),
               ),

@@ -1,0 +1,16 @@
+{
+  "name": "apugo-migrations",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scripts de migracion de datos de Firestore para ApuGO",
+  "scripts": {
+    "test": "node --test plan-perfect-lessons.test.js plan-leaderboard.test.js",
+    "fix-perfect-lessons": "node fix-perfect-lessons.js",
+    "fix-perfect-lessons:apply": "node fix-perfect-lessons.js --apply",
+    "backfill-leaderboard": "node backfill-leaderboard.js",
+    "backfill-leaderboard:apply": "node backfill-leaderboard.js --apply"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

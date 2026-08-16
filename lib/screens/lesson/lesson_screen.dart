@@ -45,6 +45,12 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   int _originalQuestionsCount = 0;
   int _correctAnswersCount = 0;
   bool _isRetryQuestion = false;
+  /// Se marca al primer fallo y ya no se limpia: acertar el reintento no
+  /// convierte la lección en perfecta.
+  bool _hasMistake = false;
+  /// Aciertos a la primera. Es la cifra real de precisión: _correctAnswersCount
+  /// incluye los reintentos, así que al terminar siempre vale el total.
+  int _firstTryCorrectCount = 0;
 
   @override
   void initState() {
@@ -97,9 +103,13 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
         // Solo suma puntos completos si no es pregunta de reintento
         score += _isRetryQuestion ? 10 : 20;
         _correctAnswersCount++;
+        if (!_isRetryQuestion) {
+          _firstTryCorrectCount++;
+        }
         _isRetryQuestion = false;
       } else {
         // Perder un corazón y guardar el error
+        _hasMistake = true;
         _loseHeart();
         // Solo guardar en errores si es la primera vez que falla esta pregunta
         if (!_isRetryQuestion) {
@@ -257,21 +267,21 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   }
 
   Future<void> _saveLessonProgress() async {
-    // Verificar si fue lección perfecta (sin errores)
-    final isPerfect = _correctAnswersCount == _originalQuestionsCount;
+    // Perfecta = sin ningún fallo. No sirve comparar aciertos contra el total:
+    // las preguntas falladas se reencolan y al acertar el reintento el contador
+    // llegaba igualmente al total.
+    final isPerfect = !_hasMistake;
     
     try {
+      // completeLession decide el XP (reducido si es repetición) y lleva la
+      // cuenta de lecciones perfectas, que ahora es por lección, no por sesión.
       await _firestoreService.completeLession(
         lessonNumber: widget.lessonNumber,
         score: score,
         totalQuestions: _originalQuestionsCount,
+        isPerfect: isPerfect,
       );
-      
-      // Si fue perfecta, incrementar contador de lecciones perfectas
-      if (isPerfect) {
-        await _firestoreService.incrementPerfectLessons();
-      }
-      
+
       // Verificar y desbloquear logros
       final newAchievements = await _firestoreService.checkAndUnlockAchievements();
       
@@ -297,7 +307,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           pageBuilder: (context, animation, secondaryAnimation) => 
             LessonCompleteScreen(
               xpEarned: score,
-              correctAnswers: _correctAnswersCount,
+              correctAnswers: _firstTryCorrectCount,
               totalQuestions: _originalQuestionsCount,
               isPerfect: isPerfect,
               lessonTitle: lessonData['title'] ?? 'Lección',

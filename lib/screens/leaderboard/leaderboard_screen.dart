@@ -16,10 +16,28 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   final FirestoreService _firestoreService = FirestoreService();
   late final TabController _tabController;
 
+  // Los futures se crean una sola vez. Construirlos dentro de build() lanzaba
+  // una consulta nueva en cada reconstruccion (cambio de pestana, de tema, el
+  // teclado...), y antes cada una descargaba la coleccion de usuarios entera.
+  late Future<List<Map<String, dynamic>>> _weeklyFuture;
+  late Future<List<Map<String, dynamic>>> _allTimeFuture;
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _loadLeaderboards();
+  }
+
+  void _loadLeaderboards() {
+    _weeklyFuture = _firestoreService.getLeaderboard(limit: 10, weekly: true);
+    _allTimeFuture = _firestoreService.getLeaderboard(limit: 50);
+  }
+
+  /// Relanza las consultas. Necesario porque, al estar cacheados los futures,
+  /// un `setState` vacio ya no dispara una recarga.
+  void _refresh() {
+    setState(_loadLeaderboards);
   }
 
   @override
@@ -32,15 +50,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     return weekly ? (user['weeklyXp'] ?? 0) : (user['totalXp'] ?? 0);
   }
 
+  /// El nombre llega ya derivado desde la coleccion publica: el email no sale
+  /// del documento privado del usuario.
   String _displayNameForUser(Map<String, dynamic> user) {
-    final email = user['email'] as String? ?? '';
-    final username = email.split('@')[0];
-
-    if (username.isEmpty) {
-      return 'Usuario';
-    }
-
-    return username[0].toUpperCase() + username.substring(1);
+    final name = (user['displayName'] as String? ?? '').trim();
+    return name.isEmpty ? 'Usuario' : name;
   }
 
   @override
@@ -74,20 +88,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildLeaderboardList(currentUserId, limit: 10, weekly: true),
-          _buildLeaderboardList(currentUserId, limit: 50),
+          _buildLeaderboardList(currentUserId, _weeklyFuture, weekly: true),
+          _buildLeaderboardList(currentUserId, _allTimeFuture),
         ],
       ),
     );
   }
 
   Widget _buildLeaderboardList(
-    String? currentUserId, {
-    int limit = 20,
+    String? currentUserId,
+    Future<List<Map<String, dynamic>>> future, {
     bool weekly = false,
   }) {
     return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _firestoreService.getLeaderboard(limit: limit, weekly: weekly),
+      future: future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
@@ -111,7 +125,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => setState(() {}),
+                    onPressed: _refresh,
                     child: const Text('Reintentar'),
                   ),
                 ],

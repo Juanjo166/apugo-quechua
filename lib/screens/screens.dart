@@ -7,3 +7,4 @@ export 'lesson/lesson_screen.dart';
 export 'practice/practice_screen.dart';
 export 'leaderboard/leaderboard_screen.dart';
 export 'profile/profile_screen.dart';
+export 'chatbot/chatbot_screen.dart';

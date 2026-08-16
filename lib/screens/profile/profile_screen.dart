@@ -1245,18 +1245,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // Helpers
-  int _calculateLevel(int xp) {
-    if (xp < 100) return 1;
-    if (xp < 300) return 2;
-    if (xp < 600) return 3;
-    if (xp < 1000) return 4;
-    if (xp < 1500) return 5;
-    if (xp < 2100) return 6;
-    if (xp < 2800) return 7;
-    if (xp < 3600) return 8;
-    if (xp < 4500) return 9;
-    return 10 + ((xp - 4500) ~/ 1000);
-  }
+  // La fórmula vive en UserProgress: el chatbot también necesita el nivel.
+  int _calculateLevel(int xp) => UserProgress.levelForXp(xp);
 
   int _getLevelXp(int level) {
     const levelXp = [0, 0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500];
