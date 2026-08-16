@@ -20,6 +20,7 @@
 
 const { buildSystemPrompt } = require('./_prompt');
 const { isAllowedOrigin, resolveAllowOrigin } = require('./_cors');
+const { classifyUpstreamError } = require('./_upstream_error');
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -183,48 +184,12 @@ module.exports = async function handler(req, res) {
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
 
-    if (upstream.status === 429) {
-      fail(
-        res,
-        429,
-        'rate_limited',
-        'Hay muchas consultas ahora mismo. Espera un momento e intentalo de nuevo.'
-      );
-      return;
-    }
-
     if (!upstream.ok) {
       const detail = await upstream.text().catch(() => '');
       console.error('Groq respondio', upstream.status, detail.slice(0, 500));
 
-      // Distinguir la causa evita tener que leer los logs de Vercel para
-      // saber si hay que rotar la clave o cambiar de modelo.
-      if (upstream.status === 401 || upstream.status === 403) {
-        fail(
-          res,
-          502,
-          'auth_error',
-          'La clave del tutor no es valida. Revisa GROQ_API_KEY en Vercel.'
-        );
-        return;
-      }
-
-      if (upstream.status === 404 || /decommissioned|deprecated/i.test(detail)) {
-        fail(
-          res,
-          502,
-          'model_error',
-          'El modelo del tutor ya no esta disponible. Actualiza GROQ_MODEL en Vercel.'
-        );
-        return;
-      }
-
-      fail(
-        res,
-        502,
-        'upstream_error',
-        'El tutor no esta disponible. Intentalo en unos minutos.'
-      );
+      const { code, error } = classifyUpstreamError(upstream.status, detail);
+      fail(res, code === 'rate_limited' ? 429 : 502, code, error);
       return;
     }
 
