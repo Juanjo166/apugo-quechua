@@ -22,7 +22,11 @@ const { buildSystemPrompt } = require('./_prompt');
 const { isAllowedOrigin, resolveAllowOrigin } = require('./_cors');
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+
+// Groq retira modelos con regularidad: llama-3.3-70b-versatile quedo fuera de
+// servicio el 2026-08-16 y tumbo el tutor sin que cambiara nada del codigo.
+// Por eso el modelo se puede sustituir desde GROQ_MODEL, sin desplegar.
+const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 
 const MAX_MESSAGE_CHARS = 500;
 const MAX_HISTORY_MESSAGES = 10;
@@ -192,6 +196,29 @@ module.exports = async function handler(req, res) {
     if (!upstream.ok) {
       const detail = await upstream.text().catch(() => '');
       console.error('Groq respondio', upstream.status, detail.slice(0, 500));
+
+      // Distinguir la causa evita tener que leer los logs de Vercel para
+      // saber si hay que rotar la clave o cambiar de modelo.
+      if (upstream.status === 401 || upstream.status === 403) {
+        fail(
+          res,
+          502,
+          'auth_error',
+          'La clave del tutor no es valida. Revisa GROQ_API_KEY en Vercel.'
+        );
+        return;
+      }
+
+      if (upstream.status === 404 || /decommissioned|deprecated/i.test(detail)) {
+        fail(
+          res,
+          502,
+          'model_error',
+          'El modelo del tutor ya no esta disponible. Actualiza GROQ_MODEL en Vercel.'
+        );
+        return;
+      }
+
       fail(
         res,
         502,
