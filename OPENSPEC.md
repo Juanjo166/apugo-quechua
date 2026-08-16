@@ -178,7 +178,14 @@ persiste en Firestore.
 |---|---|---|
 | Vocabulario, lección objetivo, contexto | `ChatbotContext` (Dart puro) | `test/chatbot_context_test.dart` |
 | System prompt | `api/_prompt.js` | `api/_prompt.test.js` |
+| Origen permitido (CORS) | `api/_cors.js` | `api/_cors.test.js` |
 | Llamada HTTP | `ChatbotService` | Sin test, como el resto de servicios |
+
+**Orígenes permitidos:** se acepta el **mismo origen** comparando contra la
+cabecera `Host`, más `PUBLIC_ORIGIN`, `VERCEL_URL`, `VERCEL_BRANCH_URL` y
+localhost en cualquier puerto. Comparar solo contra `PUBLIC_ORIGIN` devuelve
+403 en **todos los previews de Vercel**, porque cada deployment recibe un host
+propio; hay un test de regresión para esto.
 
 **Configuración del endpoint:** `ChatbotService._apiBase` sale de
 `String.fromEnvironment('CHATBOT_API_BASE')`. Vacío y en web usa la ruta
@@ -200,7 +207,9 @@ cada cierto tiempo).
 api/                        FUNCIONES SERVERLESS (Vercel, sin dependencias npm)
   chatbot.js                proxy hacia Groq; guarda la API key
   _prompt.js                system prompt del tutor (los "_" no se publican)
+  _cors.js                  decision de origen permitido
   _prompt.test.js           node --test
+  _cors.test.js             node --test
 lib/
   main.dart                 arranque: Firebase, servicios de audio, tema
   firebase_options.dart     generado por FlutterFire — no editar a mano
@@ -433,7 +442,7 @@ flutter test --plain-name "nombre del test"      # un test
 flutter analyze                        # 72 avisos preexistentes: no añadas más
 flutter build web --release            # lo que compila Vercel
 
-node --test api/_prompt.test.js         # system prompt del tutor
+node --test api/_prompt.test.js api/_cors.test.js   # tutor: prompt y CORS
 cd tools/migrations  && npm test       # lógica de migraciones
 cd tools/rules-tests && npm test       # reglas contra el emulador Firestore
 ```

@@ -19,6 +19,7 @@
  */
 
 const { buildSystemPrompt } = require('./_prompt');
+const { isAllowedOrigin, resolveAllowOrigin } = require('./_cors');
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
@@ -55,30 +56,27 @@ function isRateLimited(ip) {
   return hits.length > RATE_LIMIT_MAX_REQUESTS;
 }
 
-/**
- * Origenes permitidos: el dominio de produccion y cualquier puerto de
- * localhost, porque `flutter run -d chrome` usa uno aleatorio en cada arranque.
- */
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  if (process.env.PUBLIC_ORIGIN && origin === process.env.PUBLIC_ORIGIN) return true;
-  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+/** Entorno que necesita la decision de CORS (ver _cors.js). */
+function corsEnv(req) {
+  return {
+    host: req.headers.host,
+    publicOrigin: process.env.PUBLIC_ORIGIN,
+    vercelUrl: process.env.VERCEL_URL,
+    branchUrl: process.env.VERCEL_BRANCH_URL,
+  };
 }
 
 function applyCors(req, res) {
   const origin = req.headers.origin;
-  const allowed = isAllowedOrigin(origin);
+  const env = corsEnv(req);
 
-  res.setHeader(
-    'Access-Control-Allow-Origin',
-    allowed ? origin : process.env.PUBLIC_ORIGIN || ''
-  );
+  res.setHeader('Access-Control-Allow-Origin', resolveAllowOrigin(origin, env));
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Max-Age', '86400');
 
-  return allowed;
+  return isAllowedOrigin(origin, env);
 }
 
 function fail(res, status, code, error) {
