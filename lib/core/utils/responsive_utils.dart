@@ -126,12 +126,17 @@ class WebLayout extends StatelessWidget {
   final Widget child;
   final Widget? rightPanel;
 
+  /// Botón flotante del Scaffold. Se sitúa sobre el panel derecho, fuera del
+  /// ConstrainedBox del contenido central.
+  final Widget? floatingActionButton;
+
   const WebLayout({
     super.key,
     required this.selectedIndex,
     required this.onNavigate,
     required this.child,
     this.rightPanel,
+    this.floatingActionButton,
   });
 
   @override
@@ -149,6 +154,7 @@ class WebLayout extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: floatingActionButton,
       body: Row(
         children: [
           // Sidebar izquierdo

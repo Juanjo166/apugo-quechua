@@ -132,6 +132,64 @@ del diálogo, y se reduce al repetir uno ya completado
 - **Perfil:** nivel calculado por tramos de XP, estadísticas, rejilla de logros
   y ajustes (sonido, tema).
 
+### 2.7 Tutor IA
+
+Chatbot que resuelve dudas sobre el curso, accesible desde un botón flotante en
+`HomeScreen` y abierto a pantalla completa por encima de ella.
+
+**Motor:** Groq (`llama-3.3-70b-versatile`, formato compatible con OpenAI) a
+través de un **proxy serverless en Vercel** (`api/chatbot.js`), que existe para
+que la clave de API nunca llegue al cliente.
+
+**Contrato de la API**
+
+```
+POST /api/chatbot
+  { message: string, history: [{role, content}], context: {...} }
+→ 200 { reply: string }
+→ err { error: string, code: string }     error ya redactado en español
+```
+
+| `code` | HTTP | Cuándo |
+|---|---|---|
+| `bad_request` / `message_too_long` | 400 | Mensaje vacío o > 500 caracteres |
+| `forbidden_origin` | 403 | `Origin` presente y no permitido |
+| `rate_limited` | 429 | Límite por IP, o Groq devuelve 429 |
+| `config_error` | 500 | Falta `GROQ_API_KEY` |
+| `upstream_error` / `empty_reply` | 502 | Groq falla o responde vacío |
+| `timeout` | 504 | Groq tarda más de 20 s |
+
+**Comportamiento del tutor:** responde solo en español, sobre quechua, cultura
+andina y uso de ApuGO. Ante otros temas, redirige. **No resuelve ejercicios**:
+si le piden la respuesta, explica la regla y da un ejemplo distinto; sí explica
+el significado de una palabra concreta, porque eso es aprender.
+
+**Contexto enviado:** lección actual, unidad, vocabulario de esa lección, nivel,
+XP, lecciones completadas y racha. **Nunca email ni uid.** La lección de
+referencia es la siguiente desbloqueada (`ChatbotContext.nextLessonFor`), ya que
+el FAB vive en `HomeScreen` y no es visible durante una lección.
+
+**Historial:** en memoria de `ChatbotService`, muere con la sesión. No se
+persiste en Firestore.
+
+**Reparto testeable**
+
+| Parte | Dónde | Test |
+|---|---|---|
+| Vocabulario, lección objetivo, contexto | `ChatbotContext` (Dart puro) | `test/chatbot_context_test.dart` |
+| System prompt | `api/_prompt.js` | `api/_prompt.test.js` |
+| Llamada HTTP | `ChatbotService` | Sin test, como el resto de servicios |
+
+**Configuración del endpoint:** `ChatbotService._apiBase` sale de
+`String.fromEnvironment('CHATBOT_API_BASE')`. Vacío y en web usa la ruta
+relativa `/api/chatbot`, así que **producción web no necesita configuración**.
+Para móvil, escritorio o `flutter run -d chrome` hay que pasar
+`--dart-define=CHATBOT_API_BASE=https://tu-dominio.vercel.app`.
+
+**Variables de entorno en Vercel:** `GROQ_API_KEY` (obligatoria),
+`PUBLIC_ORIGIN` (CORS), `GROQ_MODEL` (opcional; Groq deprecia identificadores
+cada cierto tiempo).
+
 ---
 
 ## 3. Arquitectura
@@ -139,6 +197,10 @@ del diálogo, y se reduce al repetir uno ya completado
 ### 3.1 Estructura
 
 ```
+api/                        FUNCIONES SERVERLESS (Vercel, sin dependencias npm)
+  chatbot.js                proxy hacia Groq; guarda la API key
+  _prompt.js                system prompt del tutor (los "_" no se publican)
+  _prompt.test.js           node --test
 lib/
   main.dart                 arranque: Firebase, servicios de audio, tema
   firebase_options.dart     generado por FlutterFire — no editar a mano
@@ -152,13 +214,16 @@ lib/
   models/
     user_progress.dart      UserProgress + LessonProgress (serialización Firestore)
     achievement.dart        Achievement, AchievementType, AchievementsList
+    chat_message.dart       mensaje del tutor
+    chatbot_context.dart    PURO: arma el contexto del tutor
   services/                 SINGLETONES
     firestore_service.dart  toda la persistencia y las reglas de negocio
     audio_service.dart      efectos de sonido
     pronunciation_service.dart  TTS
     theme_service.dart      ChangeNotifier del ThemeMode
+    chatbot_service.dart    HTTP contra /api/chatbot + historial en memoria
   screens/                  auth, home, learn, lesson, practice, dialogue,
-                            leaderboard, profile
+                            leaderboard, profile, chatbot
   widgets/                  botones 3D, animaciones, estados de carga, avisos
 tools/
   dump_question_counts.dart genera question_counts.json desde LessonData
@@ -309,7 +374,23 @@ La clave de semana está implementada dos veces: `FirestoreService.weekKeyFor` y
 `tools/migrations/plan-leaderboard.js`. **Ambas comparten la misma tabla de casos
 de test.** Si tocas una, toca la otra y sus tests.
 
-### 4.8 Deuda técnica conocida
+### 4.8 El endpoint del tutor es público — riesgo asumido
+
+`/api/chatbot` no verifica identidad. El límite de 3 s entre mensajes en el
+cliente frena al usuario normal; la comprobación de `Origin` y el contador por
+IP del servidor frenan bots y uso desde otras webs. **Ninguno frena a alguien
+con `curl`**, que puede falsificar el header y consumir la cuota gratuita de
+Groq.
+
+Decisión consciente a cambio de simplicidad. Si aparecen picos de consumo, la
+mitigación es verificar el ID token de Firebase contra los certificados
+públicos de Google dentro de `api/chatbot.js` (~60 líneas, sin dependencias).
+
+El contador por IP es además **best effort**: las funciones serverless no
+comparten memoria entre instancias, así que solo corta ráfagas dentro de una
+instancia caliente.
+
+### 4.9 Deuda técnica conocida
 
 | # | Deuda | Impacto |
 |---|---|---|
@@ -352,8 +433,16 @@ flutter test --plain-name "nombre del test"      # un test
 flutter analyze                        # 72 avisos preexistentes: no añadas más
 flutter build web --release            # lo que compila Vercel
 
+node --test api/_prompt.test.js         # system prompt del tutor
 cd tools/migrations  && npm test       # lógica de migraciones
 cd tools/rules-tests && npm test       # reglas contra el emulador Firestore
+```
+
+Para probar el tutor en local con `flutter run -d chrome` hace falta apuntar al
+Vercel desplegado, porque la función serverless no corre en el dev server:
+
+```bash
+flutter run -d chrome --dart-define=CHATBOT_API_BASE=https://tu-dominio.vercel.app
 ```
 
 ### 6.2 Convenciones

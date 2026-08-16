@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
+import '../../widgets/chatbot_fab.dart';
 import '../learn/learn_screen.dart';
 import '../practice/practice_screen.dart';
 import '../leaderboard/leaderboard_screen.dart';
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       return WebLayout(
         selectedIndex: _selectedIndex,
         onNavigate: _onTap,
+        floatingActionButton: const ChatbotFab(),
         rightPanel: const RightStatsPanel(
           streak: 5,
           xp: 120,
@@ -81,6 +83,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         physics: const NeverScrollableScrollPhysics(),
         children: _pages,
       ),
+      // Flutter lo eleva automáticamente por encima de la barra inferior.
+      floatingActionButton: const ChatbotFab(),
       bottomNavigationBar: SafeArea(
         minimum: EdgeInsets.fromLTRB(
           isCompact ? 10 : 14,

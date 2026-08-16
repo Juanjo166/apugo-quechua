@@ -1,0 +1,241 @@
+'use strict';
+
+/**
+ * Proxy serverless entre la app Flutter y la API de Groq.
+ *
+ * Existe para que la GROQ_API_KEY no viaje nunca al cliente. Sin dependencias
+ * npm: el installCommand de vercel.json es 100% de Flutter y no ejecuta
+ * `npm install`, asi que aqui solo se usa `fetch`, global desde Node 18.
+ *
+ * Variables de entorno (Vercel -> Project Settings -> Environment Variables):
+ *   GROQ_API_KEY   obligatoria
+ *   PUBLIC_ORIGIN  dominio de produccion, para CORS (ej. https://apugo.vercel.app)
+ *   GROQ_MODEL     opcional; Groq depreca identificadores cada cierto tiempo
+ *
+ * Contrato:
+ *   POST { message: string, history: [{role, content}], context: {...} }
+ *   200  { reply: string }
+ *   err  { error: string, code: string }
+ */
+
+const { buildSystemPrompt } = require('./_prompt');
+
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+
+const MAX_MESSAGE_CHARS = 500;
+const MAX_HISTORY_MESSAGES = 10;
+const MAX_TOKENS = 500;
+const UPSTREAM_TIMEOUT_MS = 20000;
+
+// Limitador por IP, best effort: las funciones serverless no comparten memoria
+// entre instancias, asi que esto solo frena rafagas dentro de una instancia
+// caliente. No es una defensa real, solo evita el spam trivial.
+const RATE_LIMIT_WINDOW_MS = 60000;
+const RATE_LIMIT_MAX_REQUESTS = 20;
+const recentRequests = new Map();
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const hits = (recentRequests.get(ip) || []).filter(
+    (t) => now - t < RATE_LIMIT_WINDOW_MS
+  );
+  hits.push(now);
+  recentRequests.set(ip, hits);
+
+  // Poda para que el Map no crezca sin limite en una instancia de larga vida.
+  if (recentRequests.size > 500) {
+    for (const [key, times] of recentRequests) {
+      if (times.every((t) => now - t >= RATE_LIMIT_WINDOW_MS)) {
+        recentRequests.delete(key);
+      }
+    }
+  }
+
+  return hits.length > RATE_LIMIT_MAX_REQUESTS;
+}
+
+/**
+ * Origenes permitidos: el dominio de produccion y cualquier puerto de
+ * localhost, porque `flutter run -d chrome` usa uno aleatorio en cada arranque.
+ */
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (process.env.PUBLIC_ORIGIN && origin === process.env.PUBLIC_ORIGIN) return true;
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  const allowed = isAllowedOrigin(origin);
+
+  res.setHeader(
+    'Access-Control-Allow-Origin',
+    allowed ? origin : process.env.PUBLIC_ORIGIN || ''
+  );
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+
+  return allowed;
+}
+
+function fail(res, status, code, error) {
+  res.status(status).json({ code, error });
+}
+
+/** Normaliza el historial: solo roles validos, textos recortados, tope de turnos. */
+function sanitizeHistory(history) {
+  if (!Array.isArray(history)) return [];
+
+  return history
+    .filter(
+      (m) =>
+        m &&
+        (m.role === 'user' || m.role === 'assistant') &&
+        typeof m.content === 'string' &&
+        m.content.trim().length > 0
+    )
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((m) => ({
+      role: m.role,
+      content: m.content.trim().slice(0, MAX_MESSAGE_CHARS),
+    }));
+}
+
+module.exports = async function handler(req, res) {
+  const originAllowed = applyCors(req, res);
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    fail(res, 405, 'method_not_allowed', 'Metodo no permitido.');
+    return;
+  }
+
+  // No es seguridad real (un cliente fuera del navegador puede falsificar el
+  // header), pero corta el uso desde otras webs y bots simples.
+  if (!originAllowed && req.headers.origin) {
+    fail(res, 403, 'forbidden_origin', 'Origen no permitido.');
+    return;
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'desconocida';
+  if (isRateLimited(ip)) {
+    fail(
+      res,
+      429,
+      'rate_limited',
+      'Has enviado muchos mensajes seguidos. Espera un momento.'
+    );
+    return;
+  }
+
+  if (!process.env.GROQ_API_KEY) {
+    fail(res, 500, 'config_error', 'El tutor no esta configurado todavia.');
+    return;
+  }
+
+  const body = typeof req.body === 'string' ? safeParse(req.body) : req.body;
+  const message =
+    body && typeof body.message === 'string' ? body.message.trim() : '';
+
+  if (!message) {
+    fail(res, 400, 'bad_request', 'No pude entender tu mensaje.');
+    return;
+  }
+  if (message.length > MAX_MESSAGE_CHARS) {
+    fail(
+      res,
+      400,
+      'message_too_long',
+      `Tu mensaje es muy largo (maximo ${MAX_MESSAGE_CHARS} caracteres).`
+    );
+    return;
+  }
+
+  const messages = [
+    { role: 'system', content: buildSystemPrompt(body.context) },
+    ...sanitizeHistory(body.history),
+    { role: 'user', content: message },
+  ];
+
+  try {
+    const upstream = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: process.env.GROQ_MODEL || DEFAULT_MODEL,
+        messages,
+        max_tokens: MAX_TOKENS,
+        temperature: 0.6,
+      }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+
+    if (upstream.status === 429) {
+      fail(
+        res,
+        429,
+        'rate_limited',
+        'Hay muchas consultas ahora mismo. Espera un momento e intentalo de nuevo.'
+      );
+      return;
+    }
+
+    if (!upstream.ok) {
+      const detail = await upstream.text().catch(() => '');
+      console.error('Groq respondio', upstream.status, detail.slice(0, 500));
+      fail(
+        res,
+        502,
+        'upstream_error',
+        'El tutor no esta disponible. Intentalo en unos minutos.'
+      );
+      return;
+    }
+
+    const data = await upstream.json();
+    const reply =
+      data &&
+      data.choices &&
+      data.choices[0] &&
+      data.choices[0].message &&
+      typeof data.choices[0].message.content === 'string'
+        ? data.choices[0].message.content.trim()
+        : '';
+
+    if (!reply) {
+      fail(res, 502, 'empty_reply', 'El tutor no supo que responder. Reformula tu pregunta.');
+      return;
+    }
+
+    res.status(200).json({ reply });
+  } catch (err) {
+    const timedOut = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    console.error('Fallo llamando a Groq:', err && err.message);
+
+    if (timedOut) {
+      fail(res, 504, 'timeout', 'El tutor tardo demasiado en responder.');
+      return;
+    }
+
+    fail(res, 502, 'upstream_error', 'No pude contactar con el tutor. Revisa tu conexion.');
+  }
+};
+
+function safeParse(raw) {
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    return null;
+  }
+}

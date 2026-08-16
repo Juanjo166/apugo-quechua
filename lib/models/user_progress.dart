@@ -150,6 +150,24 @@ class UserProgress {
     );
   }
 
+  /// Nivel derivado del XP acumulado. Los primeros tramos son cada vez más
+  /// anchos; a partir del nivel 10 se sube cada 1000 XP.
+  static int levelForXp(int xp) {
+    if (xp < 100) return 1;
+    if (xp < 300) return 2;
+    if (xp < 600) return 3;
+    if (xp < 1000) return 4;
+    if (xp < 1500) return 5;
+    if (xp < 2100) return 6;
+    if (xp < 2800) return 7;
+    if (xp < 3600) return 8;
+    if (xp < 4500) return 9;
+    return 10 + ((xp - 4500) ~/ 1000);
+  }
+
+  /// Nivel actual del usuario.
+  int get level => levelForXp(totalXp);
+
   /// Verifica si un logro está desbloqueado
   bool isAchievementUnlocked(String achievementId) {
     return unlockedAchievements.containsKey(achievementId);
