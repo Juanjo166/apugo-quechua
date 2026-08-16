@@ -156,8 +156,16 @@ POST /api/chatbot
 | `forbidden_origin` | 403 | `Origin` presente y no permitido |
 | `rate_limited` | 429 | Límite por IP, o Groq devuelve 429 |
 | `config_error` | 500 | Falta `GROQ_API_KEY` |
+| `auth_error` | 502 | Groq rechaza la clave (401/403) |
+| `model_error` | 502 | El modelo ya no existe (404 o retirado) |
 | `upstream_error` / `empty_reply` | 502 | Groq falla o responde vacío |
 | `timeout` | 504 | Groq tarda más de 20 s |
+
+> **Groq retira modelos con regularidad.** `llama-3.3-70b-versatile` quedó fuera
+> de servicio el 2026-08-16 y tumbó el tutor sin que cambiara nada del código.
+> Por eso el modelo se sustituye desde la variable `GROQ_MODEL` en Vercel, sin
+> desplegar. Si el chat responde "El modelo del tutor ya no está disponible",
+> consulta https://console.groq.com/docs/deprecations y actualiza esa variable.
 
 **Comportamiento del tutor:** responde solo en español, sobre quechua, cultura
 andina y uso de ApuGO. Ante otros temas, redirige. **No resuelve ejercicios**:
