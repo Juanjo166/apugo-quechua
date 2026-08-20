@@ -9,6 +9,7 @@ import '../../models/chatbot_context.dart';
 import '../../models/user_progress.dart';
 import '../../services/chatbot_service.dart';
 import '../../services/firestore_service.dart';
+import '../../widgets/markdown_text.dart';
 
 /// Chat con el tutor de quechua.
 ///
@@ -365,10 +366,18 @@ class _MessageBubble extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             Flexible(
-              child: SelectableText(
-                message.text,
-                style: TextStyle(color: textColor, height: 1.35),
-              ),
+              // Solo la respuesta del tutor puede traer markdown. Lo que
+              // escribe el usuario se muestra tal cual —si teclea asteriscos,
+              // debe verlos— y los errores son cadenas nuestras, sin formato.
+              child: message.isUser || message.isError
+                  ? SelectableText(
+                      message.text,
+                      style: TextStyle(color: textColor, height: 1.35),
+                    )
+                  : MarkdownText(
+                      message.text,
+                      style: TextStyle(color: textColor, height: 1.35),
+                    ),
             ),
           ],
         ),
