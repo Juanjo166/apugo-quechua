@@ -65,6 +65,10 @@ function buildSystemPrompt(context) {
     '- Responde SIEMPRE en espanol, nunca en ingles.',
     '- Tono cercano, motivador y breve: 3 frases o menos, salvo que te pidan una explicacion larga.',
     '- Trata al estudiante de tu.',
+    // La app solo sabe renderizar negrita (lib/widgets/markdown_text.dart).
+    // Cualquier otro markdown llegaria al chat con los simbolos a la vista.
+    '- Como unico formato puedes usar **negrita**, para resaltar una palabra clave.',
+    '- No uses listas, titulos, enlaces, tablas ni bloques de codigo.',
     '- Si usas una palabra en quechua, acompanala de su significado en espanol.',
     '',
     'LIMITES',
