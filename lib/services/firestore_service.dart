@@ -667,6 +667,34 @@ class FirestoreService {
 
   // ==================== ERRORES / REPASAR ====================
 
+  /// ID estable de una pregunta fallada, usado como clave dentro de
+  /// `missedQuestions`.
+  ///
+  /// No usa `String.hashCode`: Dart no garantiza que sea igual entre
+  /// plataformas, y la VM y dart2js devuelven valores distintos. Como la web y
+  /// el móvil escriben el MISMO documento, la misma pregunta se guardaba bajo
+  /// dos claves: el contador salía inflado y la práctica de errores repetía la
+  /// pregunta.
+  ///
+  /// FNV-1a de 32 bits sobre los code units, en hexadecimal. La réplica en JS
+  /// de tools/migrations/plan-missed-questions.js debe devolver exactamente lo
+  /// mismo; ambas están cubiertas por los mismos casos de test.
+  static String stableQuestionId(int lessonNumber, String questionText) {
+    var hash = 0x811c9dc5;
+
+    for (final unit in questionText.codeUnits) {
+      hash ^= unit;
+      // Multiplicación por 0x01000193 partida en dos mitades: el producto
+      // directo pasa de 2^53 y en dart2js, donde los int son double, perdería
+      // precisión y daría un hash distinto al de la VM.
+      hash = (((hash & 0xFFFF) * 0x01000193) +
+              ((((hash >> 16) * 0x01000193) & 0xFFFF) << 16)) &
+          0xFFFFFFFF;
+    }
+
+    return '${lessonNumber}_${hash.toRadixString(16).padLeft(8, '0')}';
+  }
+
   /// Guarda una pregunta fallada para repaso
   Future<void> saveMissedQuestion({
     required int lessonNumber,
@@ -674,8 +702,8 @@ class FirestoreService {
   }) async {
     if (currentUserId == null) return;
 
-    // Crear un ID único para la pregunta basado en el contenido
-    final questionId = '${lessonNumber}_${question['question'].hashCode}';
+    final questionId =
+        stableQuestionId(lessonNumber, question['question']?.toString() ?? '');
     final sentenceWords = question['words'] != null
         ? List<String>.from(question['words'])
         : (question['type'] == 'sentence' && question['options'] != null

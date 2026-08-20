@@ -295,7 +295,7 @@ sidebar y panel derecho.
 | `lessonsProgress.<n>` | mapa | `isCompleted`, `bestScore`, `timesCompleted`, `progressPercent`, `lastCompletedAt`, `isPerfect` |
 | `unlockedAchievements.<id>` | timestamp | |
 | `completedDialogues.<id>` | timestamp | |
-| `missedQuestions.<key>` | mapa | clave `<lección>_<hash de la pregunta>` |
+| `missedQuestions.<key>` | mapa | clave `<lección>_<FNV-1a de 8 hex>`, vía `FirestoreService.stableQuestionId()` |
 
 **`leaderboard/{uid}` — proyección pública.**
 
@@ -310,6 +310,16 @@ sidebar y panel derecho.
 
 Todas las escrituras anidadas usan **rutas con punto**
 (`lessonsProgress.3.isPerfect`) para no pisar claves hermanas.
+
+> **Invariante:** la clave de `missedQuestions` debe ser idéntica en todas las
+> plataformas. Web y móvil escriben el mismo documento, así que un id que
+> dependa de la plataforma guarda la misma pregunta dos veces: infla el
+> contador, repite la pregunta en la práctica de errores y hace que acertarla en
+> una plataforma no la borre en la otra. Por eso `stableQuestionId()` no usa
+> `String.hashCode` —Dart no lo garantiza estable entre la VM y dart2js— sino
+> FNV-1a de 32 bits, con la multiplicación partida en mitades porque en dart2js
+> los `int` son `double`. `tools/migrations/plan-missed-questions.js` replica el
+> algoritmo para la migración y ambos comparten tabla de casos de test.
 
 ### 3.5 Servicios
 
@@ -413,12 +423,11 @@ instancia caliente.
 |---|---|---|
 | D1 | Las 4 pantallas de quiz duplican el motor (~3000 líneas) | Todo arreglo hay que aplicarlo 4 veces |
 | D2 | `LearnScreen.build` codifica los 30 nodos a mano | Duplica título/icono/color ya presentes en `LessonData` |
-| D3 | ID de pregunta fallada = `question.hashCode` | `String.hashCode` no es estable entre VM y dart2js: los errores de móvil y web no casan |
-| D4 | `RightStatsPanel` con datos codificados | Escritorio muestra racha 5 / 120 XP / liga Plata falsos |
-| D5 | Ajustes falsos en Perfil | "Notificaciones", "Idioma", "Acerca de" solo cierran el modal |
-| D6 | `_showNoHeartsDialog` sin referenciar | Código muerto |
-| D7 | `profile_screen.dart` con 1500 líneas | Difícil de navegar |
-| D8 | ~55 usos de `withOpacity` deprecado | Ruido en el analizador |
+| D3 | `RightStatsPanel` con datos codificados | Escritorio muestra racha 5 / 120 XP / liga Plata falsos |
+| D4 | Ajustes falsos en Perfil | "Notificaciones", "Idioma", "Acerca de" solo cierran el modal |
+| D5 | `_showNoHeartsDialog` sin referenciar | Código muerto |
+| D6 | `profile_screen.dart` con 1500 líneas | Difícil de navegar |
+| D7 | ~55 usos de `withOpacity` deprecado | Ruido en el analizador |
 
 ---
 
