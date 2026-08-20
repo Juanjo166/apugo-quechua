@@ -61,6 +61,53 @@ puntuación de cada repetición (solo `timesCompleted`), así que ese importe no
 reconstruible. El farmeo queda cortado de aquí en adelante por
 `FirestoreService.repeatXpMultiplier`, pero el XP ya acumulado se conserva.
 
+## `fix-missed-questions.js`
+
+Reindexa `missedQuestions` con una clave estable. Las claves antiguas se
+construían con `String.hashCode`, y Dart no garantiza que ese valor sea igual
+entre plataformas: la VM y dart2js devuelven números distintos para el mismo
+texto. Como web y móvil escriben el **mismo** documento `users/{uid}`, la misma
+pregunta acababa guardada dos veces.
+
+```bash
+node fix-missed-questions.js          # dry-run: solo informa
+node fix-missed-questions.js --apply  # escribe los cambios
+```
+
+### Qué corrige
+
+- El contador de preguntas falladas salía inflado.
+- La práctica de errores (lección 98) repetía la misma pregunta.
+- Acertarla en una plataforma no la borraba en la otra.
+
+Cada entrada se reescribe bajo `<lección>_<FNV-1a en 8 hex>`. Si dos claves
+viejas colapsan en el mismo id nuevo —el duplicado web/móvil— se fusionan:
+`timesWrong` se suma y se conserva el `missedAt` más reciente, que es el que
+ordena la práctica de errores.
+
+### Qué deja intacto
+
+Una entrada sin texto de pregunta o sin número de lección no es reconstruible, y
+se deja exactamente como está: es un fallo real del usuario y perderlo sería peor
+que conservar la clave vieja, que la app maneja igual de bien
+(`getMissedQuestions` devuelve la clave tal cual). El script las cuenta aparte en
+el resumen.
+
+### Dart y JS no pueden divergir
+
+`stableQuestionId()` está implementada dos veces —en
+`FirestoreService.stableQuestionId()` y en `plan-missed-questions.js`— y ambas
+comparten la misma tabla de casos esperados. Si divergen, la migración deja las
+preguntas bajo claves que la app no vuelve a generar y el duplicado reaparece:
+
+```bash
+node --test plan-missed-questions.test.js                     # aquí
+cd ../.. && flutter test test/missed_question_id_test.dart    # en Dart
+```
+
+Corre la migración **después** de publicar la app nueva. Un usuario que siga con
+la versión antigua volvería a escribir claves inestables sobre lo ya reindexado.
+
 ## `backfill-leaderboard.js`
 
 Puebla la colección `leaderboard` a partir de `users`. Es obligatorio al

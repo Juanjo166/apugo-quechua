@@ -4,9 +4,11 @@
   "private": true,
   "description": "Scripts de migracion de datos de Firestore para ApuGO",
   "scripts": {
-    "test": "node --test plan-perfect-lessons.test.js plan-leaderboard.test.js",
+    "test": "node --test plan-perfect-lessons.test.js plan-leaderboard.test.js plan-missed-questions.test.js",
     "fix-perfect-lessons": "node fix-perfect-lessons.js",
     "fix-perfect-lessons:apply": "node fix-perfect-lessons.js --apply",
+    "fix-missed-questions": "node fix-missed-questions.js",
+    "fix-missed-questions:apply": "node fix-missed-questions.js --apply",
     "backfill-leaderboard": "node backfill-leaderboard.js",
     "backfill-leaderboard:apply": "node backfill-leaderboard.js --apply"
   },
