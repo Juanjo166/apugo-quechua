@@ -1,6 +1,6 @@
 # SDD-002: Catalogo de lecciones de solo lectura
 
-Estado: en verificacion; [recorrido Web y Android comprobado](evidence-smoke.md).
+Estado: completada en el alcance acordado; [Web, Android y CI verificados](evidence-smoke.md).
 Fecha: 2026-11-11.
 Depende del [cierre de SDD-001](../001-backend-auth/closure.md).
 

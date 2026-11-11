@@ -23,6 +23,8 @@ El fallo se inyecto solo en la instancia local de NestJS: el repositorio
 real leyo 30 filas y un doble de prueba omitio la ultima de la respuesta.
 La API devolvio catalog_unavailable, sin borrar filas ni cambiar el servidor
 de produccion. Al finalizar, se restauro la lectura completa.
+Se verifico luego por HTTP que el catalogo volvio a 30, me respondio 200 y
+el perfil Firestore emulado conservaba solo la primera leccion completada.
 
 ## Reproduccion y limites
 
@@ -39,5 +41,6 @@ La prueba de dispositivos uso un ejecutor integration_test y un controlador de
 fallos en build/sdd002-smoke y build/sdd002-catalog-smoke-api.mjs, temporales y
 no incluidos en la aplicacion. No se modificaron las dependencias de trabajo.
 Se prueba el recorrido con Firebase emulado; no se desplego ni se midio carga.
-El workflow existente ya ejecuta las nuevas pruebas de repositorio, widgets,
-contrato y PostgreSQL. La ejecucion remota se verifica en la rama de entrega.
+El workflow existente ejecuta las nuevas pruebas de repositorio, widgets,
+contrato y PostgreSQL. La [ejecucion remota de 9e2a897](https://github.com/Juanjo166/apugo-quechua/actions/runs/43121328449)
+aprobo ambos jobs en la rama codex/sdd-002-lesson-catalog. AC-08 y V04 verificados.

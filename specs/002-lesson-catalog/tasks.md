@@ -1,6 +1,6 @@
 # SDD-002: Tareas y evidencias
 
-Estado: recorrido local verificado en Chrome y Android; CI remota en seguimiento.
+Estado: completada en el alcance acordado. Chrome, Android y CI verificados.
 
 ## Implementacion
 
@@ -21,7 +21,7 @@ Estado: recorrido local verificado en Chrome y Android; CI remota en seguimiento
   ninguna escritura en app_users durante la prueba de semilla.
 - [x] V02: Contrato HTTP/OpenAPI y fallos reproducidos con SQL de pruebas.
 - [x] V03: Pruebas Flutter de ambos modos, respuesta invalida y error/reintento.
-- [ ] V04: Mismo progreso y siguiente leccion en Web y Android; regresion de
+- [x] V04: Mismo progreso y siguiente leccion en Web y Android; regresion de
   autenticacion SDD-001 y CI en verde.
 
 [Evidencia de semilla (T01/V01)](evidence-seed.md) y
@@ -30,6 +30,6 @@ Estado: recorrido local verificado en Chrome y Android; CI remota en seguimiento
 [Evidencia de Aprender (T04/V03)](evidence-learn-screen.md).
 [Evidencia integrada de Chrome y Android (T05)](evidence-smoke.md).
 
-Adjuntar fecha, revision, entorno, comandos y resultado por criterio. No
-publicar datos de usuarios. No marcar la entrega completada hasta contar
-con evidencia. Falta registrar el resultado de CI remota para cerrar V04.
+Los criterios AC-01 a AC-08 quedan cubiertos por las evidencias de esta entrega.
+No se desplego a produccion ni se migro progreso, y no se acredita capacidad
+para 500 usuarios.
