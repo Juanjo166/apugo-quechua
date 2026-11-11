@@ -1,0 +1,79 @@
+name: ApuGO CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: Flutter analysis and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FLUTTER_VERSION: '3.41.4'
+      FLUTTER_REVISION: ff37bef603469fb030f2b72995ab929ccfc227f0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze
+        # The base app still reports informational lints. Warnings remain fatal.
+        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Test
+        run: flutter test --no-pub
+
+  backend:
+    name: NestJS and PostgreSQL tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: apugo
+          POSTGRES_PASSWORD: apugo-ci-only
+          POSTGRES_DB: apugo_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U apugo -d apugo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+      - name: Unit and OpenAPI tests
+        run: npm test
+      - name: PostgreSQL integration tests
+        env:
+          TEST_DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/apugo_test
+        run: npm run test:integration

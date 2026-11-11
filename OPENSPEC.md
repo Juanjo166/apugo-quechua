@@ -209,6 +209,25 @@ cada cierto tiempo).
 
 ## 3. Arquitectura
 
+### Evolucion mediante SDD (2026-11-09)
+
+La arquitectura de esta seccion describe el MVP. La migracion acordada hacia
+Flutter + Firebase Auth + NestJS + PostgreSQL + Redis se especifica en
+[`specs/README.md`](specs/README.md). Su primera entrega es
+[`SDD-001: backend inicial y autenticacion`](specs/001-backend-auth/spec.md),
+en verificacion: backend NestJS y PostgreSQL locales con salud verificada;
+tabla app_users, migraciones y repositorio de cuentas verificados;
+adaptador Firebase Admin y guard Bearer implementados y probados localmente;
+rutas privadas bootstrap/me implementadas y verificadas con HTTP/SQL reales e
+identidad simulada; cliente Flutter y proveedor de token implementados y probados
+con dobles. AuthWrapper conecta bootstrap y perfil Firestore con carga,
+reintento y descarte de resultados de otra sesion. Verificacion Firebase con
+cuenta real y demostracion integrada por plataforma pendientes. Contrato OpenAPI
+versionado y publicado localmente en GET /openapi.json, con pruebas automatizadas.
+Los contratos futuros de `specs/` definen el comportamiento a construir;
+la base local no sustituye Firestore. Firebase Auth conserva las cuentas existentes.
+La base ejecutable y sus comandos estan en [`backend/README.md`](backend/README.md).
+
 ### 3.1 Estructura
 
 ```

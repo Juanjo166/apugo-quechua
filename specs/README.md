@@ -1,0 +1,61 @@
+# Desarrollo guiado por especificaciones (SDD)
+
+Este directorio describe cambios futuros de ApuGO. `OPENSPEC.md` describe el MVP
+existente; una especificacion no constituye evidencia de implementacion.
+
+## Flujo de trabajo
+
+1. Especificar alcance, comportamiento, errores y criterios de aceptacion.
+2. Registrar decisiones, contratos y plan de implementacion.
+3. Implementar tareas trazadas a los requisitos.
+4. Ejecutar pruebas y adjuntar resultados reproducibles.
+5. Actualizar el estado real y la documentacion del sistema.
+
+Estados: especificada -> en implementacion -> en verificacion -> completada.
+Un cambio de contrato actualiza primero su especificacion y sus criterios.
+Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
+
+## Registro
+
+| ID | Especificacion | Estado |
+|---|---|---|
+| SDD-001 | [Backend inicial y autenticacion](001-backend-auth/spec.md) | En verificacion; T01-T09 implementadas, Firebase real y demostracion pendientes |
+
+Cada entrega incluye `spec.md` (comportamiento), `design.md` (decisiones y
+estructura) y `tasks.md` (ejecucion y evidencias).
+
+## Arquitectura objetivo acordada
+
+- Flutter: cliente Web, Android y Windows.
+- Firebase Auth: registro e inicio de sesion; conserva las cuentas existentes.
+- NestJS y TypeScript: monolito modular con Clean Architecture.
+- PostgreSQL: datos de negocio; migracion gradual desde Firestore.
+- Redis: cache de contenidos; su implementacion corresponde a otra entrega.
+- Groq: tutor IA mediante el backend; traslado del proxy en otra entrega.
+- Despliegue previsto: Cloudflare Pages/DNS/CDN, Railway para NestJS y Redis,
+  Supabase para PostgreSQL. No hay infraestructura nueva contratada ni validada.
+
+Referencia academica: [arquitectura objetivo](https://github.com/Juanjo166/ArquitSoft-APUGO-Juan-Huaman).
+Conservar Firebase Auth es una adaptacion de esa propuesta: PostgreSQL no guarda
+contrasenas. El ADR local de SDD-001 registra esta decision.
+
+## Seguimiento de la rubrica
+
+| Criterios | Evidencia prevista |
+|---|---|
+| 1-2: problema, requisitos, analisis y diseno | Especificaciones, escenarios y decisiones vinculados |
+| 3: arquitectura de alto y bajo nivel | C4, contratos, modelo y secuencias por entrega |
+| 4: SDD | Historial de especificaciones, tareas y verificaciones |
+| 5-6: unitarias, integracion y E2E | Casos y resultados ejecutados por entrega |
+| 7: UI/UX | Flujos, estados y validacion en Flutter |
+| 8-9: escalabilidad de cliente, backend y base de datos | Mediciones, indices, pools y comparacion de recursos |
+| 10: dominio, DNS y CDN | Configuracion y comprobaciones del despliegue |
+| 11: cache | Redis, expiracion, invalidacion y pruebas de fallo |
+| 12: CI/CD | Pipelines y ejecuciones verificables |
+| 13: k6 | Escenario representativo de 500 usuarios y resultados |
+| 14: codigo y base de datos en GitHub | Codigo, migraciones y datos sinteticos; sin secretos |
+| 15-16: informe y presentacion | Evidencias y demostracion con limitaciones documentadas |
+
+SDD-001 inicia esta trazabilidad; no completa por si sola la rubrica. La prueba
+de 500 usuarios requiere su propia especificacion de carga, no solo un conteo
+de conexiones ni una suscripcion de pago.

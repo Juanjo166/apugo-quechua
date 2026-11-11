@@ -48,3 +48,12 @@ serviceAccountKey.json
 *-firebase-adminsdk-*.json
 firestore-debug.log
 firebase-debug.log
+
+# Backend: compilacion, cobertura y configuracion privada
+/backend/dist/
+/backend/dist-test/
+/backend/coverage/
+**/.env
+**/.env.*
+!**/.env.example
+/secrets/
