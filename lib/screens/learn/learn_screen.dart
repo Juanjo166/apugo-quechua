@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
-import '../../data/lesson_data.dart';
-import '../../services/firestore_service.dart';
+import '../../models/lesson_catalog.dart';
 import '../../models/user_progress.dart';
-import '../lesson/lesson_screen.dart';
+import '../../services/backend/backend_failure.dart';
+import '../../services/firestore_service.dart';
+import '../../services/lesson_catalog_repository.dart';
 import '../dialogue/dialogues_list_screen.dart';
+import '../lesson/lesson_screen.dart';
 
 class LearnScreen extends StatefulWidget {
-  const LearnScreen({super.key});
+  final LessonCatalogRepository? catalogRepository;
+  final Stream<UserProgress?>? progressStream;
+  final Future<void> Function(int lessonId, Color color)? onOpenLesson;
+
+  const LearnScreen({
+    super.key,
+    this.catalogRepository,
+    this.progressStream,
+    this.onOpenLesson,
+  });
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -15,17 +27,83 @@ class LearnScreen extends StatefulWidget {
 
 class _LearnScreenState extends State<LearnScreen>
     with SingleTickerProviderStateMixin {
-  final FirestoreService _firestoreService = FirestoreService();
-  late AnimationController _animationController;
+  static const _unitStyles = {
+    1: ('Introducción básica', Icons.star, Colors.amber),
+    2: ('Nivel intermedio', Icons.rocket_launch, Colors.deepPurple),
+    3: ('Nivel avanzado', Icons.auto_awesome, Colors.indigo),
+    4: ('Conversacional', Icons.chat, Colors.deepPurple),
+  };
+
+  // El catalogo aporta datos; la geometria y los iconos son de Aprender.
+  static const _nodeStyles = {
+    1: (Icons.back_hand, Colors.purple, 0.0),
+    2: (Icons.family_restroom, Colors.blue, -40.0),
+    3: (Icons.filter_1, Colors.green, 0.0),
+    4: (Icons.palette, Colors.pink, 40.0),
+    5: (Icons.pets, Colors.orange, 0.0),
+    6: (Icons.restaurant, Colors.red, -40.0),
+    7: (Icons.eco, Colors.green, 0.0),
+    8: (Icons.accessibility_new, Colors.pink, 40.0),
+    9: (Icons.home, Colors.brown, 0.0),
+    10: (Icons.directions_run, Colors.blue, -40.0),
+    11: (Icons.schedule, Colors.indigo, 0.0),
+    12: (Icons.location_city, Colors.teal, 40.0),
+    13: (Icons.person, Colors.purple, 0.0),
+    14: (Icons.star, Colors.amber, -40.0),
+    15: (Icons.help_outline, Colors.cyan, 0.0),
+    16: (Icons.favorite, Colors.red, 40.0),
+    17: (Icons.cloud, Colors.lightBlue, 0.0),
+    18: (Icons.checkroom, Colors.deepPurple, -40.0),
+    19: (Icons.work, Colors.blueGrey, 0.0),
+    20: (Icons.flight, Colors.orange, 40.0),
+    21: (Icons.shopping_cart, Colors.teal, 0.0),
+    22: (Icons.local_hospital, Colors.red, -40.0),
+    23: (Icons.celebration, Colors.pink, 0.0),
+    24: (Icons.directions, Colors.blue, 40.0),
+    25: (Icons.grass, Colors.green, 0.0),
+    26: (Icons.music_note, Colors.purple, -40.0),
+    27: (Icons.menu_book, Colors.brown, 0.0),
+    28: (Icons.nights_stay, Colors.indigo, 40.0),
+    29: (Icons.directions_bus, Colors.orange, 0.0),
+    30: (Icons.restaurant_menu, Colors.red, -40.0),
+  };
+
+  late final AnimationController _animationController;
+  late final Stream<UserProgress?> _progressStream;
+  late Future<LessonCatalog> _catalogLoad;
+  int _catalogGeneration = 0;
+  bool _usingFallback = false;
 
   @override
   void initState() {
     super.initState();
+    _progressStream =
+        widget.progressStream ?? FirestoreService().userProgressStream();
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
-    _animationController.forward();
+    _catalogLoad = _loadCatalog();
+  }
+
+  Future<LessonCatalog> _loadCatalog() async {
+    final generation = ++_catalogGeneration;
+    final repository = _usingFallback
+        ? const BundledLessonCatalogRepository()
+        : widget.catalogRepository ?? LessonCatalogRepository.fromEnvironment();
+    final catalog = await repository.load();
+    if (mounted && generation == _catalogGeneration) {
+      _animationController.forward();
+    }
+    return catalog;
+  }
+
+  void _reloadCatalog({bool useLocal = false}) {
+    setState(() {
+      _usingFallback = _usingFallback || useLocal;
+      _animationController.reset();
+      _catalogLoad = _loadCatalog();
+    });
   }
 
   @override
@@ -38,157 +116,138 @@ class _LearnScreenState extends State<LearnScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.scaffoldBg,
-      body: StreamBuilder<UserProgress?>(
-        stream: _firestoreService.userProgressStream(),
+      body: FutureBuilder<LessonCatalog>(
+        future: _catalogLoad,
         builder: (context, snapshot) {
-          final userProgress = snapshot.data;
-
-          return CustomScrollView(
-            slivers: [
-              // Header con gradiente
-              SliverToBoxAdapter(
-                child: _buildHeader(userProgress),
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Cargando catálogo...'),
+                ],
               ),
-              // Lista de lecciones
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    // UNIDAD 1 - Básico
-                    _buildUnitHeader('Unidad 1', 'Introducción básica',
-                        Icons.star, Colors.amber),
-                    _buildPathNode(context, 1, 'Napaykuna', Icons.back_hand,
-                        Colors.purple, 0, userProgress, 0),
-                    _buildPathNode(context, 2, 'Ayllu', Icons.family_restroom,
-                        Colors.blue, -40, userProgress, 1),
-                    _buildPathNode(context, 3, 'Yupay', Icons.filter_1,
-                        Colors.green, 0, userProgress, 2),
-                    _buildPathNode(context, 4, 'Llimpi', Icons.palette,
-                        Colors.pink, 40, userProgress, 3),
-                    _buildPathNode(context, 5, 'Uywakuna', Icons.pets,
-                        Colors.orange, 0, userProgress, 4),
-                    _buildPathNode(context, 6, 'Mikhuna', Icons.restaurant,
-                        Colors.red, -40, userProgress, 5),
-                    _buildPathNode(context, 7, 'Pachamama', Icons.eco,
-                        Colors.green, 0, userProgress, 6),
-                    _buildPathNode(
-                        context,
-                        8,
-                        'Ukhunchik',
-                        Icons.accessibility_new,
-                        Colors.pink,
-                        40,
-                        userProgress,
-                        7),
-                    _buildPathNode(context, 9, 'Wasi', Icons.home, Colors.brown,
-                        0, userProgress, 8),
-                    _buildPathNode(context, 10, 'Ruray', Icons.directions_run,
-                        Colors.blue, -40, userProgress, 9),
-                    _buildPathNode(context, 11, 'Pacha', Icons.schedule,
-                        Colors.indigo, 0, userProgress, 10),
-                    _buildPathNode(context, 12, 'Llaqta', Icons.location_city,
-                        Colors.teal, 40, userProgress, 11),
+            );
+          }
+          if (snapshot.hasError) return _buildCatalogError(snapshot.error);
 
-                    // UNIDAD 2 - Intermedio
-                    _buildUnitHeader('Unidad 2', 'Nivel intermedio',
-                        Icons.rocket_launch, Colors.deepPurple),
-                    _buildPathNode(context, 13, 'Sutikuna', Icons.person,
-                        Colors.purple, 0, userProgress, 12),
-                    _buildPathNode(context, 14, 'Imayna', Icons.star,
-                        Colors.amber, -40, userProgress, 13),
-                    _buildPathNode(context, 15, 'Tapuykuna', Icons.help_outline,
-                        Colors.cyan, 0, userProgress, 14),
-                    _buildPathNode(context, 16, 'Sunqu', Icons.favorite,
-                        Colors.red, 40, userProgress, 15),
-                    _buildPathNode(context, 17, 'Pacha', Icons.cloud,
-                        Colors.lightBlue, 0, userProgress, 16),
-                    _buildPathNode(context, 18, "P'acha", Icons.checkroom,
-                        Colors.deepPurple, -40, userProgress, 17),
-                    _buildPathNode(context, 19, "Llank'ay", Icons.work,
-                        Colors.blueGrey, 0, userProgress, 18),
-                    _buildPathNode(context, 20, 'Puriy', Icons.flight,
-                        Colors.orange, 40, userProgress, 19),
-
-                    // UNIDAD 3 - Avanzado
-                    _buildUnitHeader('Unidad 3', 'Nivel avanzado',
-                        Icons.auto_awesome, Colors.indigo),
-                    _buildPathNode(context, 21, 'Qhatu', Icons.shopping_cart,
-                        Colors.teal, 0, userProgress, 20),
-                    _buildPathNode(
-                        context,
-                        22,
-                        'Qhali kay',
-                        Icons.local_hospital,
-                        Colors.red,
-                        -40,
-                        userProgress,
-                        21),
-                    _buildPathNode(context, 23, 'Raymi', Icons.celebration,
-                        Colors.pink, 0, userProgress, 22),
-                    _buildPathNode(context, 24, 'Ñan', Icons.directions,
-                        Colors.blue, 40, userProgress, 23),
-                    _buildPathNode(context, 25, 'Tarpuy', Icons.grass,
-                        Colors.green, 0, userProgress, 24),
-                    _buildPathNode(context, 26, 'Takiy', Icons.music_note,
-                        Colors.purple, -40, userProgress, 25),
-                    _buildPathNode(context, 27, 'Willakuy', Icons.menu_book,
-                        Colors.brown, 0, userProgress, 26),
-                    _buildPathNode(context, 28, 'Hanan Pacha',
-                        Icons.nights_stay, Colors.indigo, 40, userProgress, 27),
-
-                    // UNIDAD 4 - Conversacional
-                    _buildUnitHeader('Unidad 4', 'Conversacional', Icons.chat,
-                        Colors.deepPurple),
-                    _buildPathNode(context, 29, 'Antawa', Icons.directions_bus,
-                        Colors.orange, 0, userProgress, 28),
-                    _buildPathNode(
-                        context,
-                        30,
-                        'Mikhuy wasi',
-                        Icons.restaurant_menu,
-                        Colors.red,
-                        -40,
-                        userProgress,
-                        29),
-
-                    const SizedBox(height: 40),
-                    _buildDialoguesSection(),
-                    const SizedBox(height: 30),
-                  ]),
-                ),
-              ),
-            ],
+          final catalog = snapshot.requireData;
+          return StreamBuilder<UserProgress?>(
+            stream: _progressStream,
+            builder: (context, progress) =>
+                _buildCourse(catalog, progress.data),
           );
         },
       ),
     );
   }
 
-  int? _getNextLessonNumber(UserProgress? userProgress) {
-    for (final lesson in LessonData.lessons) {
-      final lessonNumber = lesson['id'] as int;
-      final isUnlocked =
-          userProgress?.isLessonUnlocked(lessonNumber) ?? (lessonNumber == 1);
-      final isCompleted =
-          userProgress?.isLessonCompleted(lessonNumber) ?? false;
+  Widget _buildCatalogError(Object? error) {
+    final message = error is BackendFailure
+        ? error.message
+        : 'No se pudo cargar el catálogo de lecciones.';
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_off_rounded, size: 44),
+                const SizedBox(height: 16),
+                Text(
+                  'No se pudo cargar el catálogo',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(message, textAlign: TextAlign.center),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: _reloadCatalog,
+                  child: const Text('Reintentar'),
+                ),
+                if (!_usingFallback)
+                  TextButton(
+                    onPressed: () => _reloadCatalog(useLocal: true),
+                    child: const Text('Usar catálogo local'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
-      if (isUnlocked && !isCompleted) {
-        return lessonNumber;
+  Widget _buildCourse(LessonCatalog catalog, UserProgress? progress) {
+    final nodes = <Widget>[];
+    int? previousUnit;
+    for (final lesson in catalog.lessons) {
+      if (lesson.unit != previousUnit) {
+        final (subtitle, icon, color) = _unitStyles[lesson.unit]!;
+        nodes.add(
+            _buildUnitHeader('Unidad ${lesson.unit}', subtitle, icon, color));
+        previousUnit = lesson.unit;
+      }
+      final (icon, color, offset) = _nodeStyles[lesson.id]!;
+      nodes.add(_buildPathNode(
+        lesson.id,
+        lesson.subtitle,
+        icon,
+        color,
+        offset,
+        progress,
+        lesson.id - 1,
+      ));
+    }
+    return CustomScrollView(
+      slivers: [
+        if (_usingFallback)
+          const SliverToBoxAdapter(
+            child: ListTile(
+              leading: Icon(Icons.offline_bolt_outlined),
+              title: Text('Usando el catálogo local'),
+            ),
+          ),
+        SliverToBoxAdapter(child: _buildHeader(catalog, progress)),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              ...nodes,
+              const SizedBox(height: 40),
+              _buildDialoguesSection(),
+              const SizedBox(height: 30),
+            ]),
+          ),
+        ),
+      ],
+    );
+  }
+
+  CatalogLesson? _getNextLesson(LessonCatalog catalog, UserProgress? progress) {
+    for (final lesson in catalog.lessons) {
+      final unlocked =
+          progress?.isLessonUnlocked(lesson.id) ?? (lesson.id == 1);
+      if (unlocked && !(progress?.isLessonCompleted(lesson.id) ?? false)) {
+        return lesson;
       }
     }
-
     return null;
   }
 
-  String _getUnitLabel(int lessonNumber) {
-    if (lessonNumber <= 12) return 'Unidad 1';
-    if (lessonNumber <= 20) return 'Unidad 2';
-    if (lessonNumber <= 28) return 'Unidad 3';
-    return 'Unidad 4';
-  }
-
   Future<void> _openLesson(int lessonNumber, Color color) async {
-    final hearts = await _firestoreService.checkAndRegenerateHearts();
+    final openLesson = widget.onOpenLesson;
+    if (openLesson != null) {
+      await openLesson(lessonNumber, color);
+      return;
+    }
+    final hearts = await FirestoreService().checkAndRegenerateHearts();
     if (hearts <= 0 && mounted) {
       _showNoHeartsDialog();
       return;
@@ -207,7 +266,7 @@ class _LearnScreenState extends State<LearnScreen>
     );
   }
 
-  Widget _buildHeader(UserProgress? userProgress) {
+  Widget _buildHeader(LessonCatalog catalog, UserProgress? userProgress) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 430;
     final isVeryCompact = screenWidth < 380;
@@ -215,16 +274,16 @@ class _LearnScreenState extends State<LearnScreen>
     final hearts = userProgress?.hearts ?? 5;
     final streak = userProgress?.streak ?? 0;
     final totalXp = userProgress?.totalXp ?? 0;
-    final completedLessons = userProgress?.completedLessonsCount ?? 0;
-    final totalLessons = LessonData.lessons.length;
+    final completedLessons = catalog.lessons
+        .where((lesson) => userProgress?.isLessonCompleted(lesson.id) ?? false)
+        .length;
+    final totalLessons = catalog.lessons.length;
     final progressPercent =
         totalLessons == 0 ? 0.0 : completedLessons / totalLessons;
-    final nextLesson = _getNextLessonNumber(userProgress);
-    final nextLessonTitle = nextLesson != null
-        ? LessonData.getLessonTitle(nextLesson)
-        : 'Curso completado';
+    final nextLesson = _getNextLesson(catalog, userProgress);
+    final nextLessonTitle = nextLesson?.title ?? 'Curso completado';
     final nextLessonSubtitle = nextLesson != null
-        ? '${_getUnitLabel(nextLesson)} · Sigue tu camino'
+        ? 'Unidad ${nextLesson.unit} · Sigue tu camino'
         : 'Repasa dialogos o vuelve a tus lecciones favoritas';
 
     return Container(
@@ -452,8 +511,8 @@ class _LearnScreenState extends State<LearnScreen>
                           child: InkWell(
                             borderRadius: BorderRadius.circular(18),
                             onTap: nextLesson != null
-                                ? () =>
-                                    _openLesson(nextLesson, AppColors.primary)
+                                ? () => _openLesson(
+                                    nextLesson.id, AppColors.primary)
                                 : null,
                             child: isCompact
                                 ? Column(
@@ -1050,7 +1109,6 @@ class _LearnScreenState extends State<LearnScreen>
   }
 
   Widget _buildPathNode(
-    BuildContext context,
     int lessonNum,
     String title,
     IconData icon,
@@ -1093,6 +1151,7 @@ class _LearnScreenState extends State<LearnScreen>
           child: Column(
             children: [
               GestureDetector(
+                key: ValueKey('catalog-lesson-$lessonNum'),
                 onTap: isUnlocked ? () => _openLesson(lessonNum, color) : null,
                 child: Container(
                   width: 85,

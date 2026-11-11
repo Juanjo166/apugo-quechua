@@ -10,10 +10,14 @@ import { ManagedFirebaseIdentityVerifier } from './modules/identity/infrastructu
 import { FirebaseAuthGuard } from './modules/identity/presentation/firebase-auth.guard.js';
 import { AccountsController } from './modules/identity/presentation/accounts.controller.js';
 import { OpenApiController } from './modules/openapi.controller.js';
+import { GetLessonCatalog, LESSON_CATALOG_REPOSITORY, LessonCatalogRepository } from './modules/catalog/application/lesson-catalog.js';
+import { PostgresLessonCatalogRepository } from './modules/catalog/infrastructure/postgres-lesson-catalog.repository.js';
+import { LessonCatalogController } from './modules/catalog/presentation/lesson-catalog.controller.js';
 
 export interface AppOverrides {
   verifier?: IdentityVerifier;
   accounts?: AccountRepository;
+  catalog?: LessonCatalogRepository;
 }
 
 @Module({})
@@ -21,7 +25,7 @@ export class AppModule {
   static register(config: AppConfig, database?: Pick<DatabaseService, 'isReady'>, overrides: AppOverrides = {}): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AccountsController, OpenApiController],
+      controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
@@ -44,6 +48,16 @@ export class AppModule {
           provide: GetCurrentAccount,
           useFactory: (accounts: AccountRepository) => new GetCurrentAccount(accounts),
           inject: [ACCOUNT_REPOSITORY],
+        },
+        {
+          provide: LESSON_CATALOG_REPOSITORY,
+          useFactory: (sql: DatabaseService) => overrides.catalog ?? new PostgresLessonCatalogRepository(sql),
+          inject: [DatabaseService],
+        },
+        {
+          provide: GetLessonCatalog,
+          useFactory: (catalog: LessonCatalogRepository) => new GetLessonCatalog(catalog),
+          inject: [LESSON_CATALOG_REPOSITORY],
         },
       ],
     };

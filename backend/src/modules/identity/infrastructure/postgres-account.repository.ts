@@ -3,10 +3,7 @@ import { QueryResult, QueryResultRow } from 'pg';
 import { AccountRepository } from '../application/ports/account.repository.js';
 import { Account, Role, AccountStatus } from '../domain/account.js';
 import { AccountStorageUnavailable } from '../application/ports/account-storage-error.js';
-
-export interface SqlExecutor {
-  query<T extends QueryResultRow>(text: string, values?: unknown[]): Promise<QueryResult<T>>;
-}
+import { isPostgresUnavailable, SqlExecutor } from '../../../infrastructure/postgres-query.js';
 
 interface AccountRow extends QueryResultRow {
   id: string;
@@ -45,13 +42,7 @@ export class PostgresAccountRepository implements AccountRepository {
     try {
       return await this.sql.query<T>(text, values);
     } catch (error) {
-      const code = error !== null && typeof error === 'object' && 'code' in error ? error.code : undefined;
-      const message = error instanceof Error ? error.message : '';
-      // Restricciones o SQL incorrecto son errores internos, no una caida de DB.
-      if ((typeof code === 'string' && (
-        code.startsWith('08') || ['53300', '53400', '57P01', '57P02', '57P03', '57014',
-          'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EHOSTUNREACH'].includes(code)
-      )) || /^(Connection terminated|Connection terminated unexpectedly|Connection terminated due to connection timeout|timeout exceeded when trying to connect|Query read timeout|Cannot use a pool after calling end)/.test(message)) {
+      if (isPostgresUnavailable(error)) {
         throw new AccountStorageUnavailable();
       }
       throw error;

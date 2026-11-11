@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
 import { AccountInactiveError, ProfileNotInitializedError } from '../modules/identity/application/accounts.js';
 import { AccountStorageUnavailable } from '../modules/identity/application/ports/account-storage-error.js';
+import { CatalogStorageUnavailable, CatalogUnavailable } from '../modules/catalog/application/lesson-catalog.js';
 
 const errors: Record<string, { status: number; message: string }> = {
   missing_token: { status: 401, message: 'Inicia sesion para continuar.' },
   invalid_token: { status: 401, message: 'Tu sesion no es valida. Vuelve a iniciar sesion.' },
   identity_unavailable: { status: 503, message: 'No pudimos verificar tu sesion. Intenta nuevamente.' },
   database_unavailable: { status: 503, message: 'Servicio temporalmente no disponible.' },
+  catalog_unavailable: { status: 503, message: 'El catalogo de lecciones no esta disponible.' },
   bad_request: { status: 400, message: 'Solicitud no valida.' },
   not_found: { status: 404, message: 'Recurso no encontrado.' },
   internal_error: { status: 500, message: 'No pudimos completar la solicitud.' },
@@ -27,7 +29,8 @@ export class ApiErrorFilter implements ExceptionFilter {
     let code = 'internal_error';
     if (exception instanceof AccountInactiveError) code = 'account_inactive';
     else if (exception instanceof ProfileNotInitializedError) code = 'profile_not_initialized';
-    else if (exception instanceof AccountStorageUnavailable) code = 'database_unavailable';
+    else if (exception instanceof AccountStorageUnavailable || exception instanceof CatalogStorageUnavailable) code = 'database_unavailable';
+    else if (exception instanceof CatalogUnavailable) code = 'catalog_unavailable';
     else if (exception instanceof HttpException) {
       const body = exception.getResponse();
       if (typeof body === 'object' && body !== null && 'code' in body &&

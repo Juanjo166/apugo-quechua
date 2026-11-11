@@ -16,6 +16,7 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/openapi.json ./openapi.json
 COPY migrations ./migrations
 COPY test/*.integration.mjs ./test/
+COPY test/fixtures ./test/fixtures
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

@@ -232,6 +232,16 @@ Los contratos futuros de `specs/` definen el comportamiento a construir;
 la base local no sustituye Firestore. Firebase Auth conserva las cuentas existentes.
 La base ejecutable y sus comandos estan en [`backend/README.md`](backend/README.md).
 
+### Catalogo de lecciones (SDD-002)
+
+[SDD-002](specs/002-lesson-catalog/spec.md) agrega una lectura publica en
+GET /api/v1/catalog/lessons, con 30 metadatos de PostgreSQL y sin datos de
+usuarios. Aprender usa su copia empaquetada por defecto. Con CATALOG_SOURCE=api
+y API_BASE_URL valida consume NestJS; si falla, permite reintentar o elegir
+visiblemente el catalogo local. IDs, preguntas y guardado de progreso no cambian.
+El recorrido y el respaldo se verificaron en Chrome y Android con Firebase
+emulado. No se ha desplegado ni medido la carga.
+
 ### 3.1 Estructura
 
 ```

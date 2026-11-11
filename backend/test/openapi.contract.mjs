@@ -10,8 +10,11 @@ import { AccountStorageUnavailable } from '../dist-test/src/modules/identity/app
 import { AccountsController } from '../dist-test/src/modules/identity/presentation/accounts.controller.js';
 import { HealthController } from '../dist-test/src/modules/health/health.controller.js';
 import { OpenApiController } from '../dist-test/src/modules/openapi.controller.js';
+import { LessonCatalogController } from '../dist-test/src/modules/catalog/presentation/lesson-catalog.controller.js';
+import { CatalogStorageUnavailable } from '../dist-test/src/modules/catalog/application/lesson-catalog.js';
 
 const source = JSON.parse(await readFile(new URL('../openapi.json', import.meta.url), 'utf8'));
+const catalogFixture = JSON.parse(await readFile(new URL('./fixtures/lesson-catalog.json', import.meta.url), 'utf8'));
 const document = await SwaggerParser.validate(structuredClone(source), { resolve: { external: false } });
 const ajv = new Ajv({ strict: true, allErrors: true });
 addFormats(ajv);
@@ -25,7 +28,7 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
       assert.ok(!ids.has(operation.operationId));
       ids.add(operation.operationId);
       assert.deepEqual(operation.security ?? document.security,
-        path.startsWith('/api/') ? [{ FirebaseBearer: [] }] : []);
+        ['/api/v1/me', '/api/v1/auth/bootstrap'].includes(path) ? [{ FirebaseBearer: [] }] : []);
       for (const [status, response] of Object.entries(operation.responses)) {
         assert.deepEqual(response.headers['Cache-Control'].schema.enum, ['no-store']);
         const media = response.content['application/json'];
@@ -45,7 +48,7 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
 
 test('Inventario OpenAPI coincide con rutas y metodos NestJS', () => {
   const implemented = [];
-  for (const controller of [AccountsController, HealthController, OpenApiController]) {
+  for (const controller of [AccountsController, HealthController, OpenApiController, LessonCatalogController]) {
     const prefix = Reflect.getMetadata('path', controller);
     for (const name of Object.getOwnPropertyNames(controller.prototype)) {
       const handler = controller.prototype[name];
@@ -74,6 +77,7 @@ test('Esquemas rechazan rol, fecha, UUID y campos privados inesperados', () => {
 test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas', async () => {
   let available = true;
   let mode = 'active';
+  let catalogMode = 'complete';
   const account = { id: '11111111-1111-4111-8111-111111111111', role: 'student', status: 'active', createdAt: new Date('2026-11-09T12:00:00.000Z') };
   const getAccount = async () => {
     if (mode === 'database') throw new AccountStorageUnavailable();
@@ -89,6 +93,13 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
       return { uid: 'synthetic' };
     } },
     accounts: { findByFirebaseUid: getAccount, provision: getAccount },
+    catalog: { list: async () => {
+      if (catalogMode === 'database') throw new CatalogStorageUnavailable();
+      if (catalogMode === 'unexpected') throw new Error('private-catalog-detail');
+      return catalogMode === 'complete'
+        ? catalogFixture.map(lesson => ({ ...lesson, privateMetadata: 'not exposed' }))
+        : catalogFixture.slice(0, -1);
+    } },
   });
   try {
     await app.listen(0, '127.0.0.1');
@@ -112,6 +123,15 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
       return body;
     }
     assert.deepEqual(await check('/openapi.json', 'get', 200, null, ''), source);
+    const catalogPath = '/api/v1/catalog/lessons';
+    assert.deepEqual(await check(catalogPath, 'get', 200, null, ''), { data: catalogFixture });
+    await check(`${catalogPath}?unit=1`, 'get', 400, 'bad_request', '');
+    catalogMode = 'incomplete';
+    await check(catalogPath, 'get', 503, 'catalog_unavailable', '');
+    catalogMode = 'database';
+    await check(catalogPath, 'get', 503, 'database_unavailable', '');
+    catalogMode = 'unexpected';
+    await check(catalogPath, 'get', 500, 'internal_error', '');
     await check('/health/live', 'get', 200, null, '');
     await check('/health/ready', 'get', 200, null, '');
     available = false;

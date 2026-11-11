@@ -22,9 +22,10 @@ test('usuarios y migraciones contra PostgreSQL real en esquema aislado', async (
     const repository = new PostgresAccountRepository(pool);
     await t.test('migracion desde cero y ejecuciones concurrentes idempotentes', async () => {
       const results = await Promise.all([migrate(pool), migrate(pool)]);
-      assert.equal(results.flat().length, 1);
+      const applied = ['001_create_app_users.sql', '002_create_course_lessons.sql'];
+      assert.deepEqual(results.flat().sort(), applied);
       assert.deepEqual(await migrate(pool), []);
-      assert.equal((await pool.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 1);
+      assert.deepEqual((await pool.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(row => row.name), applied);
     });
     await t.test('50 bootstrap concurrentes crean exactamente una cuenta', async () => {
       const results = await Promise.all(Array.from({ length: 50 }, () => repository.provision('synthetic-user')));
@@ -60,10 +61,11 @@ test('usuarios y migraciones contra PostgreSQL real en esquema aislado', async (
       assert.equal((await pool.query('SELECT count(*)::int AS count FROM app_users')).rows[0].count, 3);
     });
     await t.test('historial alterado aborta migracion sin aplicar cambios', async () => {
-      const original = (await pool.query('SELECT checksum FROM schema_migrations')).rows[0].checksum;
-      await pool.query('UPDATE schema_migrations SET checksum=$1', ['altered']);
+      const name = '001_create_app_users.sql';
+      const original = (await pool.query('SELECT checksum FROM schema_migrations WHERE name=$1', [name])).rows[0].checksum;
+      await pool.query('UPDATE schema_migrations SET checksum=$1 WHERE name=$2', ['altered', name]);
       await assert.rejects(migrate(pool), /modificada/);
-      await pool.query('UPDATE schema_migrations SET checksum=$1', [original]);
+      await pool.query('UPDATE schema_migrations SET checksum=$1 WHERE name=$2', [original, name]);
       assert.deepEqual(await migrate(pool), []);
     });
   } finally {
