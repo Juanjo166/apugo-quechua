@@ -29,9 +29,10 @@ El workflow no despliega ni acredita ejecucion de Flutter por plataforma.
 | npm run test:integration en Compose local | 17 aprobadas, incluidos grupos padre |
 
 Lint y compilacion de backend constan en [T09](evidence-openapi.md).
-La validacion local no ejecuta los jobs de GitHub Actions. Tras publicar
-los cambios, abrir Actions > ApuGO CI, comprobar ambos jobs y registrar
-el enlace de la ejecucion. Firebase real sigue en V04 y V06.
+La validacion local no ejecuta los jobs de GitHub Actions. La primera
+[ejecucion remota](https://github.com/Juanjo166/apugo-quechua/actions/runs/42929012288)
+del commit a293c15 aprobo Flutter analysis and tests y NestJS and PostgreSQL
+tests. Firebase real sigue pendiente en V04 y V06 real.
 
 Para publicar SDD-001 por separado se conserva el codigo base de Flutter.
 CI informa lints de nivel info sin bloquear por ellos; advertencias y errores

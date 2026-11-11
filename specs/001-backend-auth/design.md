@@ -1,6 +1,7 @@
 # SDD-001: Diseno y decisiones
 
-Estado: propuesto para implementacion. Fecha: 2026-11-09.
+Estado: implementado en el alcance del [cierre tecnico](closure.md).
+Fecha inicial: 2026-11-09.
 
 Avance T01/T02: backend NestJS 12.4.0 en ESM, Node 24.19.0 LTS y PostgreSQL
 17 local mediante Docker. FIREBASE_PROJECT_ID y credenciales Admin seran
@@ -8,7 +9,7 @@ obligatorias al implementar T04; los endpoints de salud actuales no las usan.
 Evidencias y limites: [base local](evidence-local-backend.md).
 
 Avance T04: Firebase Admin 14.5.0, adaptador y guard Bearer implementados;
-prueba con proyecto Firebase real pendiente (V04). Proyecto obligatorio;
+V04 verificada con Firebase real salvo la excepcion documentada. Proyecto obligatorio;
 credencial ADC diferida para mantener salud accesible sin acceso a Firebase.
 Credenciales ausentes o no autorizadas nunca habilitan acceso: devuelven 503.
 La aplicacion espera 5 segundos, con maximo 32 verificaciones SDK pendientes
@@ -31,8 +32,8 @@ Los roles no proceden de un body ni de claims editables por el cliente: se leen
 de PostgreSQL. La administracion de roles tendra otra especificacion.
 
 Esta decision adapta el diseno academico que preveia hashes en el backend.
-Es necesario reflejarla en ese repositorio antes de presentar la arquitectura
-como una sola especificacion consistente; esta entrega solo modifica archivos locales.
+Su incorporacion al repositorio academico queda como seguimiento separado.
+Este ADR es el registro de la decision en el repositorio de la aplicacion.
 
 ## Flujo y limites
 
@@ -129,7 +130,7 @@ fuente del progreso; preparacion de racha/ranking fija el UID original.
 - Cliente con timeout de 10 segundos; un solo refresco y reintento ante 401.
   Otros errores usan reintento manual; no se descarta sesion ante un 503.
 - Mostrar estados preparando, error recuperable y sesion invalida con acciones
-  en espanol; conservar el tema y los tamanos de Android/Web/Windows.
+  en espanol; conservar el tema y los tamanos de Android y Web.
 - Obtener token para la cuenta activa y descartar respuestas de otra generacion
   de sesion. No persistir el token manualmente ni enviarlo al proxy Groq legado.
 - Volver al modo legado requiere otra compilacion sin API_BASE_URL; no borra

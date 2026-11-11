@@ -31,7 +31,7 @@ auditoria terminaron correctamente con ese parche.
 
 ## Reproduccion
 
-Comandos y configuracion local: [backend/README.md](../../../backend/README.md).
+Comandos y configuracion local: [backend/README.md](../../backend/README.md).
 La prueba SQL usa el comando de integracion de ese README. El ensayo de caida
 detuvo solo postgres y lo restauro; no elimino volumenes. Flutter y Firebase
 no se modificaron durante esta entrega.

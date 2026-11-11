@@ -46,7 +46,7 @@ no evidencia criptografica completa.
 T04 queda implementada; V04 y SDD-001 completa siguen pendientes. Las rutas
 bootstrap/me pertenecen a T05. No hubo cambios Flutter en esta etapa.
 
-Preparacion de credenciales y overlay Docker: [backend/README.md](../../../backend/README.md).
+Preparacion de credenciales y overlay Docker: [backend/README.md](../../backend/README.md).
 
 Verificacion Docker posterior: imagen construida, API y PostgreSQL saludables;
 suite SQL de 8 pruebas aprobada nuevamente con Firebase Admin instalado.

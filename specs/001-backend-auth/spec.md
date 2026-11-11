@@ -1,7 +1,7 @@
 # SDD-001: Backend inicial y autenticacion con Firebase
 
-Estado: en verificacion; implementacion T01-T09 terminada. Identidad y criterios de
-aceptacion completos pendientes; ver [evidencia parcial](evidence-local-backend.md).
+Estado: [cierre tecnico](closure.md) en el alcance acordado, con la excepcion
+de AC-03 documentada. Implementacion T01-T09 terminada.
 Fecha: 2026-11-09.
 
 ## Problema y objetivo
@@ -25,6 +25,9 @@ No incluye importar progreso/XP de Firestore, administrar roles, contenido,
 Redis, tutor Groq, recuperacion de contrasena, despliegue productivo ni validar
 500 usuarios. Firestore continua siendo la fuente del aprendizaje en esta fase.
 
+Plataformas de entrega y aceptacion: Web y Android. Windows nativo queda
+fuera de alcance; ejecutar Web en Chrome sobre Windows cuenta como Web.
+
 ## Requisitos
 
 | ID | Comportamiento obligatorio |
@@ -37,7 +40,7 @@ Redis, tutor Groq, recuperacion de contrasena, despliegue productivo ni validar
 | AUTH-06 | Consultar solo el perfil propio. Roles efectivos provienen de PostgreSQL. No existen endpoints publicos de asignacion de roles. |
 | AUTH-07 | Cuenta local inactiva recibe 403; tokens ausentes o invalidos reciben 401. Fallos de infraestructura reciben 503, no se presentan como credenciales invalidas. |
 | AUTH-08 | Excluir tokens, contrasenas, credenciales Firebase y cadenas de conexion de logs y respuestas. Perfil propio y errores llevan `Cache-Control: no-store`. |
-| AUTH-09 | Permitir origenes web configurados y preflight para Authorization. Clientes Android/Windows sin Origin siguen autenticandose por token; CORS no sustituye autenticacion. |
+| AUTH-09 | Permitir origenes web configurados y preflight para Authorization. Android sin Origin sigue autenticandose por token; CORS no sustituye autenticacion. |
 | AUTH-10 | Flutter obtiene el token de su usuario actual, lo envia solo al backend configurado y permite un unico refresco forzado y reintento ante 401. |
 | AUTH-11 | Backend opcional durante la transicion: sin API_BASE_URL se conserva el flujo actual; con API configurada se exige aprovisionamiento, sin retorno silencioso a modo legado ante fallos. |
 | AUTH-12 | Cambio de cuenta o cierre de sesion invalida el estado local del perfil API. Un resultado tardio de otra cuenta no habilita acceso. |
@@ -131,3 +134,8 @@ de dependencias, compilacion, pruebas unitarias/integracion y E2E autenticado.
 Las ejecuciones con proyecto Firebase de prueba se registran por separado de los
 dobles. No usar cuentas productivas ni copiar progreso real para las pruebas.
 Mientras falte una comprobacion obligatoria, la entrega no esta completada.
+
+Excepcion acordada (2026-11-11): no se exige la ejecucion remota con un token
+real de un segundo proyecto para este cierre. AC-03 conserva el requisito de
+rechazar otros proyectos; la evidencia de ese caso se limita a pruebas
+locales con tokens sinteticos y SDK Admin, no a Firebase real.

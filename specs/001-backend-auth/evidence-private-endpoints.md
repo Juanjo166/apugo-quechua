@@ -54,4 +54,4 @@ cuenta Firebase deshabilitada sigue pendiente del proyecto de pruebas.
 No es validacion de 500 usuarios ni integracion Flutter. T07/T08/T09 y cierre
 global de SDD-001 siguen pendientes. No hubo cambios de codigo Flutter.
 
-Reproduccion: [backend/README.md](../../../backend/README.md).
+Reproduccion: [backend/README.md](../../backend/README.md).

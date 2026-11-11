@@ -19,14 +19,15 @@ Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
 
 | ID | Especificacion | Estado |
 |---|---|---|
-| SDD-001 | [Backend inicial y autenticacion](001-backend-auth/spec.md) | En verificacion; T01-T09 implementadas, Firebase real y demostracion pendientes |
+| SDD-001 | [Backend inicial y autenticacion](001-backend-auth/spec.md) | [Cierre tecnico](001-backend-auth/closure.md) en el alcance acordado; excepcion V04 documentada |
 
 Cada entrega incluye `spec.md` (comportamiento), `design.md` (decisiones y
 estructura) y `tasks.md` (ejecucion y evidencias).
 
 ## Arquitectura objetivo acordada
 
-- Flutter: cliente Web, Android y Windows.
+- Flutter: entrega Web y Android. Windows de escritorio queda fuera del
+  alcance de distribucion y aceptacion.
 - Firebase Auth: registro e inicio de sesion; conserva las cuentas existentes.
 - NestJS y TypeScript: monolito modular con Clean Architecture.
 - PostgreSQL: datos de negocio; migracion gradual desde Firestore.

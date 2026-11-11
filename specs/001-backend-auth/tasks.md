@@ -1,8 +1,9 @@
 # SDD-001: Tareas y evidencias
 
-Estado: en verificacion. Base local NestJS y PostgreSQL verificada el
-2026-11-09. Rutas privadas e integracion Flutter implementadas; Firebase real y
-demostracion integrada por plataforma pendientes.
+Estado: cierre tecnico del alcance acordado. Base local NestJS y PostgreSQL verificada el
+2026-11-09. Rutas privadas e integracion Flutter implementadas. Web y Android
+verificados con emuladores y con Firebase real de pruebas. V04 ejecutada con
+una excepcion de alcance documentada.
 Evidencia parcial: [base local](evidence-local-backend.md).
 
 ## Implementacion en orden
@@ -36,19 +37,21 @@ Evidencia parcial: [base local](evidence-local-backend.md).
   bootstrap concurrente, persistencia tras reinicio y preservacion de roles.
 - [x] V03: E2E HTTP: token ausente/invalido, bootstrap, me, body prohibido,
   cuenta inactiva, CORS y fallos de dependencias.
-- [ ] V04: Proyecto Firebase de prueba: token real aceptado; token alterado,
-  expirado, de otro proyecto y revocado rechazados; cuenta deshabilitada
-  rechazada. Registrar metodo, ejecucion y resultado sin tokens.
+- [x] V04 (alcance acordado): token real aceptado; token alterado, expirado y
+  revocado rechazados; cuenta deshabilitada rechazada. Se omite la ejecucion
+  con un token real emitido por otro proyecto, sin marcar ese caso aprobado.
 - [x] V05: Flutter: timeout/503, refresco 401 exactamente una vez, cambio de
   cuenta pendiente, reintento y modo legado/API con pruebas automatizadas.
-- [ ] V06: Demostracion integrada Flutter -> NestJS -> PostgreSQL en Web,
-  Android y Windows. Documentar endpoints de desarrollo y resultados por plataforma.
-- [ ] V07: Ejecutar analisis/tests Flutter y lint/build/tests backend; registrar
+- [x] V06 local: Demostracion integrada Flutter -> NestJS -> PostgreSQL en Web
+  y Android, con Auth y Firestore emulados. Windows nativo fuera de alcance.
+- [x] V06 real: Repetir el recorrido en Web y Android con un proyecto Firebase
+  aislado de pruebas, sin reutilizar cuentas ni datos publicados.
+- [x] V07: Ejecutar analisis/tests Flutter y lint/build/tests backend; registrar
   versiones y comandos exactos. Conservar pruebas existentes en verde.
 - [x] V08: Incorporar CI para verificaciones de backend y Flutter con base SQL
   desechable. Secretos de Firebase de prueba solo en entorno protegido;
   ninguna credencial necesaria para pruebas unitarias o revisiones externas.
-  Workflow implementado; primera ejecucion en GitHub pendiente de publicacion.
+  Workflow implementado; primera ejecucion en GitHub aprobada.
 
 ## Evidencia y cierre
 
@@ -59,20 +62,25 @@ resultado esperado/obtenido, informe sin datos personales y AC cubiertos.
 |---|---|---|
 | Base de T01/T02 y salud de T06 | Verificada | evidence-local-backend.md; 4 pruebas y 1 integracion SQL |
 | T03 y V02 | Verificadas | evidence-accounts.md; repositorio, concurrencia y reinicio real |
-| T04 | Implementada y probada localmente | evidence-firebase-verifier.md; V04 real sigue pendiente |
+| T04 | Implementada y probada localmente | evidence-firebase-verifier.md; verificacion remota en V04 |
+| V04 | Verificada con una excepcion | [Evidencia en apugo-pruebas](evidence-firebase-real.md); token real de otro proyecto omitido |
+| V06 Web local | HTTP/SQL y recorrido Flutter verificados | [Prueba con emuladores](evidence-web-emulator.md) |
+| V06 Web real | Recorrido confirmado en Chrome, incluido cierre y reingreso | [Evidencia en apugo-pruebas](evidence-web-firebase-test.md) |
+| V06 Android real | Recorrido confirmado en Pixel 4, incluido cierre y reingreso | [Evidencia Android](evidence-android-firebase-test.md) |
+| V06 Android local | APK demo, conectividad y recorrido Flutter verificados | [Prueba en Pixel 4](evidence-android-emulator.md) |
 | T05/T06 y V01/V03 | Verificadas localmente | evidence-private-endpoints.md; identidad simulada, HTTP/SQL reales |
 | T07 y parte de V05/V07 | Verificadas con dobles | evidence-flutter-client.md; 84 pruebas en esa etapa; UI agregada en T08 |
 | T08 y V05 | Verificadas con dobles y widgets | evidence-flutter-access.md; API/Firestore ordenados, reintento y sesion |
 | T09 | Verificada localmente | evidence-openapi.md; contrato validado, HTTP, Docker y regresion SQL |
-| V08 | Implementada; validacion local | [Evidencia CI](evidence-ci.md); primera ejecucion remota pendiente |
-| V01-V08 completos | Pendiente | Las pruebas de esta etapa no verifican identidad |
+| V07/V08 | Verificadas | [Evidencia CI](evidence-ci.md); Flutter, NestJS y PostgreSQL en GitHub |
+| V01-V08 | Verificadas en el alcance acordado | [Matriz de cierre](closure.md), con excepcion V04 |
 
-- [ ] C01: Todos los AC-01 a AC-14 tienen evidencia; limitaciones explicitadas.
-- [ ] C02: Actualizar OPENSPEC.md con comportamiento realmente implementado.
-- [ ] C03: Registrar ADR de Firebase Auth en la documentacion academica cuando
-  se trabaje en ese repositorio; no afirmar que ya se modifico remotamente.
-- [ ] C04: Revisar diff para evitar cambios de datos o secretos y marcar SDD-001
-  completada solo cuando las verificaciones obligatorias esten resueltas.
+- [x] C01: AC-01 a AC-14 trazados a evidencia; excepcion de AC-03 explicita.
+- [x] C02: OPENSPEC.md actualizado con comportamiento y limites reales.
+- [x] C03: ADR de Firebase Auth documentado en design.md de este repositorio.
+  Su incorporacion al repositorio academico queda como seguimiento separado.
+- [x] C04: Alcance tecnico verificado y publicacion selectiva sin datos privados
+  ni cambios ajenos a SDD-001.
 
 Rubrica: esta entrega aporta a 1-7, 12 y 14. No acredita DNS/CDN, Redis,
 escalabilidad a 500 usuarios, informe final ni presentacion.

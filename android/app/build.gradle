@@ -6,6 +6,20 @@ plugins {
     id "com.google.gms.google-services"
 }
 
+def localEmulator = providers.gradleProperty("apugoLocalEmulator").orNull == "true"
+def firebaseTest = providers.gradleProperty("apugoFirebaseTest").orNull == "true"
+def flutterTarget = providers.gradleProperty("target").getOrElse("").replace('\\', '/')
+if (localEmulator && firebaseTest) {
+    throw new GradleException("Choose only one ApuGO test environment.")
+}
+if (flutterTarget.endsWith("main_emulator.dart") && !localEmulator) {
+    throw new GradleException("Use --android-project-arg=apugoLocalEmulator=true for main_emulator.dart.")
+}
+if (firebaseTest != flutterTarget.endsWith("main_firebase_test.dart")) {
+    throw new GradleException("Use apugoFirebaseTest=true only with main_firebase_test.dart.")
+}
+def isolatedFirebase = localEmulator || firebaseTest
+
 android {
     namespace = "com.example.duolingo_clone"
     compileSdk = flutter.compileSdkVersion
@@ -32,10 +46,32 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (localEmulator) {
+                applicationIdSuffix ".emulator"
+            } else if (firebaseTest) {
+                applicationIdSuffix ".firebasetest"
+            }
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.debug
+        }
+    }
+
+    if (isolatedFirebase) {
+        sourceSets.debug {
+            manifest.srcFile "src/localEmulator/AndroidManifest.xml"
+            res.srcDir "src/localEmulator/res"
+        }
+    }
+}
+
+if (isolatedFirebase) {
+    tasks.configureEach {
+        if (name == "processDebugGoogleServices") {
+            enabled = false
         }
     }
 }

@@ -25,7 +25,7 @@ Las pruebas SQL utilizan un esquema apugo_test con sufijo aleatorio generado
 internamente y lo eliminan al terminar. El ensayo de persistencia utilizo un
 registro sintetico exclusivo, retirado despues del reinicio; no se eliminaron
 volumenes ni se tocaron cuentas Firebase. Comandos de reproduccion en
-[backend/README.md](../../../backend/README.md).
+[backend/README.md](../../backend/README.md).
 
 ## Cobertura y limites
 
