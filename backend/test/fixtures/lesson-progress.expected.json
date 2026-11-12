@@ -1,0 +1,35 @@
+{
+  "data": {
+    "source": "firestore_snapshot",
+    "sourceUpdatedAt": "2026-11-11T12:00:00.123456Z",
+    "lessons": [
+      {
+        "lessonId": 1,
+        "isCompleted": true,
+        "bestScore": 120,
+        "timesCompleted": 2,
+        "progressPercent": 1,
+        "lastCompletedAt": "2026-11-10T12:00:00.654321Z",
+        "isPerfect": true
+      },
+      {
+        "lessonId": 3,
+        "isCompleted": false,
+        "bestScore": 0,
+        "timesCompleted": 0,
+        "progressPercent": 0.35,
+        "lastCompletedAt": null,
+        "isPerfect": false
+      },
+      {
+        "lessonId": 30,
+        "isCompleted": false,
+        "bestScore": 0,
+        "timesCompleted": 0,
+        "progressPercent": 0,
+        "lastCompletedAt": null,
+        "isPerfect": false
+      }
+    ]
+  }
+}

@@ -15,7 +15,8 @@
     "test:contract": "tsc -p tsconfig.test.json && node --test test/*.contract.mjs",
     "test:integration": "node --test test/*.integration.mjs",
     "test:firebase-real": "npm run build && node test/firebase-real.manual.mjs",
-    "migrate": "node dist/migrate.js"
+    "migrate": "node dist/migrate.js",
+    "progress:import:local": "node dist/import-lesson-progress.js"
   },
   "dependencies": {
     "@nestjs/common": "12.4.0",

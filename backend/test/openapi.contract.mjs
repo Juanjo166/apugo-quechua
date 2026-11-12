@@ -12,9 +12,13 @@ import { HealthController } from '../dist-test/src/modules/health/health.control
 import { OpenApiController } from '../dist-test/src/modules/openapi.controller.js';
 import { LessonCatalogController } from '../dist-test/src/modules/catalog/presentation/lesson-catalog.controller.js';
 import { CatalogStorageUnavailable } from '../dist-test/src/modules/catalog/application/lesson-catalog.js';
+import { LessonProgressController } from '../dist-test/src/modules/progress/presentation/lesson-progress.controller.js';
+import { ProgressStorageUnavailable } from '../dist-test/src/modules/progress/application/get-lesson-progress.js';
 
 const source = JSON.parse(await readFile(new URL('../openapi.json', import.meta.url), 'utf8'));
 const catalogFixture = JSON.parse(await readFile(new URL('./fixtures/lesson-catalog.json', import.meta.url), 'utf8'));
+const progressPath = '/api/v1/progress/lessons';
+const progressExample = source.components.responses.LessonProgress.content['application/json'].examples.conLecciones.value;
 const document = await SwaggerParser.validate(structuredClone(source), { resolve: { external: false } });
 const ajv = new Ajv({ strict: true, allErrors: true });
 addFormats(ajv);
@@ -28,7 +32,7 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
       assert.ok(!ids.has(operation.operationId));
       ids.add(operation.operationId);
       assert.deepEqual(operation.security ?? document.security,
-        ['/api/v1/me', '/api/v1/auth/bootstrap'].includes(path) ? [{ FirebaseBearer: [] }] : []);
+        ['/api/v1/me', '/api/v1/auth/bootstrap', progressPath].includes(path) ? [{ FirebaseBearer: [] }] : []);
       for (const [status, response] of Object.entries(operation.responses)) {
         assert.deepEqual(response.headers['Cache-Control'].schema.enum, ['no-store']);
         const media = response.content['application/json'];
@@ -48,7 +52,7 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
 
 test('Inventario OpenAPI coincide con rutas y metodos NestJS', () => {
   const implemented = [];
-  for (const controller of [AccountsController, HealthController, OpenApiController, LessonCatalogController]) {
+  for (const controller of [AccountsController, HealthController, OpenApiController, LessonCatalogController, LessonProgressController]) {
     const prefix = Reflect.getMetadata('path', controller);
     for (const name of Object.getOwnPropertyNames(controller.prototype)) {
       const handler = controller.prototype[name];
@@ -72,12 +76,22 @@ test('Esquemas rechazan rol, fecha, UUID y campos privados inesperados', () => {
     assert.equal(validate({ data: { ...example.data, ...changes } }), false);
   }
   assert.equal(validate({ data: { ...example.data, createdAt: '2026-11-09T12:00:00+01:00' } }), false);
+  const validateProgress = ajv.compile(schemaFor(progressPath, 'get', '200'));
+  for (const changes of [{ userId: 'private' }, { totalXp: 50 }, { source: 'live' }, { sourceUpdatedAt: '2026-11-11T12:00:00.123Z' }]) {
+    assert.equal(validateProgress({ data: { ...progressExample.data, ...changes } }), false);
+  }
+  const [lesson] = progressExample.data.lessons;
+  assert.ok(validateProgress({ data: { ...progressExample.data, lessons: [{ ...lesson, lastCompletedAt: null }] } }));
+  for (const changes of [{ lessonId: 98 }, { progressPercent: 1.1 }, { bestScore: -1 }, { xp: 120 }]) {
+    assert.equal(validateProgress({ data: { ...progressExample.data, lessons: [{ ...lesson, ...changes }] } }), false);
+  }
 });
 
 test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas', async () => {
   let available = true;
   let mode = 'active';
   let catalogMode = 'complete';
+  let progressMode = 'complete';
   const account = { id: '11111111-1111-4111-8111-111111111111', role: 'student', status: 'active', createdAt: new Date('2026-11-09T12:00:00.000Z') };
   const getAccount = async () => {
     if (mode === 'database') throw new AccountStorageUnavailable();
@@ -99,6 +113,14 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
       return catalogMode === 'complete'
         ? catalogFixture.map(lesson => ({ ...lesson, privateMetadata: 'not exposed' }))
         : catalogFixture.slice(0, -1);
+    } },
+    progress: { findByUserId: async userId => {
+      assert.equal(userId, account.id);
+      if (progressMode === 'database') throw new ProgressStorageUnavailable();
+      if (progressMode === 'unexpected') throw new Error('private-progress-detail');
+      if (progressMode === 'missing') return null;
+      return { ...progressExample.data, firebaseUid: 'private-id',
+        lessons: progressExample.data.lessons.map(lesson => ({ ...lesson, xp: 99 })) };
     } },
   });
   try {
@@ -157,6 +179,21 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
     }
     mode = 'missing';
     await check('/api/v1/me', 'get', 404, 'profile_not_initialized');
+    await check(progressPath, 'get', 404, 'profile_not_initialized');
+    mode = 'inactive';
+    await check(progressPath, 'get', 403, 'account_inactive');
+    mode = 'active';
+    assert.deepEqual(await check(progressPath, 'get', 200), progressExample);
+    await check(progressPath, 'get', 401, 'missing_token', '');
+    await check(progressPath, 'get', 401, 'invalid_token', 'invalid');
+    await check(progressPath, 'get', 503, 'identity_unavailable', 'offline');
+    await check(`${progressPath}?userId=other`, 'get', 400, 'bad_request');
+    progressMode = 'missing';
+    await check(progressPath, 'get', 404, 'progress_not_initialized');
+    progressMode = 'database';
+    await check(progressPath, 'get', 503, 'database_unavailable');
+    progressMode = 'unexpected';
+    await check(progressPath, 'get', 500, 'internal_error');
   } finally {
     await app.close();
   }

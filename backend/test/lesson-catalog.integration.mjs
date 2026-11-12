@@ -7,7 +7,7 @@ import { migrate } from '../dist/infrastructure/migrations.js';
 import { createApp } from '../dist/app.js';
 
 const catalog = JSON.parse(await readFile(new URL('./fixtures/lesson-catalog.json', import.meta.url), 'utf8'));
-const migrations = ['001_create_app_users.sql', '002_create_course_lessons.sql'];
+const migrations = ['001_create_app_users.sql', '002_create_course_lessons.sql', '003_create_lesson_progress.sql'];
 
 async function withTestSchema(run) {
   const connectionString = process.env.TEST_DATABASE_URL;
@@ -42,6 +42,8 @@ test('catalogo desde cero: paridad de los 30 metadatos, reejecucion y restriccio
   await withTestSchema(async pool => {
     assert.deepEqual(await migrate(pool), migrations);
     await assertCatalog(pool);
+    assert.equal((await pool.query('SELECT count(*)::int AS total FROM lesson_progress_snapshots')).rows[0].total, 0);
+    assert.equal((await pool.query('SELECT count(*)::int AS total FROM lesson_progress_entries')).rows[0].total, 0);
     assert.deepEqual(await migrate(pool), []);
     await assertCatalog(pool);
     const insert = 'INSERT INTO course_lessons (id, unit, title, subtitle) VALUES ($1,$2,$3,$4)';
@@ -56,23 +58,73 @@ test('catalogo desde cero: paridad de los 30 metadatos, reejecucion y restriccio
   });
 });
 
-test('catalogo sobre historial 001 conserva la cuenta existente sin cambios', async () => {
-  await withTestSchema(async pool => {
-    const name = migrations[0];
+async function seedMigrationHistory(pool, names) {
+  await pool.query(`CREATE TABLE schema_migrations (
+    name TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+  for (const name of names) {
     const sql = await readFile(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
     await pool.query(sql);
-    await pool.query(`CREATE TABLE schema_migrations (
-      name TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )`);
     const checksum = createHash('sha256').update(sql.replace(/\r\n/g, '\n')).digest('hex');
     await pool.query('INSERT INTO schema_migrations (name, checksum) VALUES ($1,$2)', [name, checksum]);
+  }
+}
+
+test('catalogo sobre historial 001 conserva la cuenta existente sin cambios', async () => {
+  await withTestSchema(async pool => {
+    await seedMigrationHistory(pool, migrations.slice(0, 1));
     await pool.query("INSERT INTO app_users (id, firebase_uid, role, status) VALUES ($1,$2,'teacher','inactive')",
       [randomUUID(), 'catalog-synthetic']);
     const before = (await pool.query('SELECT * FROM app_users')).rows;
-    assert.deepEqual(await migrate(pool), [migrations[1]]);
+    assert.deepEqual(await migrate(pool), migrations.slice(1));
     await assertCatalog(pool);
     assert.deepEqual((await pool.query('SELECT * FROM app_users')).rows, before);
     assert.deepEqual(await migrate(pool), []);
+  });
+});
+
+test('progreso sobre historial 001/002 conserva datos y aplica restricciones', async () => {
+  await withTestSchema(async pool => {
+    await seedMigrationHistory(pool, migrations.slice(0, 2));
+    const user = randomUUID();
+    const other = randomUUID();
+    await pool.query('INSERT INTO app_users (id, firebase_uid) VALUES ($1,$2), ($3,$4)',
+      [user, 'progress-synthetic', other, 'progress-other']);
+    const accounts = (await pool.query('SELECT * FROM app_users ORDER BY id')).rows;
+    assert.deepEqual(await migrate(pool), [migrations[2]]);
+    assert.deepEqual(await migrate(pool), []);
+    await assertCatalog(pool);
+    assert.deepEqual((await pool.query('SELECT * FROM app_users ORDER BY id')).rows, accounts);
+
+    const snapshot = 'INSERT INTO lesson_progress_snapshots (user_id, source_updated_at) VALUES ($1,$2)';
+    const revision = '2026-01-01T00:00:00.123456Z';
+    await assert.rejects(pool.query(snapshot, [randomUUID(), revision]), { code: '23503' });
+    await assert.rejects(pool.query(snapshot, [user, 'infinity']), { code: '23514' });
+    await pool.query(snapshot, [user, revision]);
+    await assert.rejects(pool.query(snapshot, [user, revision]), { code: '23505' });
+    const { rows: [header] } = await pool.query(`SELECT source_updated_at = $1::timestamptz AS exact,
+      imported_at IS NOT NULL AS imported FROM lesson_progress_snapshots WHERE user_id=$2`, [revision, user]);
+    assert.deepEqual(header, { exact: true, imported: true });
+
+    const entry = `INSERT INTO lesson_progress_entries
+      (user_id, lesson_id, is_completed, best_score, times_completed, progress_percent, last_completed_at, is_perfect)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`;
+    await assert.rejects(pool.query(entry, [other, 1, false, 0, 0, 0, null, false]), { code: '23503' });
+    await assert.rejects(pool.query(entry, [user, 98, false, 0, 0, 0, null, false]), { code: '23503' });
+    for (const progress of [-0.01, 1.01, 'NaN', 'Infinity', '-Infinity']) {
+      await assert.rejects(pool.query(entry, [user, 1, false, 0, 0, progress, null, false]), { code: '23514' });
+    }
+    await assert.rejects(pool.query(entry, [user, 1, false, -1, 0, 0, null, false]), { code: '23514' });
+    await assert.rejects(pool.query(entry, [user, 1, false, 0, -1, 0, null, false]), { code: '23514' });
+    await assert.rejects(pool.query(entry, [user, 1, false, 0, 0, 0, 'infinity', false]), { code: '23514' });
+    await pool.query(entry, [user, 1, false, 0, 0, 0, null, false]);
+    await pool.query(entry, [user, 2, true, 100, 1, 1, revision, true]);
+    await assert.rejects(pool.query(entry, [user, 1, true, 100, 1, 1, revision, true]), { code: '23505' });
+    assert.deepEqual((await pool.query(`SELECT lesson_id, progress_percent, last_completed_at IS NULL AS pending
+      FROM lesson_progress_entries WHERE user_id=$1 ORDER BY lesson_id`, [user])).rows, [
+      { lesson_id: 1, progress_percent: 0, pending: true },
+      { lesson_id: 2, progress_percent: 1, pending: false },
+    ]);
   });
 });
 

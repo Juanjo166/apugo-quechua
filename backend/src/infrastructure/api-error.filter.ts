@@ -3,6 +3,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/co
 import { AccountInactiveError, ProfileNotInitializedError } from '../modules/identity/application/accounts.js';
 import { AccountStorageUnavailable } from '../modules/identity/application/ports/account-storage-error.js';
 import { CatalogStorageUnavailable, CatalogUnavailable } from '../modules/catalog/application/lesson-catalog.js';
+import { ProgressNotInitializedError, ProgressStorageUnavailable } from '../modules/progress/application/get-lesson-progress.js';
 
 const errors: Record<string, { status: number; message: string }> = {
   missing_token: { status: 401, message: 'Inicia sesion para continuar.' },
@@ -15,6 +16,7 @@ const errors: Record<string, { status: number; message: string }> = {
   internal_error: { status: 500, message: 'No pudimos completar la solicitud.' },
   account_inactive: { status: 403, message: 'Tu cuenta no tiene acceso. Contacta al administrador.' },
   profile_not_initialized: { status: 404, message: 'Primero prepara tu perfil para continuar.' },
+  progress_not_initialized: { status: 404, message: 'Todavia no hay una copia de tu progreso.' },
 };
 
 interface ErrorResponse {
@@ -29,7 +31,9 @@ export class ApiErrorFilter implements ExceptionFilter {
     let code = 'internal_error';
     if (exception instanceof AccountInactiveError) code = 'account_inactive';
     else if (exception instanceof ProfileNotInitializedError) code = 'profile_not_initialized';
-    else if (exception instanceof AccountStorageUnavailable || exception instanceof CatalogStorageUnavailable) code = 'database_unavailable';
+    else if (exception instanceof ProgressNotInitializedError) code = 'progress_not_initialized';
+    else if (exception instanceof AccountStorageUnavailable || exception instanceof CatalogStorageUnavailable ||
+      exception instanceof ProgressStorageUnavailable) code = 'database_unavailable';
     else if (exception instanceof CatalogUnavailable) code = 'catalog_unavailable';
     else if (exception instanceof HttpException) {
       const body = exception.getResponse();

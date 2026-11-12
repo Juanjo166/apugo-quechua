@@ -13,11 +13,15 @@ import { OpenApiController } from './modules/openapi.controller.js';
 import { GetLessonCatalog, LESSON_CATALOG_REPOSITORY, LessonCatalogRepository } from './modules/catalog/application/lesson-catalog.js';
 import { PostgresLessonCatalogRepository } from './modules/catalog/infrastructure/postgres-lesson-catalog.repository.js';
 import { LessonCatalogController } from './modules/catalog/presentation/lesson-catalog.controller.js';
+import { GetLessonProgress, LESSON_PROGRESS_REPOSITORY, LessonProgressRepository } from './modules/progress/application/get-lesson-progress.js';
+import { PostgresLessonProgressRepository } from './modules/progress/infrastructure/postgres-lesson-progress.repository.js';
+import { LessonProgressController } from './modules/progress/presentation/lesson-progress.controller.js';
 
 export interface AppOverrides {
   verifier?: IdentityVerifier;
   accounts?: AccountRepository;
   catalog?: LessonCatalogRepository;
+  progress?: LessonProgressRepository;
 }
 
 @Module({})
@@ -25,7 +29,7 @@ export class AppModule {
   static register(config: AppConfig, database?: Pick<DatabaseService, 'isReady'>, overrides: AppOverrides = {}): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController],
+      controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController, LessonProgressController],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
@@ -58,6 +62,16 @@ export class AppModule {
           provide: GetLessonCatalog,
           useFactory: (catalog: LessonCatalogRepository) => new GetLessonCatalog(catalog),
           inject: [LESSON_CATALOG_REPOSITORY],
+        },
+        {
+          provide: LESSON_PROGRESS_REPOSITORY,
+          useFactory: (sql: DatabaseService) => overrides.progress ?? new PostgresLessonProgressRepository(sql),
+          inject: [DatabaseService],
+        },
+        {
+          provide: GetLessonProgress,
+          useFactory: (account: GetCurrentAccount, progress: LessonProgressRepository) => new GetLessonProgress(account, progress),
+          inject: [GetCurrentAccount, LESSON_PROGRESS_REPOSITORY],
         },
       ],
     };
