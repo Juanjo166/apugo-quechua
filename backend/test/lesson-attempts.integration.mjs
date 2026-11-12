@@ -117,6 +117,21 @@ test('intentos, recibos y recompensas transaccionales en PostgreSQL aislado', as
       assert.deepEqual(await state(other), untouched);
       assert.equal((await pool.query('SELECT count(*)::int AS total FROM lesson_progress_snapshots')).rows[0].total, 0);
     });
+
+    await t.test('el escritor conserva la precision de saldos BIGINT y no toca otra cuenta', async () => {
+      const ownerBefore = await state();
+      await pool.query(`UPDATE lesson_completion_accounts SET total_xp = $2, weekly_xp = $3,
+        weekly_xp_week = '2026-11-09' WHERE user_id = $1`, [other, '9007199254740993', '9007199254740992']);
+      const attempt = await attempts.start(otherUid, 1);
+      const receipt = await attempts.complete(otherUid, attempt.attemptId, perfect);
+      assert.equal(receipt.xpEarned, 60);
+      const after = await state(other);
+      assert.equal(after.total_xp, '9007199254741053');
+      assert.equal(after.weekly_xp, '9007199254741052');
+      assert.deepEqual(await attempts.complete(otherUid, attempt.attemptId, perfect), receipt);
+      assert.deepEqual(await state(other), after);
+      assert.deepEqual(await state(), ownerBefore);
+    });
   } finally {
     try {
       await pool.end();

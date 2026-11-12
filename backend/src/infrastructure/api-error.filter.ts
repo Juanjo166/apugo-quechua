@@ -6,6 +6,8 @@ import { CatalogStorageUnavailable, CatalogUnavailable } from '../modules/catalo
 import { ProgressNotInitializedError, ProgressStorageUnavailable } from '../modules/progress/application/get-lesson-progress.js';
 import { LessonAttemptRejected, LessonCompletionUnavailable } from '../modules/lesson-completion/application/lesson-attempts.js';
 import { InvalidLessonAnswers } from '../modules/lesson-completion/domain/lesson-scoring.js';
+import { ActivityRewardRejected, ActivityRewardUnavailable } from '../modules/rewards/application/activity-rewards.js';
+import { LeaderboardStorageUnavailable } from '../modules/leaderboard/application/leaderboard.js';
 
 const errors: Record<string, { status: number; message: string }> = {
   missing_token: { status: 401, message: 'Inicia sesion para continuar.' },
@@ -22,10 +24,13 @@ const errors: Record<string, { status: number; message: string }> = {
   trial_disabled: { status: 403, message: 'Tu cuenta no esta habilitada para el ensayo.' },
   lesson_not_found: { status: 404, message: 'La leccion no esta disponible en el ensayo.' },
   attempt_not_found: { status: 404, message: 'El intento no esta disponible.' },
-  attempt_conflict: { status: 409, message: 'El intento ya fue confirmado con otras respuestas.' },
+  attempt_conflict: { status: 409, message: 'Ya se registraron otras respuestas para este intento.' },
   attempt_expired: { status: 410, message: 'El intento vencio sin confirmarse.' },
   payload_too_large: { status: 413, message: 'La solicitud supera el limite de tamano.' },
   trial_rate_limited: { status: 429, message: 'Demasiados intentos nuevos. Espera un minuto.' },
+  dialogue_not_found: { status: 404, message: 'El dialogo no esta disponible en el ensayo.' },
+  timed_window_closed: { status: 409, message: 'La ventana de respuestas ya termino.' },
+  attempt_in_progress: { status: 409, message: 'El contrarreloj sigue en curso.' },
 };
 
 interface ErrorResponse {
@@ -41,10 +46,11 @@ export class ApiErrorFilter implements ExceptionFilter {
     if (exception instanceof AccountInactiveError) code = 'account_inactive';
     else if (exception instanceof ProfileNotInitializedError) code = 'profile_not_initialized';
     else if (exception instanceof ProgressNotInitializedError) code = 'progress_not_initialized';
-    else if (exception instanceof LessonAttemptRejected) code = exception.code;
+    else if (exception instanceof LessonAttemptRejected || exception instanceof ActivityRewardRejected) code = exception.code;
     else if (exception instanceof InvalidLessonAnswers) code = 'bad_request';
     else if (exception instanceof AccountStorageUnavailable || exception instanceof CatalogStorageUnavailable ||
-      exception instanceof ProgressStorageUnavailable || exception instanceof LessonCompletionUnavailable) code = 'database_unavailable';
+      exception instanceof ProgressStorageUnavailable || exception instanceof LessonCompletionUnavailable ||
+      exception instanceof ActivityRewardUnavailable || exception instanceof LeaderboardStorageUnavailable) code = 'database_unavailable';
     else if (exception instanceof CatalogUnavailable) code = 'catalog_unavailable';
     else if (exception instanceof HttpException) {
       const body = exception.getResponse();

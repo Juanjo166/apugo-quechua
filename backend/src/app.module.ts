@@ -20,6 +20,13 @@ import { LessonAttempts } from './modules/lesson-completion/application/lesson-a
 import { PostgresLessonCompletionStore } from './modules/lesson-completion/infrastructure/postgres-lesson-completion.store.js';
 import { syntheticLessonCatalog } from './modules/lesson-completion/infrastructure/synthetic-lesson-exercises.js';
 import { LessonAttemptsController } from './modules/lesson-completion/presentation/lesson-attempts.controller.js';
+import { ActivityRewards } from './modules/rewards/application/activity-rewards.js';
+import { ActivityRewardsController } from './modules/rewards/presentation/activity-rewards.controller.js';
+import { PostgresActivityStore } from './modules/rewards/infrastructure/postgres-activity.store.js';
+import { syntheticRewardCatalog } from './modules/rewards/infrastructure/synthetic-reward-activities.js';
+import { GetLeaderboard } from './modules/leaderboard/application/leaderboard.js';
+import { PostgresLeaderboardRepository } from './modules/leaderboard/infrastructure/postgres-leaderboard.repository.js';
+import { LeaderboardController } from './modules/leaderboard/presentation/leaderboard.controller.js';
 
 export interface AppOverrides {
   verifier?: IdentityVerifier;
@@ -35,7 +42,7 @@ export class AppModule {
     return {
       module: AppModule,
       controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController, LessonProgressController,
-        ...(config.lessonCompletionTrial ? [LessonAttemptsController] : [])],
+        ...(config.lessonCompletionTrial ? [LessonAttemptsController, ActivityRewardsController, LeaderboardController] : [])],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
@@ -84,6 +91,16 @@ export class AppModule {
           useFactory: (sql: DatabaseService) => new LessonAttempts(new PostgresLessonCompletionStore(sql),
             syntheticLessonCatalog, overrides.lessonTrialClock),
           inject: [DatabaseService],
+        }, {
+          provide: ActivityRewards,
+          useFactory: (sql: DatabaseService) => new ActivityRewards(new PostgresActivityStore(sql), syntheticRewardCatalog,
+            overrides.lessonTrialClock),
+          inject: [DatabaseService],
+        }, {
+          provide: GetLeaderboard,
+          useFactory: (account: GetCurrentAccount, sql: DatabaseService) => new GetLeaderboard(account,
+            new PostgresLeaderboardRepository(sql), overrides.lessonTrialClock),
+          inject: [GetCurrentAccount, DatabaseService],
         }] : []),
       ],
     };

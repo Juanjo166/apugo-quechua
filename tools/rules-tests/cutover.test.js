@@ -20,7 +20,11 @@ test('corte aislado: bloquea cola antigua, concilia saldo y recupera sin reabrir
   assert.equal(databaseUrl.protocol, 'postgresql:');
   assert.equal(databaseUrl.hostname, '127.0.0.1', 'Solo PostgreSQL local de pruebas.');
   assert.ok(databaseUrl.port && !databaseUrl.search && !databaseUrl.hash, 'Usa puerto explicito y sin parametros.');
-  const env = await initializeTestEnvironment({ projectId, firestore: { host: '127.0.0.1', port: 8587 } });
+  const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST ?? '';
+  const endpoint = /^127\.0\.0\.1:(\d{1,5})$/.exec(firestoreHost);
+  assert.ok(endpoint && endpoint[0] === firestoreHost && Number(endpoint[1]) > 0 && Number(endpoint[1]) <= 65535,
+    'Ejecuta la prueba con Firestore Emulator en loopback.');
+  const env = await initializeTestEnvironment({ projectId, firestore: { host: '127.0.0.1', port: Number(endpoint[1]) } });
   const schema = `apugo_test_${randomUUID().replaceAll('-', '')}`;
   const admin = new Pool({ connectionString: databaseUrl.href, max: 1, connectionTimeoutMillis: 3000 });
   const pool = new Pool({ connectionString: databaseUrl.href, options: `-c search_path=${schema}`, max: 3 });

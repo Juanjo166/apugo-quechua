@@ -1,20 +1,17 @@
 import type { Pool, PoolClient } from 'pg';
 import { isPostgresUnavailable, postgresErrorCode } from '../../../infrastructure/postgres-query.js';
+import { PostgresTrialXpBalance } from '../../rewards/infrastructure/postgres-trial-xp-balance.js';
 import { LessonAttemptRejected, LessonCompletionUnavailable } from '../application/lesson-attempts.js';
 import type {
   CompletionWrite, LessonAttempt, LessonCompletionStore, LessonCompletionTransaction, StoredLessonReceipt,
 } from '../application/lesson-attempts.js';
 
-interface TrialAccount {
-  streak: number;
-  lastActivityAt: Date | null;
-}
-
 class PostgresCompletionTransaction implements LessonCompletionTransaction {
-  constructor(private readonly sql: PoolClient, private readonly userId: string, private readonly account: TrialAccount) {}
+  constructor(private readonly sql: PoolClient, private readonly balance: PostgresTrialXpBalance) {}
 
-  get streak() { return this.account.streak; }
-  get lastActivityAt() { return this.account.lastActivityAt; }
+  private get userId() { return this.balance.userId; }
+  get streak() { return this.balance.streak; }
+  get lastActivityAt() { return this.balance.lastActivityAt; }
 
   async insertAttempt(attempt: LessonAttempt): Promise<void> {
     const { rows: [recent] } = await this.sql.query<{ total: number }>(`SELECT count(*)::int AS total FROM (
@@ -57,10 +54,7 @@ class PostgresCompletionTransaction implements LessonCompletionTransaction {
         is_completed = true, best_score = EXCLUDED.best_score, times_completed = EXCLUDED.times_completed,
         progress_percent = 1, last_completed_at = EXCLUDED.last_completed_at, is_perfect = EXCLUDED.is_perfect`,
     [this.userId, attempt.lessonId, write.bestScore, write.timesCompleted, write.confirmedAt, write.progressIsPerfect]);
-    await this.sql.query(`UPDATE lesson_completion_accounts SET total_xp = total_xp + $2,
-      weekly_xp = (CASE WHEN weekly_xp_week = $3 THEN weekly_xp ELSE 0 END) + $2, weekly_xp_week = $3,
-      crowns = crowns + $4, streak = $5, perfect_lessons = perfect_lessons + $6, last_activity_at = $7 WHERE user_id = $1`,
-    [this.userId, write.xpEarned, write.weekKey, write.crownsEarned, write.streak, write.perfectLessonsEarned, write.confirmedAt]);
+    await this.balance.credit(write);
     await this.sql.query(`INSERT INTO lesson_completion_receipts
       (attempt_id, answers_hash, confirmed_at, score, xp_earned, first_completion, attempt_is_perfect,
         best_score, times_completed, progress_is_perfect) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
@@ -78,16 +72,9 @@ export class PostgresLessonCompletionStore implements LessonCompletionStore {
     try {
       client = await this.pool.connect();
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
-      // El bloqueo de cuenta precede a cualquier intento, incluso en la primera finalizacion.
-      const { rows: [user] } = await client.query<{ id: string; status: string }>(
-        'SELECT id, status FROM app_users WHERE firebase_uid = $1 FOR UPDATE', [verifiedUid],
-      );
-      if (!user) throw new LessonAttemptRejected('profile_not_initialized');
-      if (user.status !== 'active') throw new LessonAttemptRejected('account_inactive');
-      const { rows: [account] } = await client.query<TrialAccount>(`SELECT streak, last_activity_at AS "lastActivityAt"
-        FROM lesson_completion_accounts WHERE user_id = $1 FOR UPDATE`, [user.id]);
-      if (!account) throw new LessonAttemptRejected('trial_disabled');
-      const result = await work(new PostgresCompletionTransaction(client, user.id, account));
+      const lock = await PostgresTrialXpBalance.lock(client, verifiedUid);
+      if (lock.kind !== 'locked') throw new LessonAttemptRejected(lock.kind);
+      const result = await work(new PostgresCompletionTransaction(client, lock.balance));
       await client.query('COMMIT');
       return result;
     } catch (error) {

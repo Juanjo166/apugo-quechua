@@ -15,6 +15,8 @@ import { CatalogStorageUnavailable } from '../dist-test/src/modules/catalog/appl
 import { LessonProgressController } from '../dist-test/src/modules/progress/presentation/lesson-progress.controller.js';
 import { ProgressStorageUnavailable } from '../dist-test/src/modules/progress/application/get-lesson-progress.js';
 import { LessonAttemptsController } from '../dist-test/src/modules/lesson-completion/presentation/lesson-attempts.controller.js';
+import { ActivityRewardsController } from '../dist-test/src/modules/rewards/presentation/activity-rewards.controller.js';
+import { LeaderboardController } from '../dist-test/src/modules/leaderboard/presentation/leaderboard.controller.js';
 
 const source = JSON.parse(await readFile(new URL('../openapi.json', import.meta.url), 'utf8'));
 const catalogFixture = JSON.parse(await readFile(new URL('./fixtures/lesson-catalog.json', import.meta.url), 'utf8'));
@@ -35,7 +37,8 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
       assert.ok(!ids.has(operation.operationId));
       ids.add(operation.operationId);
       assert.deepEqual(operation.security ?? document.security,
-        ['/api/v1/me', '/api/v1/auth/bootstrap', progressPath, startTrial, completeTrial].includes(path) ? [{ FirebaseBearer: [] }] : []);
+        ['/api/v1/me', '/api/v1/auth/bootstrap', '/api/v1/leaderboard', progressPath, startTrial, completeTrial].includes(path) ||
+          /^\/api\/v1\/(practice-attempts|dialogue-attempts|dialogues)(\/|$)/.test(path) ? [{ FirebaseBearer: [] }] : []);
       for (const [status, response] of Object.entries(operation.responses)) {
         assert.deepEqual(response.headers['Cache-Control'].schema.enum, ['no-store']);
         const media = response.content['application/json'];
@@ -62,7 +65,7 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
 test('Inventario OpenAPI coincide con rutas y metodos NestJS', () => {
   const implemented = [];
   for (const controller of [AccountsController, HealthController, OpenApiController, LessonCatalogController,
-    LessonProgressController, LessonAttemptsController]) {
+    LessonProgressController, LessonAttemptsController, ActivityRewardsController, LeaderboardController]) {
     const prefix = Reflect.getMetadata('path', controller);
     for (const name of Object.getOwnPropertyNames(controller.prototype)) {
       const handler = controller.prototype[name];
