@@ -1,7 +1,6 @@
 # SDD-003: Tareas y evidencias
 
-Estado: T01 a T04 verificadas; T05 pasa localmente y espera evidencia de CI.
-No se importo progreso real.
+Estado: T01 a T05 verificadas. No se importo progreso real.
 
 ## Implementacion
 
@@ -13,7 +12,7 @@ No se importo progreso real.
   conflicto y concurrencia, sin tocar Firebase ni XP (PROG-04/06, AC-03/04).
 - [x] T04: Implementar GET privado y OpenAPI, con cuenta activa y aislamiento
   por usuario (PROG-05, AC-05).
-- [ ] T05: Comparar la proyeccion con un fixture Flutter, verificar regresion
+- [x] T05: Comparar la proyeccion con un fixture Flutter, verificar regresion
   y CI y documentar limites para el corte futuro (AC-06).
 
 ## Cierre
@@ -21,7 +20,7 @@ No se importo progreso real.
 - [x] V01: Migraciones validas y paridad de fixtures con base aislada.
 - [x] V02: Idempotencia, revisiones fuera de orden, conflicto y rollback probados.
 - [x] V03: Contrato HTTP y lectura propia verificados sin acceso a produccion.
-- [ ] V04: Evidencia CI y confirmacion de que Flutter y Firestore mantienen
+- [x] V04: Evidencia CI y confirmacion de que Flutter y Firestore mantienen
   el flujo activo; no se acredita migracion real ni duplicacion de escrituras.
 
 T01: `npm run build` y `npm run test:integration` contra PostgreSQL 17 en
@@ -48,4 +47,9 @@ unitarias y de contrato, y 28 de integracion en PostgreSQL 17 aislado.
 Flutter y el GET de NestJS se comprobaron contra el mismo resultado esperado.
 No se conecto a Firebase ni se modifico el flujo activo de Flutter.
 
-Pendiente: registrar el resultado de GitHub Actions antes de cerrar T05.
+T05 remoto: [GitHub Actions 43127159104](https://github.com/Juanjo166/apugo-quechua/actions/runs/43127159104)
+aprobo Flutter y NestJS/PostgreSQL en `d2a2208` de
+`codex/sdd-003-lesson-progress`. La rama no se fusiono a `main`.
+
+Siguiente: especificar el corte de escritura y sus recompensas idempotentes.
+No activar la copia SQL en Flutter como parte de SDD-003.

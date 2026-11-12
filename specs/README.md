@@ -21,7 +21,7 @@ Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
 |---|---|---|
 | SDD-001 | [Backend inicial y autenticacion](001-backend-auth/spec.md) | [Cierre tecnico](001-backend-auth/closure.md) en el alcance acordado; excepcion V04 documentada |
 | SDD-002 | [Catalogo de lecciones de solo lectura](002-lesson-catalog/spec.md) | Completada; [Chrome, Android y CI aprobados](002-lesson-catalog/evidence-smoke.md) |
-| SDD-003 | [Proyeccion de progreso por leccion](003-lesson-progress/spec.md) | Paridad local verificada; cierre sujeto a CI |
+| SDD-003 | [Proyeccion de progreso por leccion](003-lesson-progress/spec.md) | [Cerrada](003-lesson-progress/tasks.md), con paridad y CI; sin corte de produccion |
 
 Cada entrega incluye `spec.md` (comportamiento), `design.md` (decisiones y
 estructura) y `tasks.md` (ejecucion y evidencias).

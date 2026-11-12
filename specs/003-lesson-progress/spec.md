@@ -1,6 +1,6 @@
 # SDD-003: Proyeccion de progreso por leccion
 
-Estado: esquema, normalizador, importador local y API verificados; cierre pendiente.
+Estado: cerrada como proyeccion de verificacion; sin corte de produccion.
 Fecha: 2026-11-11.
 Depende de [SDD-001](../001-backend-auth/closure.md) y
 [SDD-002](../002-lesson-catalog/spec.md).
