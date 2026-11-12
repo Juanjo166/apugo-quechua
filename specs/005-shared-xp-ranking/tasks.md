@@ -1,6 +1,6 @@
 # SDD-005: Tareas y evidencias
 
-Estado: T01 a T04 verificadas; T05 pasa localmente y espera evidencia de CI.
+Estado: T01 a T05 verificadas; cerrada como ensayo, sin corte real.
 
 - [x] T01: Extraer el escritor comun de saldo y conservar el comportamiento,
   recibos y compatibilidad SQL de lecciones de SDD-004. Probar regresion,
@@ -14,7 +14,7 @@ Estado: T01 a T04 verificadas; T05 pasa localmente y espera evidencia de CI.
 - [x] T04: Implementar la consulta de ranking y su contrato OpenAPI; probar
   visibilidad despues del commit, rollback, cambio de semana, empates, privacidad
   y planes de consulta (XP-06).
-- [ ] T05: Ejecutar ensayo mixto con cliente sintetico, comparar saldo inicial
+- [x] T05: Ejecutar ensayo mixto con cliente sintetico, comparar saldo inicial
   mas recibos contra ranking y saldos finales, registrar CI y barreras para
   produccion. No cambiar la fuente activa (XP-07).
 
@@ -46,5 +46,9 @@ T05 local: [escenario, conciliacion y barreras](rehearsal.md).
 `npm run lint`, `npm run build`, `npm test` (41 aprobadas) y
 `npm run test:integration` (54 aprobadas) en PostgreSQL 17 aislado. Los siete
 recibos HTTP coinciden con los SQL; el saldo inicial mas los recibos coincide
-con el saldo final y ambos rankings. Pendiente registrar CI. Sin migracion
-de datos reales ni cambios a Flutter, Firestore o reglas publicadas.
+con el saldo final y ambos rankings. Sin migracion de datos reales ni cambios
+a Flutter, Firestore o reglas publicadas.
+
+[GitHub Actions 43289501942](https://github.com/Juanjo166/apugo-quechua/actions/runs/43289501942)
+aprobo Flutter, NestJS/PostgreSQL y el ensayo Firestore en `aff935f` de
+`codex/sdd-005-shared-xp-ranking`. La rama no se fusiono a `main`.

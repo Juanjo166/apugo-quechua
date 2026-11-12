@@ -23,7 +23,7 @@ Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
 | SDD-002 | [Catalogo de lecciones de solo lectura](002-lesson-catalog/spec.md) | Completada; [Chrome, Android y CI aprobados](002-lesson-catalog/evidence-smoke.md) |
 | SDD-003 | [Proyeccion de progreso por leccion](003-lesson-progress/spec.md) | [Cerrada](003-lesson-progress/tasks.md), con paridad y CI; sin corte de produccion |
 | SDD-004 | [Guardado idempotente de lecciones](004-lesson-completion/spec.md) | [Cerrada](004-lesson-completion/tasks.md) con ensayo y CI; sin corte de produccion |
-| SDD-005 | [XP compartido y ranking autorizado](005-shared-xp-ranking/spec.md) | T04 verificada; siguiente tarea: ensayo mixto y cierre |
+| SDD-005 | [XP compartido y ranking autorizado](005-shared-xp-ranking/spec.md) | [Cerrada](005-shared-xp-ranking/tasks.md) con ensayo y CI; sin corte de produccion |
 
 Cada entrega incluye `spec.md` (comportamiento), `design.md` (decisiones y
 estructura) y `tasks.md` (ejecucion y evidencias).

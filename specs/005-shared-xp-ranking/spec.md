@@ -1,6 +1,6 @@
 # SDD-005: XP compartido y ranking autorizado
 
-Estado: T01 a T04 verificadas; API y ranking solo en ensayo, sin activacion.
+Estado: cerrada como ensayo; API y ranking sin activacion en produccion.
 Depende de [SDD-004](../004-lesson-completion/tasks.md).
 
 ## Objetivo y alcance
