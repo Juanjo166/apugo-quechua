@@ -1,6 +1,6 @@
 # SDD-004: Guardado idempotente de lecciones
 
-Estado: T01 a T04 verificadas en ensayo local; sin cambio de fuente activa.
+Estado: cerrada como ensayo; sin cambio de fuente activa ni corte de produccion.
 Depende de [SDD-003](../003-lesson-progress/spec.md).
 
 ## Problema y objetivo

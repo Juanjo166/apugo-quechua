@@ -1,6 +1,6 @@
 # SDD-004: Tareas y evidencias
 
-Estado: T01 a T04 verificadas; T05 verificada localmente, pendiente de CI.
+Estado: T01 a T05 verificadas; cerrada como ensayo, sin corte real.
 
 - [x] T01: Fijar ejercicios sinteticos con IDs y version, la politica de
   puntuacion y las pruebas unitarias de secuencia, perfeccion, XP y calendario
@@ -13,7 +13,7 @@ Estado: T01 a T04 verificadas; T05 verificada localmente, pendiente de CI.
   PostgreSQL aislado (CMP-03/04/05).
 - [x] T04: Agregar API privada, OpenAPI y cliente de prueba. Verificar aislamiento
   por cuenta, expiracion y recuperacion tras reinicio sin fallback (CMP-01/04).
-- [ ] T05: Ensayar barrera de escritores y recuperacion en entorno aislado;
+- [x] T05: Ensayar barrera de escritores y recuperacion en entorno aislado;
   registrar inventario de escritores y consumidores, resultados de regresion
   y CI, y bloqueos pendientes para produccion (CMP-06/07).
 
@@ -44,3 +44,13 @@ rechazo un lote encolado antes del bloqueo. PostgreSQL copio el saldo e
 historial congelados, recupero el recibo tras la pausa y no duplico XP.
 Se confirmo que un escritor privilegiado no queda bloqueado por las reglas.
 Sin despliegue, datos de usuarios ni cambios en el flujo activo.
+
+Regresion local: `npm run lint`, `npm run build`, `npm test` (37 aprobadas),
+`npm run test:integration` (41 aprobadas) y `npm run test:cutover` desde
+`tools/rules-tests` (1 aprobada). [GitHub Actions 43162012342](https://github.com/Juanjo166/apugo-quechua/actions/runs/43162012342)
+aprobo Flutter y NestJS/PostgreSQL, incluido el ensayo, en `736166f` de
+`codex/sdd-004-lesson-completion`. La rama no se fusiono a `main`.
+
+Siguiente paso recomendado: especificar un unico escritor de XP para
+practicas y dialogos y una proyeccion autorizada para el ranking. No habilitar
+el ensayo en produccion.
