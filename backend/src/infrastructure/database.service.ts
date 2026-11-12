@@ -36,6 +36,10 @@ export class DatabaseService implements OnApplicationShutdown {
     return this.pool.query<T>(text, values);
   }
 
+  connect() {
+    return this.pool.connect();
+  }
+
   async onApplicationShutdown(): Promise<void> {
     await this.pool.end();
   }

@@ -77,3 +77,10 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/apugo_test
         run: npm run test:integration
+      - name: Firestore cutover rehearsal with PostgreSQL
+        working-directory: tools/rules-tests
+        env:
+          TEST_DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/apugo_test
+        run: |
+          npm ci
+          npm exec --yes --package=firebase-tools@14.23.0 -- npm run test:cutover

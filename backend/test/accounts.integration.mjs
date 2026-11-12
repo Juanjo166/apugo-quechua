@@ -22,7 +22,8 @@ test('usuarios y migraciones contra PostgreSQL real en esquema aislado', async (
     const repository = new PostgresAccountRepository(pool);
     await t.test('migracion desde cero y ejecuciones concurrentes idempotentes', async () => {
       const results = await Promise.all([migrate(pool), migrate(pool)]);
-      const applied = ['001_create_app_users.sql', '002_create_course_lessons.sql', '003_create_lesson_progress.sql'];
+      const applied = ['001_create_app_users.sql', '002_create_course_lessons.sql', '003_create_lesson_progress.sql',
+        '004_create_lesson_completion_trial.sql'];
       assert.deepEqual(results.flat().sort(), applied);
       assert.deepEqual(await migrate(pool), []);
       assert.deepEqual((await pool.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(row => row.name), applied);

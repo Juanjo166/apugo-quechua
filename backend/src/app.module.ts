@@ -16,12 +16,17 @@ import { LessonCatalogController } from './modules/catalog/presentation/lesson-c
 import { GetLessonProgress, LESSON_PROGRESS_REPOSITORY, LessonProgressRepository } from './modules/progress/application/get-lesson-progress.js';
 import { PostgresLessonProgressRepository } from './modules/progress/infrastructure/postgres-lesson-progress.repository.js';
 import { LessonProgressController } from './modules/progress/presentation/lesson-progress.controller.js';
+import { LessonAttempts } from './modules/lesson-completion/application/lesson-attempts.js';
+import { PostgresLessonCompletionStore } from './modules/lesson-completion/infrastructure/postgres-lesson-completion.store.js';
+import { syntheticLessonCatalog } from './modules/lesson-completion/infrastructure/synthetic-lesson-exercises.js';
+import { LessonAttemptsController } from './modules/lesson-completion/presentation/lesson-attempts.controller.js';
 
 export interface AppOverrides {
   verifier?: IdentityVerifier;
   accounts?: AccountRepository;
   catalog?: LessonCatalogRepository;
   progress?: LessonProgressRepository;
+  lessonTrialClock?: () => Date;
 }
 
 @Module({})
@@ -29,7 +34,8 @@ export class AppModule {
   static register(config: AppConfig, database?: Pick<DatabaseService, 'isReady'>, overrides: AppOverrides = {}): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController, LessonProgressController],
+      controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController, LessonProgressController,
+        ...(config.lessonCompletionTrial ? [LessonAttemptsController] : [])],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
@@ -73,6 +79,12 @@ export class AppModule {
           useFactory: (account: GetCurrentAccount, progress: LessonProgressRepository) => new GetLessonProgress(account, progress),
           inject: [GetCurrentAccount, LESSON_PROGRESS_REPOSITORY],
         },
+        ...(config.lessonCompletionTrial ? [{
+          provide: LessonAttempts,
+          useFactory: (sql: DatabaseService) => new LessonAttempts(new PostgresLessonCompletionStore(sql),
+            syntheticLessonCatalog, overrides.lessonTrialClock),
+          inject: [DatabaseService],
+        }] : []),
       ],
     };
   }

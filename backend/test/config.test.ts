@@ -40,3 +40,16 @@ test('proyecto Firebase es obligatorio y el emulador exige entorno local explici
   assert.throws(() => loadConfig({ ...valid, FIREBASE_AUTH_EMULATOR_HOST: 'localhost:9099' }));
   assert.equal(loadConfig({ ...valid, NODE_ENV: 'test', FIREBASE_AUTH_EMULATOR_HOST: 'localhost:9099' }).firebaseProjectId, 'apugo-test');
 });
+
+test('el ensayo de lecciones esta desactivado por defecto y exige un laboratorio local', () => {
+  assert.equal(loadConfig(valid).lessonCompletionTrial, false);
+  const trial = { ...valid, NODE_ENV: 'test', LESSON_COMPLETION_TRIAL: 'local-synthetic', FIREBASE_PROJECT_ID: 'demo-apugo',
+    FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099', DATABASE_URL: 'postgresql://user:example@127.0.0.1:5432/apugo_lesson_trial_test' };
+  assert.equal(loadConfig(trial).lessonCompletionTrial, true);
+  for (const overrides of [{ NODE_ENV: 'production' }, { LESSON_COMPLETION_TRIAL: 'true' }, { FIREBASE_PROJECT_ID: 'apugo-test' },
+    { FIREBASE_AUTH_EMULATOR_HOST: undefined }, { FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:65536' },
+    { FIREBASE_AUTH_EMULATOR_HOST: 'example.com:9099' }, { DATABASE_URL: valid.DATABASE_URL },
+    { DATABASE_URL: trial.DATABASE_URL.replace('127.0.0.1', 'example.com') }, { DATABASE_URL: trial.DATABASE_URL + '?host=example.com' }]) {
+    assert.throws(() => loadConfig({ ...trial, ...overrides }));
+  }
+});

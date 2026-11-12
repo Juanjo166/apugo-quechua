@@ -4,7 +4,8 @@
   "private": true,
   "description": "Tests de las reglas de seguridad de Firestore contra el emulador",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project apugo-test --config ../../firebase.json \"node --test rules.test.js\""
+    "test": "firebase emulators:exec --only firestore --project apugo-test --config ../../firebase.json \"node --test rules.test.js\"",
+    "test:cutover": "firebase emulators:exec --only firestore --project demo-apugo-cutover --config cutover.firebase.json \"node --test cutover.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

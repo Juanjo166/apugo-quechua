@@ -14,10 +14,13 @@ import { LessonCatalogController } from '../dist-test/src/modules/catalog/presen
 import { CatalogStorageUnavailable } from '../dist-test/src/modules/catalog/application/lesson-catalog.js';
 import { LessonProgressController } from '../dist-test/src/modules/progress/presentation/lesson-progress.controller.js';
 import { ProgressStorageUnavailable } from '../dist-test/src/modules/progress/application/get-lesson-progress.js';
+import { LessonAttemptsController } from '../dist-test/src/modules/lesson-completion/presentation/lesson-attempts.controller.js';
 
 const source = JSON.parse(await readFile(new URL('../openapi.json', import.meta.url), 'utf8'));
 const catalogFixture = JSON.parse(await readFile(new URL('./fixtures/lesson-catalog.json', import.meta.url), 'utf8'));
 const progressPath = '/api/v1/progress/lessons';
+const startTrial = '/api/v1/lessons/{lessonId}/attempts';
+const completeTrial = '/api/v1/lesson-attempts/{attemptId}/complete';
 const progressExample = source.components.responses.LessonProgress.content['application/json'].examples.conLecciones.value;
 const document = await SwaggerParser.validate(structuredClone(source), { resolve: { external: false } });
 const ajv = new Ajv({ strict: true, allErrors: true });
@@ -32,7 +35,7 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
       assert.ok(!ids.has(operation.operationId));
       ids.add(operation.operationId);
       assert.deepEqual(operation.security ?? document.security,
-        ['/api/v1/me', '/api/v1/auth/bootstrap', progressPath].includes(path) ? [{ FirebaseBearer: [] }] : []);
+        ['/api/v1/me', '/api/v1/auth/bootstrap', progressPath, startTrial, completeTrial].includes(path) ? [{ FirebaseBearer: [] }] : []);
       for (const [status, response] of Object.entries(operation.responses)) {
         assert.deepEqual(response.headers['Cache-Control'].schema.enum, ['no-store']);
         const media = response.content['application/json'];
@@ -48,18 +51,26 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
   const empty = ajv.compile(body.content['application/json'].schema);
   assert.ok(empty({}));
   for (const value of [{ uid: 'other' }, { role: 'admin' }, [], null, 'admin']) assert.equal(empty(value), false);
+  const trialBody = ajv.compile(document.paths[completeTrial].post.requestBody.content['application/json'].schema);
+  const answers = [{ exerciseId: 'item-1', optionId: 'a' }];
+  assert.ok(trialBody({ answers }));
+  for (const value of [{}, { answers: [] }, { answers, xp: 90 }, { answers: [{ ...answers[0], correct: true }] }]) {
+    assert.equal(trialBody(value), false);
+  }
 });
 
 test('Inventario OpenAPI coincide con rutas y metodos NestJS', () => {
   const implemented = [];
-  for (const controller of [AccountsController, HealthController, OpenApiController, LessonCatalogController, LessonProgressController]) {
+  for (const controller of [AccountsController, HealthController, OpenApiController, LessonCatalogController,
+    LessonProgressController, LessonAttemptsController]) {
     const prefix = Reflect.getMetadata('path', controller);
     for (const name of Object.getOwnPropertyNames(controller.prototype)) {
       const handler = controller.prototype[name];
       const method = Reflect.getMetadata('method', handler);
       if (method === undefined) continue;
       const path = '/' + [prefix, Reflect.getMetadata('path', handler)]
-        .flatMap(part => part.split('/')).filter(Boolean).join('/');
+        .flatMap(part => part.split('/')).filter(Boolean)
+        .map(part => part.startsWith(':') ? `{${part.slice(1)}}` : part).join('/');
       implemented.push(`${{ 0: 'get', 1: 'post' }[method]} ${path}`);
     }
   }

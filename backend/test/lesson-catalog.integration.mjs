@@ -7,7 +7,8 @@ import { migrate } from '../dist/infrastructure/migrations.js';
 import { createApp } from '../dist/app.js';
 
 const catalog = JSON.parse(await readFile(new URL('./fixtures/lesson-catalog.json', import.meta.url), 'utf8'));
-const migrations = ['001_create_app_users.sql', '002_create_course_lessons.sql', '003_create_lesson_progress.sql'];
+const migrations = ['001_create_app_users.sql', '002_create_course_lessons.sql', '003_create_lesson_progress.sql',
+  '004_create_lesson_completion_trial.sql'];
 
 async function withTestSchema(run) {
   const connectionString = process.env.TEST_DATABASE_URL;
@@ -91,7 +92,7 @@ test('progreso sobre historial 001/002 conserva datos y aplica restricciones', a
     await pool.query('INSERT INTO app_users (id, firebase_uid) VALUES ($1,$2), ($3,$4)',
       [user, 'progress-synthetic', other, 'progress-other']);
     const accounts = (await pool.query('SELECT * FROM app_users ORDER BY id')).rows;
-    assert.deepEqual(await migrate(pool), [migrations[2]]);
+    assert.deepEqual(await migrate(pool), migrations.slice(2));
     assert.deepEqual(await migrate(pool), []);
     await assertCatalog(pool);
     assert.deepEqual((await pool.query('SELECT * FROM app_users ORDER BY id')).rows, accounts);
