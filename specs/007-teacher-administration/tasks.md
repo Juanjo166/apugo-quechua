@@ -1,6 +1,6 @@
 # SDD-007: Tareas y evidencias
 
-Estado: T01 a T05 completadas. T06 con ensayo local aprobado; CI remoto pendiente.
+Estado: T01 a T06 completadas. Piloto verificado sin despliegue.
 El despliegue queda fuera del alcance.
 
 - [x] T01: Cerrar contratos OpenAPI, esquema SQL aditivo, reglas de
@@ -15,7 +15,7 @@ El despliegue queda fuera del alcance.
   (DOC-02 a DOC-04).
 - [x] T05: Integrar pantallas Flutter para profesor, administrador y
   estudiante; probar estados y cambio de cuenta (DOC-01 a DOC-04, ADM-01 a ADM-03).
-- [ ] T06: Ensayar recorridos completos en Chrome y Android Emulator
+- [x] T06: Ensayar recorridos completos en Chrome y Android Emulator
   y registrar CI y limites para produccion (QA-01).
 
 ## Evidencia de T01
@@ -73,5 +73,5 @@ El despliegue queda fuera del alcance.
 - El recorrido con el stack real en Chrome y Android Emulator y el CI
   remoto corresponden a T06. No se publico ni se desplego el piloto.
 
-T06: [ensayo integrado local en Chrome y Android](evidence-t06.md)
-aprobado. Falta ejecutar CI sobre la revision de SDD-007.
+T06: [ensayo integrado local en Chrome y Android y CI remoto](evidence-t06.md)
+aprobados. La rama no se fusiono a `main`.

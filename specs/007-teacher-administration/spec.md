@@ -1,6 +1,6 @@
 # SDD-007: Modulo docente y administracion
 
-Estado: T06 con ensayo local aprobado; CI remoto pendiente. Sigue al
+Estado: piloto cerrado con ensayo local y CI aprobados. Sigue al
 [cierre de SDD-006](../006-flutter-rewards-trial/evidence-t05.md) y no
 requiere desplegar. Alcance de referencia: [RF09 a RF13](roadmap.md).
 

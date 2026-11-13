@@ -1,7 +1,7 @@
 # SDD-007: Modulo docente y administracion
 
 Estado: SDD-006 T05 cerrada. La [especificacion inicial](spec.md) esta
-escrita, y T01 a T05 estan verificadas; sigue [T06](tasks.md). No requiere despliegue.
+escrita, y [T01 a T06 estan verificadas](tasks.md). Sin despliegue.
 
 ## Alcance de referencia
 

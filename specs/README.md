@@ -25,7 +25,7 @@ Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
 | SDD-004 | [Guardado idempotente de lecciones](004-lesson-completion/spec.md) | [Cerrada](004-lesson-completion/tasks.md) con ensayo y CI; sin corte de produccion |
 | SDD-005 | [XP compartido y ranking autorizado](005-shared-xp-ranking/spec.md) | [Cerrada](005-shared-xp-ranking/tasks.md) con ensayo y CI; sin corte de produccion |
 | SDD-006 | [Laboratorio Flutter Web y Android](006-flutter-rewards-trial/spec.md) | [Cerrada](006-flutter-rewards-trial/evidence-t05.md) con ensayo local y CI; sin corte de produccion |
-| SDD-007 | [Modulo docente y administracion](007-teacher-administration/spec.md) | [T06 local aprobada](007-teacher-administration/evidence-t06.md); CI remoto pendiente |
+| SDD-007 | [Modulo docente y administracion](007-teacher-administration/spec.md) | [Cerrada](007-teacher-administration/evidence-t06.md) con ensayo local y CI; sin despliegue |
 
 Cada entrega especificada incluye `spec.md` (comportamiento), `design.md` (decisiones y
 estructura) y `tasks.md` (ejecucion y evidencias).
