@@ -1,6 +1,6 @@
 # SDD-006: Tareas y evidencias
 
-Estado: T01 a T04 implementadas; T05 con ensayo local completo y CI remoto pendiente.
+Estado: T01 a T05 verificadas; cierre del laboratorio sin corte de produccion.
 
 - [x] T01: Preparar configuracion y arranque seguro del laboratorio, fixtures
   de cuentas y guia del stack local. Probar flag ausente, plataforma/origen
@@ -13,7 +13,7 @@ Estado: T01 a T04 implementadas; T05 con ensayo local completo y CI remoto pendi
   (FLT-03/04/05). La verificacion con el stack completo queda en T05.
 - [x] T04: Integrar ranking general/semanal con estados y refresco; probar
   XP exacto, fila propia y ausencia de mutaciones (FLT-06).
-- [ ] T05: Ensayo integrado en Chrome y Android Emulator, regresion y CI.
+- [x] T05: Ensayo integrado en Chrome y Android Emulator, regresion y CI.
   Registrar evidencia con cuentas sinteticas y limites pendientes para
   produccion (FLT-07).
 
@@ -59,6 +59,6 @@ cambiar de sesion. No se probo el refresco al abrir el laboratorio por
 primera vez con el stack NestJS real en Chrome/Android; eso se cubre con el
 ensayo integrado de T05.
 
-T05: [ensayo local completado; CI remoto pendiente](evidence-t05.md). Al cerrar T05, iniciar
+T05: [ensayo local y CI remoto aprobados](evidence-t05.md). Siguiente entrega:
 [SDD-007](../007-teacher-administration/roadmap.md) sin esperar el
 despliegue. SDD-006 no despliega, migra datos reales ni cambia la fuente activa.

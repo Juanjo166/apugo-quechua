@@ -1,6 +1,6 @@
 # T05: Evidencia del ensayo integrado
 
-Estado: verificaciones locales completadas; GitHub Actions pendiente.
+Estado: verificaciones locales y GitHub Actions aprobadas.
 
 ## Comprobado localmente
 
@@ -44,8 +44,9 @@ try {
   Al reabrir, el pendiente seguia visible para la primera cuenta. Tras
   pasar por la segunda cuenta y volver a la primera, el reenvio mostro
   un recibo de 30 XP.
-- [ ] GitHub Actions: se agrego el smoke de IndexedDB que paso localmente.
-  Registrar el enlace y resultado cuando se ejecute en una revision publicada.
+- [x] [GitHub Actions 43371990266](https://github.com/Juanjo166/apugo-quechua/actions/runs/43371990266)
+  aprobo Flutter, el smoke de Chrome, NestJS, PostgreSQL y el ensayo
+  con Firestore emulado para el commit `1a1df52`. Sin fusion a `main`.
 
 En Chrome se descarto una respuesta HTTP 200 de la confirmacion despues
 del guardado. La segunda cuenta no vio el pendiente; la primera lo reenvio

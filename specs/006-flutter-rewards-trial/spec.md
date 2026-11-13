@@ -1,7 +1,6 @@
 # SDD-006: Laboratorio de recompensas en Flutter Web y Android
 
-Estado: T01 a T04 implementadas; ensayo integrado (T05) pendiente. Sin
-activacion publicada.
+Estado: T01 a T05 verificadas. Sin activacion en produccion.
 Depende de [SDD-005](../005-shared-xp-ranking/tasks.md).
 
 ## Objetivo y alcance
