@@ -78,6 +78,10 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Install locked dependencies
         run: npm ci
+      - name: Validate teaching pilot contract and fixtures
+        run: |
+          node ../specs/007-teacher-administration/validate-contract.cjs
+          node ../specs/007-teacher-administration/generate-admin-contract.cjs --check
       - name: Lint
         run: npm run lint
       - name: Build

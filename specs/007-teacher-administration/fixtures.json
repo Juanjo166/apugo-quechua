@@ -1,0 +1,21 @@
+{
+  "projectId": "demo-apugo-teaching",
+  "accounts": [
+    {"key":"adminA","id":"70000000-0000-4000-8000-000000000001","role":"admin","status":"active"},
+    {"key":"adminB","id":"70000000-0000-4000-8000-000000000002","role":"admin","status":"active"},
+    {"key":"teacherA","id":"70000000-0000-4000-8000-000000000003","role":"teacher","status":"active"},
+    {"key":"teacherB","id":"70000000-0000-4000-8000-000000000004","role":"teacher","status":"active"},
+    {"key":"studentA","id":"70000000-0000-4000-8000-000000000005","role":"student","status":"active"},
+    {"key":"studentB","id":"70000000-0000-4000-8000-000000000006","role":"student","status":"active"},
+    {"key":"studentNoData","id":"70000000-0000-4000-8000-000000000007","role":"student","status":"active"},
+    {"key":"studentInactive","id":"70000000-0000-4000-8000-000000000008","role":"student","status":"inactive"},
+    {"key":"studentOutside","id":"70000000-0000-4000-8000-000000000009","role":"student","status":"active"}
+  ],
+  "groups": [
+    {"key":"groupA","id":"70000000-0000-4000-8000-000000000011","teacher":"teacherA","members":["studentA","studentNoData"],"active":true},
+    {"key":"groupB","id":"70000000-0000-4000-8000-000000000012","teacher":"teacherB","members":["studentB"],"active":true}
+  ],
+  "progress": [
+    {"student":"studentA","lessonId":1,"progressPercent":0,"sourceUpdatedAt":"2026-11-13T12:00:00Z"}
+  ]
+}

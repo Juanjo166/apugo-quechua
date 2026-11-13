@@ -4,6 +4,7 @@ export interface AppConfig {
   allowedOrigins: string[];
   firebaseProjectId: string;
   lessonCompletionTrial?: boolean;
+  teachingPilot?: boolean;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -55,5 +56,19 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       throw new Error('LESSON_COMPLETION_TRIAL requiere Firebase emulado y PostgreSQL dedicado en loopback.');
     }
   }
-  return { port: Number(rawPort), databaseUrl: databaseUrl!, allowedOrigins, firebaseProjectId, lessonCompletionTrial: trial !== undefined };
+  const teaching = env.TEACHING_PILOT;
+  if (teaching !== undefined) {
+    const url = new URL(databaseUrl!);
+    if (teaching !== 'local-synthetic' || env.NODE_ENV !== 'test' || trial !== undefined ||
+        firebaseProjectId !== 'demo-apugo-teaching' || Number(rawPort) !== 3002 ||
+        env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099' ||
+        env.GOOGLE_APPLICATION_CREDENTIALS || env.FIREBASE_CONFIG ||
+        allowedOrigins.length !== 1 || allowedOrigins[0] !== 'http://127.0.0.1:8081' ||
+        url.hostname !== '127.0.0.1' || !url.port || url.pathname !== '/apugo_teaching_pilot_test' ||
+        url.search || url.hash) {
+      throw new Error('TEACHING_PILOT requiere Auth Emulator y PostgreSQL dedicado en loopback.');
+    }
+  }
+  return { port: Number(rawPort), databaseUrl: databaseUrl!, allowedOrigins, firebaseProjectId,
+    lessonCompletionTrial: trial !== undefined, ...(teaching !== undefined ? { teachingPilot: true } : {}) };
 }

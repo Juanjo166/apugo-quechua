@@ -1,0 +1,444 @@
+openapi: 3.0.3
+info:
+  title: ApuGO SDD-007 (contrato de piloto no implementado)
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:3002/api/v1/teaching-pilot
+security:
+  - FirebaseBearer: []
+paths:
+  /admin/accounts:
+    get:
+      operationId: listPilotAccounts
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Cuentas SQL sinteticas, sin UID ni correo de Firebase.
+          content:
+            application/json:
+              schema:
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Account'}}
+                  nextCursor: {type: string, nullable: true}
+                required: [data, nextCursor]
+        default: {$ref: '#/components/responses/Error'}
+  /admin/accounts/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    patch:
+      operationId: updatePilotAccount
+      description: Solo admin; version esperada obligatoria. No permite modificarse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, role, status]
+              properties:
+                version: {$ref: '#/components/schemas/Version'}
+                role: {$ref: '#/components/schemas/Role'}
+                status: {type: string, enum: [active, inactive]}
+      responses:
+        '200':
+          description: Cuenta resultante; un no-op no genera un evento.
+          content:
+            application/json:
+              schema:
+                required: [data]
+                properties:
+                  data: {$ref: '#/components/schemas/Account'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/groups:
+    get:
+      operationId: listPilotGroups
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200': {$ref: '#/components/responses/GroupPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createPilotGroup
+      requestBody: {$ref: '#/components/requestBodies/Group'}
+      responses:
+        '201': {$ref: '#/components/responses/Group'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/groups/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    put:
+      operationId: replacePilotGroup
+      description: Reemplaza datos y miembros atomicamente; version 0 no es valida al actualizar.
+      requestBody: {$ref: '#/components/requestBodies/Group'}
+      responses:
+        '200': {$ref: '#/components/responses/Group'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/audit:
+    get:
+      operationId: listPilotAudit
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Eventos administrativos en orden descendente por fecha e ID.
+          content:
+            application/json:
+              schema:
+                required: [data, nextCursor]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}
+                  nextCursor: {type: string, nullable: true}
+        default: {$ref: '#/components/responses/Error'}
+  /teacher/groups:
+    get:
+      operationId: listOwnedGroups
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200': {$ref: '#/components/responses/GroupPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /teacher/content:
+    get:
+      operationId: listOwnedContent
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200': {$ref: '#/components/responses/ContentPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createOwnedContent
+      requestBody: {$ref: '#/components/requestBodies/Content'}
+      responses:
+        '201': {$ref: '#/components/responses/Content'}
+        default: {$ref: '#/components/responses/Error'}
+  /teacher/content/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      operationId: readOwnedContent
+      responses:
+        '200': {$ref: '#/components/responses/Content'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: replaceOwnedContentDraft
+      requestBody: {$ref: '#/components/requestBodies/Content'}
+      responses:
+        '200': {$ref: '#/components/responses/Content'}
+        default: {$ref: '#/components/responses/Error'}
+  /teacher/content/{id}/state:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      operationId: changeOwnedContentState
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              required: [version, action]
+              properties:
+                version: {$ref: '#/components/schemas/Version'}
+                action: {type: string, enum: [publish, archive]}
+      responses:
+        '200': {$ref: '#/components/responses/Content'}
+        default: {$ref: '#/components/responses/Error'}
+  /teacher/assignments:
+    post:
+      operationId: assignPublishedEvaluation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              required: [groupId, revisionId]
+              properties:
+                groupId: {$ref: '#/components/schemas/Uuid'}
+                revisionId: {$ref: '#/components/schemas/Uuid'}
+      responses:
+        '201': {$ref: '#/components/responses/Assignment'}
+        default: {$ref: '#/components/responses/Error'}
+  /teacher/groups/{id}/report:
+    parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Cursor'}]
+    get:
+      operationId: readOwnedGroupReport
+      responses:
+        '200':
+          description: Avance SQL y resultados del grupo por alumno activo.
+          content:
+            application/json:
+              schema:
+                required: [data, nextCursor]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ReportRow'}}
+                  nextCursor: {type: string, nullable: true}
+        default: {$ref: '#/components/responses/Error'}
+  /student/assignments:
+    get:
+      operationId: listStudentAssignments
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200': {$ref: '#/components/responses/AssignmentPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /student/assignments/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      operationId: readStudentAssignment
+      responses:
+        '200': {$ref: '#/components/responses/Assignment'}
+        default: {$ref: '#/components/responses/Error'}
+  /student/assignments/{id}/submission:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    put:
+      operationId: submitStudentEvaluation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              required: [answers]
+              properties:
+                answers:
+                  type: array
+                  minItems: 1
+                  maxItems: 30
+                  items:
+                    additionalProperties: false
+                    required: [questionId, optionId]
+                    properties:
+                      questionId: {$ref: '#/components/schemas/Uuid'}
+                      optionId: {$ref: '#/components/schemas/Uuid'}
+      responses:
+        '200': {$ref: '#/components/responses/Result'}
+        default: {$ref: '#/components/responses/Error'}
+    get:
+      operationId: readStudentResult
+      responses:
+        '200': {$ref: '#/components/responses/Result'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    FirebaseBearer: {type: http, scheme: bearer, bearerFormat: Firebase ID token}
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    Cursor: {name: cursor, in: query, schema: {type: string, minLength: 1, maxLength: 512}}
+  requestBodies:
+    Group:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/GroupInput'}
+    Content:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ContentInput'}
+  responses:
+    Error:
+      description: Error sanitizado; nunca devuelve datos de un recurso ajeno.
+      content:
+        application/json:
+          schema:
+            required: [error]
+            properties:
+              error:
+                required: [code, requestId]
+                properties:
+                  code: {type: string, enum: [bad_request, missing_token, invalid_token, forbidden, not_found, conflict, payload_too_large, database_unavailable, identity_unavailable, internal_error]}
+                  requestId: {type: string}
+    Group:
+      description: Grupo y version persistidos.
+      content:
+        application/json:
+          schema:
+            required: [data]
+            properties:
+              data: {$ref: '#/components/schemas/Group'}
+    Content:
+      description: Contenido editable del profesor y ultima revision publicada.
+      content:
+        application/json:
+          schema:
+            required: [data]
+            properties:
+              data: {$ref: '#/components/schemas/Content'}
+    Assignment:
+      description: Asignacion y preguntas sin clave de respuesta.
+      content:
+        application/json:
+          schema:
+            required: [data]
+            properties:
+              data: {$ref: '#/components/schemas/Assignment'}
+    Result:
+      description: Recibo calculado en servidor, sin claves de respuesta ni XP.
+      content:
+        application/json:
+          schema:
+            required: [data]
+            properties:
+              data: {$ref: '#/components/schemas/Result'}
+    GroupPage:
+      description: Hasta 25 registros; nextCursor nulo al terminar.
+      content:
+        application/json:
+          schema:
+            required: [data, nextCursor]
+            properties:
+              data: {type: array, maxItems: 25, items: {$ref: '#/components/schemas/Group'}}
+              nextCursor: {type: string, nullable: true}
+    ContentPage:
+      description: Hasta 25 registros; nextCursor nulo al terminar.
+      content:
+        application/json:
+          schema:
+            required: [data, nextCursor]
+            properties:
+              data: {type: array, maxItems: 25, items: {$ref: '#/components/schemas/Content'}}
+              nextCursor: {type: string, nullable: true}
+    AssignmentPage:
+      description: Hasta 25 registros; nextCursor nulo al terminar.
+      content:
+        application/json:
+          schema:
+            required: [data, nextCursor]
+            properties:
+              data: {type: array, maxItems: 25, items: {$ref: '#/components/schemas/Assignment'}}
+              nextCursor: {type: string, nullable: true}
+  schemas:
+    Uuid: {type: string, format: uuid}
+    Version: {type: integer, minimum: 1, maximum: 2147483647}
+    Role: {type: string, enum: [student, teacher, admin]}
+    Account:
+      required: [id, role, status, version]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        role: {$ref: '#/components/schemas/Role'}
+        status: {type: string, enum: [active, inactive]}
+        version: {$ref: '#/components/schemas/Version'}
+    GroupInput:
+      additionalProperties: false
+      required: [version, name, teacherId, studentIds, active]
+      properties:
+        version: {type: integer, minimum: 0, maximum: 2147483647, description: '0 en alta; version actual al reemplazar.'}
+        name: {type: string, minLength: 1, maxLength: 80}
+        teacherId: {$ref: '#/components/schemas/Uuid'}
+        studentIds: {type: array, maxItems: 50, uniqueItems: true, items: {$ref: '#/components/schemas/Uuid'}}
+        active: {type: boolean}
+    Group:
+      required: [id, version, name, teacherId, studentIds, active]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        version: {$ref: '#/components/schemas/Version'}
+        name: {type: string}
+        teacherId: {$ref: '#/components/schemas/Uuid'}
+        studentIds: {type: array, items: {$ref: '#/components/schemas/Uuid'}}
+        active: {type: boolean}
+    ContentInput:
+      additionalProperties: false
+      required: [version, kind, title, position, elements]
+      properties:
+        version: {type: integer, minimum: 0, maximum: 2147483647, description: '0 en alta; version actual al editar.'}
+        kind: {type: string, enum: [lesson, evaluation]}
+        title: {type: string, minLength: 1, maxLength: 120}
+        position: {type: integer, minimum: 0, maximum: 10000}
+        elements:
+          type: array
+          maxItems: 30
+          items:
+            oneOf:
+              - {$ref: '#/components/schemas/Resource'}
+              - {$ref: '#/components/schemas/QuestionDraft'}
+    Content:
+      required: [id, version, kind, title, position, elements, archived, publishedRevisionId]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        version: {$ref: '#/components/schemas/Version'}
+        kind: {type: string, enum: [lesson, evaluation]}
+        title: {type: string}
+        position: {type: integer}
+        elements: {type: array, items: {oneOf: [{$ref: '#/components/schemas/Resource'}, {$ref: '#/components/schemas/QuestionDraft'}]}}
+        archived: {type: boolean}
+        publishedRevisionId: {type: string, format: uuid, nullable: true}
+    Resource:
+      additionalProperties: false
+      required: [kind, value]
+      properties:
+        kind: {type: string, enum: [text, link]}
+        value: {type: string, minLength: 1, maxLength: 2000, description: 'Para link, solo HTTPS sin credenciales.'}
+    Question:
+      additionalProperties: false
+      required: [kind, id, prompt, options]
+      properties:
+        kind: {type: string, enum: [question]}
+        id: {$ref: '#/components/schemas/Uuid'}
+        prompt: {type: string, minLength: 1, maxLength: 500}
+        options:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            additionalProperties: false
+            required: [id, text]
+            properties:
+              id: {$ref: '#/components/schemas/Uuid'}
+              text: {type: string, minLength: 1, maxLength: 200}
+    QuestionDraft:
+      additionalProperties: false
+      required: [kind, id, prompt, options, correctOptionId]
+      properties:
+        kind: {type: string, enum: [question]}
+        id: {$ref: '#/components/schemas/Uuid'}
+        prompt: {type: string, minLength: 1, maxLength: 500}
+        options:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            additionalProperties: false
+            required: [id, text]
+            properties:
+              id: {$ref: '#/components/schemas/Uuid'}
+              text: {type: string, minLength: 1, maxLength: 200}
+        correctOptionId: {$ref: '#/components/schemas/Uuid'}
+    Assignment:
+      required: [id, groupId, revisionId, title, questions]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        groupId: {$ref: '#/components/schemas/Uuid'}
+        revisionId: {$ref: '#/components/schemas/Uuid'}
+        title: {type: string}
+        questions: {type: array, items: {$ref: '#/components/schemas/Question'}}
+    Result:
+      required: [assignmentId, correct, total, submittedAt]
+      properties:
+        assignmentId: {$ref: '#/components/schemas/Uuid'}
+        correct: {type: integer, minimum: 0}
+        total: {type: integer, minimum: 1}
+        submittedAt: {type: string, format: date-time}
+    ReportRow:
+      required: [studentId, sourceUpdatedAt, lessons, evaluations]
+      properties:
+        studentId: {$ref: '#/components/schemas/Uuid'}
+        sourceUpdatedAt: {type: string, format: date-time, nullable: true}
+        lessons:
+          type: array
+          items:
+            required: [lessonId, completed, progressPercent]
+            properties:
+              lessonId: {type: integer}
+              completed: {type: boolean}
+              progressPercent: {type: number, minimum: 0, maximum: 1}
+        evaluations: {type: array, items: {$ref: '#/components/schemas/Result'}}
+    AuditEvent:
+      required: [id, actorId, resourceId, action, occurredAt, changes]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        actorId: {$ref: '#/components/schemas/Uuid'}
+        resourceId: {$ref: '#/components/schemas/Uuid'}
+        action: {type: string, enum: [account.updated, group.created, group.updated]}
+        occurredAt: {type: string, format: date-time}
+        changes:
+          type: array
+          maxItems: 8
+          items:
+            required: [field, before, after]
+            properties:
+              field: {type: string, enum: [role, status, name, active, teacherId, addedStudentIds, removedStudentIds]}
+              before: {type: string, nullable: true, maxLength: 2048}
+              after: {type: string, nullable: true, maxLength: 2048}

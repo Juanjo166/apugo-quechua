@@ -17,7 +17,8 @@
     "test:firebase-real": "npm run build && node test/firebase-real.manual.mjs",
     "migrate": "node dist/migrate.js",
     "progress:import:local": "node dist/import-lesson-progress.js",
-    "rewards:seed:flutter": "node test/flutter-rewards-trial-seed.manual.mjs"
+    "rewards:seed:flutter": "node test/flutter-rewards-trial-seed.manual.mjs",
+    "teaching:seed": "node test/teaching-pilot-seed.manual.mjs"
   },
   "dependencies": {
     "@nestjs/common": "12.4.0",

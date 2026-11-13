@@ -1,8 +1,7 @@
 # SDD-007: Modulo docente y administracion
 
-Estado: programada para despues de cerrar SDD-006 T05. No requiere desplegar
-SDD-006. Este documento registra el alcance acordado; no es una especificacion
-aprobada ni evidencia de implementacion.
+Estado: SDD-006 T05 cerrada. La [especificacion inicial](spec.md) esta
+escrita, y T01 a T05 estan verificadas; sigue [T06](tasks.md). No requiere despliegue.
 
 ## Alcance de referencia
 

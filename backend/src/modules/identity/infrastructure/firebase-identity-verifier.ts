@@ -71,12 +71,17 @@ export class ManagedFirebaseIdentityVerifier implements IdentityVerifier {
   private app?: App;
   private verifier?: FirebaseIdentityVerifier;
 
-  constructor(private readonly projectId: string) {}
+  constructor(private readonly projectId: string, private readonly teachingPilot = false) {}
 
   async verify(token: string): Promise<VerifiedIdentity> {
     try {
       if (!this.verifier) {
-        this.app = initializeApp({ projectId: this.projectId, credential: applicationDefault() }, `apugo-${randomUUID()}`);
+        if (this.teachingPilot && (this.projectId !== 'demo-apugo-teaching' ||
+          process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099')) throw new IdentityUnavailable();
+        const credential = this.teachingPilot ? {
+          getAccessToken: async () => ({ access_token: 'owner', expires_in: 300 }),
+        } : applicationDefault();
+        this.app = initializeApp({ projectId: this.projectId, credential }, `apugo-${randomUUID()}`);
         this.verifier = new FirebaseIdentityVerifier(getAuth(this.app));
       }
       return await this.verifier.verify(token);

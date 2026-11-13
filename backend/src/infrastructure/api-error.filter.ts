@@ -8,6 +8,7 @@ import { LessonAttemptRejected, LessonCompletionUnavailable } from '../modules/l
 import { InvalidLessonAnswers } from '../modules/lesson-completion/domain/lesson-scoring.js';
 import { ActivityRewardRejected, ActivityRewardUnavailable } from '../modules/rewards/application/activity-rewards.js';
 import { LeaderboardStorageUnavailable } from '../modules/leaderboard/application/leaderboard.js';
+import { PilotError } from '../modules/teaching-pilot/application/administration.js';
 
 const errors: Record<string, { status: number; message: string }> = {
   missing_token: { status: 401, message: 'Inicia sesion para continuar.' },
@@ -16,6 +17,8 @@ const errors: Record<string, { status: number; message: string }> = {
   database_unavailable: { status: 503, message: 'Servicio temporalmente no disponible.' },
   catalog_unavailable: { status: 503, message: 'El catalogo de lecciones no esta disponible.' },
   bad_request: { status: 400, message: 'Solicitud no valida.' },
+  forbidden: { status: 403, message: 'No tienes permiso para realizar esta operacion.' },
+  conflict: { status: 409, message: 'La operacion no coincide con el estado actual.' },
   not_found: { status: 404, message: 'Recurso no encontrado.' },
   internal_error: { status: 500, message: 'No pudimos completar la solicitud.' },
   account_inactive: { status: 403, message: 'Tu cuenta no tiene acceso. Contacta al administrador.' },
@@ -46,6 +49,7 @@ export class ApiErrorFilter implements ExceptionFilter {
     if (exception instanceof AccountInactiveError) code = 'account_inactive';
     else if (exception instanceof ProfileNotInitializedError) code = 'profile_not_initialized';
     else if (exception instanceof ProgressNotInitializedError) code = 'progress_not_initialized';
+    else if (exception instanceof PilotError) code = exception.code;
     else if (exception instanceof LessonAttemptRejected || exception instanceof ActivityRewardRejected) code = exception.code;
     else if (exception instanceof InvalidLessonAnswers) code = 'bad_request';
     else if (exception instanceof AccountStorageUnavailable || exception instanceof CatalogStorageUnavailable ||

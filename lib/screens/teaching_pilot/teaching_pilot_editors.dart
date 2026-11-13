@@ -1,0 +1,777 @@
+part of 'teaching_pilot_app.dart';
+
+typedef _Read = Future<PilotJson> Function(String path,
+    {String method, PilotJson? body, String? cursor});
+
+class _Editor extends StatefulWidget {
+  final Widget Function(
+      bool busy, Future<void> Function(Future<void> Function()) run) fields;
+  const _Editor({required this.fields});
+
+  @override
+  State<_Editor> createState() => _EditorState();
+}
+
+class _EditorState extends State<_Editor> {
+  bool _busy = false;
+  Object? _error;
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_busy) const LinearProgressIndicator(semanticsLabel: 'Guardando'),
+        if (_error != null)
+          Semantics(liveRegion: true, child: Text(_message(_error!))),
+        widget.fields(_busy, _run),
+      ]);
+}
+
+Widget _select(String label, String value, Map<String, String> items,
+        ValueChanged<String>? onChange) =>
+    DropdownButtonFormField<String>(
+      isExpanded: true,
+      initialValue: value,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        for (final entry in items.entries)
+          DropdownMenuItem(
+              value: entry.key,
+              child: Text(entry.value, overflow: TextOverflow.ellipsis))
+      ],
+      onChanged: onChange == null
+          ? null
+          : (value) {
+              if (value != null) onChange(value);
+            },
+    );
+
+class _AccountEditor extends StatefulWidget {
+  final PilotJson row;
+  final _Write write;
+  final VoidCallback saved;
+  const _AccountEditor(
+      {required this.row, required this.write, required this.saved});
+  @override
+  State<_AccountEditor> createState() => _AccountEditorState();
+}
+
+class _AccountEditorState extends State<_AccountEditor> {
+  late String _role = widget.row['role'] as String;
+  late String _status = widget.row['status'] as String;
+
+  @override
+  Widget build(BuildContext context) => _Editor(
+      fields: (busy, run) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Editar cuenta · ${widget.row['id']}'),
+              _select(
+                  'Rol',
+                  _role,
+                  const {
+                    'student': 'Estudiante',
+                    'teacher': 'Profesor',
+                    'admin': 'Administrador'
+                  },
+                  busy ? null : (v) => setState(() => _role = v)),
+              _select(
+                  'Estado',
+                  _status,
+                  const {'active': 'Activa', 'inactive': 'Inactiva'},
+                  busy ? null : (v) => setState(() => _status = v)),
+              FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () => run(() async {
+                            await widget.write(
+                                '/admin/accounts/${widget.row['id']}',
+                                'PATCH', {
+                              'version': widget.row['version'],
+                              'role': _role,
+                              'status': _status
+                            });
+                            if (mounted) widget.saved();
+                          }),
+                  child: const Text('Guardar cuenta')),
+            ],
+          ));
+}
+
+Future<List<PilotJson>> _collect(_Read request, String path) async {
+  final rows = <PilotJson>[];
+  String? cursor;
+  final seen = <String>{};
+  do {
+    final page = await request(path, cursor: cursor);
+    rows.addAll((page['data'] as List).cast<PilotJson>());
+    cursor = page['nextCursor'] as String?;
+    if (cursor != null && !seen.add(cursor)) {
+      throw const BackendFailure(BackendFailureKind.invalidResponse);
+    }
+  } while (cursor != null);
+  return rows;
+}
+
+class _GroupEditor extends StatefulWidget {
+  final PilotJson? row;
+  final _Write write;
+  final _Read request;
+  final VoidCallback saved;
+  const _GroupEditor(
+      {this.row,
+      required this.write,
+      required this.request,
+      required this.saved});
+  @override
+  State<_GroupEditor> createState() => _GroupEditorState();
+}
+
+class _GroupEditorState extends State<_GroupEditor> {
+  late final _name =
+      TextEditingController(text: widget.row?['name'] as String?);
+  late String _teacher = widget.row?['teacherId'] as String? ?? '';
+  late final _members =
+      Set<String>.from(widget.row?['studentIds'] as List? ?? []);
+  late bool _active = widget.row?['active'] as bool? ?? true;
+  late var _accounts = _collect(widget.request, '/admin/accounts');
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _accounts,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return OutlinedButton(
+                onPressed: () => setState(() =>
+                    _accounts = _collect(widget.request, '/admin/accounts')),
+                child: Text('${_message(snapshot.error!)} Reintentar'));
+          }
+          if (!snapshot.hasData) return const LinearProgressIndicator();
+          final rows = snapshot.data!;
+          final teachers = {
+            '': 'Selecciona un profesor',
+            for (final r in rows)
+              if (r['role'] == 'teacher' && r['status'] == 'active')
+                r['id'] as String: r['id'] as String
+          };
+          if (_teacher.isNotEmpty && !teachers.containsKey(_teacher)) {
+            teachers[_teacher] = 'Responsable no disponible';
+          }
+          final students = {
+            for (final r in rows)
+              if (r['role'] == 'student' && r['status'] == 'active' ||
+                  _members.contains(r['id']))
+                r['id'] as String: r
+          };
+          return _Editor(
+              fields: (busy, run) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                            controller: _name,
+                            enabled: !busy,
+                            maxLength: 80,
+                            decoration: const InputDecoration(
+                                labelText: 'Nombre del grupo')),
+                        _select('Profesor responsable', _teacher, teachers,
+                            busy ? null : (v) => setState(() => _teacher = v)),
+                        SwitchListTile(
+                            title: const Text('Grupo activo'),
+                            value: _active,
+                            onChanged: busy
+                                ? null
+                                : (v) => setState(() => _active = v)),
+                        const Text('Estudiantes'),
+                        if (students.isEmpty)
+                          const Text('No hay estudiantes disponibles.'),
+                        for (final s in students.entries)
+                          CheckboxListTile(
+                            title: Text(s.key),
+                            subtitle: s.value['status'] == 'active' &&
+                                    s.value['role'] == 'student'
+                                ? null
+                                : const Text('Ya no está disponible'),
+                            value: _members.contains(s.key),
+                            onChanged: busy
+                                ? null
+                                : (checked) => setState(() {
+                                      if (checked == true) {
+                                        _members.add(s.key);
+                                      } else {
+                                        _members.remove(s.key);
+                                      }
+                                    }),
+                          ),
+                        FilledButton(
+                            onPressed: busy
+                                ? null
+                                : () => run(() async {
+                                      if (_teacher.isEmpty ||
+                                          _name.text.trim().isEmpty ||
+                                          _members.length > 50) {
+                                        throw 'Indica nombre, profesor y hasta 50 estudiantes.';
+                                      }
+                                      final id = widget.row?['id'];
+                                      await widget.write(
+                                          id == null
+                                              ? '/admin/groups'
+                                              : '/admin/groups/$id',
+                                          id == null ? 'POST' : 'PUT',
+                                          {
+                                            'version':
+                                                widget.row?['version'] ?? 0,
+                                            'name': _name.text.trim(),
+                                            'teacherId': _teacher,
+                                            'studentIds': _members.toList(),
+                                            'active': _active
+                                          });
+                                      if (mounted) widget.saved();
+                                    }),
+                            child: const Text('Guardar grupo')),
+                      ]));
+        },
+      );
+}
+
+class _SubmissionEditor extends StatefulWidget {
+  final PilotJson row;
+  final _Read request;
+  final _Write write;
+  const _SubmissionEditor(
+      {required this.row, required this.request, required this.write});
+  @override
+  State<_SubmissionEditor> createState() => _SubmissionEditorState();
+}
+
+class _SubmissionEditorState extends State<_SubmissionEditor> {
+  final _answers = <String, String>{};
+  PilotJson? _receipt;
+  String get _path => '/student/assignments/${widget.row['id']}/submission';
+  late var _existing = _load();
+
+  Future<PilotJson?> _load() async {
+    try {
+      return (await widget.request(_path))['data'] as PilotJson;
+    } on PilotHttpError catch (error) {
+      if (error.status == 404) {
+        await widget.request('/student/assignments/${widget.row['id']}');
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _existing,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return OutlinedButton(
+                onPressed: () => setState(() => _existing = _load()),
+                child: Text('${_message(snapshot.error!)} Reintentar'));
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LinearProgressIndicator();
+          }
+          final result = _receipt ?? snapshot.data;
+          if (result != null) {
+            return Card(
+                child: ListTile(
+                    title: Text(
+                        'Resultado: ${result['correct']}/${result['total']}'),
+                    subtitle: const Text(
+                        'Entrega confirmada. Esta evaluación no otorga XP.')));
+          }
+          final questions = (widget.row['questions'] as List).cast<PilotJson>();
+          return _Editor(
+              fields: (busy, run) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(widget.row['title'] as String,
+                            style: Theme.of(context).textTheme.titleLarge),
+                        for (final q in questions)
+                          Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: _select(
+                                  q['prompt'] as String,
+                                  _answers[q['id']] ?? '',
+                                  {
+                                    '': 'Selecciona una respuesta',
+                                    for (final o in (q['options'] as List)
+                                        .cast<PilotJson>())
+                                      o['id'] as String: o['text'] as String
+                                  },
+                                  busy
+                                      ? null
+                                      : (value) => setState(() {
+                                            if (value.isEmpty) {
+                                              _answers.remove(q['id']);
+                                            } else {
+                                              _answers[q['id'] as String] =
+                                                  value;
+                                            }
+                                          }))),
+                        FilledButton(
+                            onPressed:
+                                busy || _answers.length != questions.length
+                                    ? null
+                                    : () => run(() async {
+                                          final result =
+                                              await widget.write(_path, 'PUT', {
+                                            'answers': [
+                                              for (final a in _answers.entries)
+                                                {
+                                                  'questionId': a.key,
+                                                  'optionId': a.value
+                                                },
+                                            ]
+                                          });
+                                          if (mounted) {
+                                            setState(() => _receipt =
+                                                result['data'] as PilotJson);
+                                          }
+                                        }),
+                            child: const Text('Entregar evaluación')),
+                      ]));
+        },
+      );
+}
+
+class _ContentEditor extends StatefulWidget {
+  final PilotJson? row;
+  final _Write write;
+  final _Read request;
+  final VoidCallback saved;
+  const _ContentEditor(
+      {this.row,
+      required this.write,
+      required this.request,
+      required this.saved});
+  @override
+  State<_ContentEditor> createState() => _ContentEditorState();
+}
+
+class _ContentEditorState extends State<_ContentEditor> {
+  late final _title =
+      TextEditingController(text: widget.row?['title'] as String?);
+  late final _position =
+      TextEditingController(text: '${widget.row?['position'] ?? 0}');
+  late final _elements =
+      (widget.row?['elements'] as List? ?? []).cast<PilotJson>().toList();
+  late String _kind = widget.row?['kind'] as String? ?? 'lesson';
+  bool _assigning = false;
+  bool _dirty = false;
+  String get _path => '/teacher/content/${widget.row?['id']}';
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _position.dispose();
+    super.dispose();
+  }
+
+  void _move(int index, int delta) => setState(() {
+        _elements.insert(index + delta, _elements.removeAt(index));
+        _dirty = true;
+      });
+
+  Future<void> _element(String kind, [int? index]) async {
+    final next = await showDialog<PilotJson>(
+        context: context,
+        useRootNavigator: false,
+        builder: (_) => _ElementDialog(
+            kind: kind, element: index == null ? null : _elements[index]));
+    if (!mounted || next == null) return;
+    setState(() {
+      if (index == null) {
+        _elements.add(next);
+      } else {
+        _elements[index] = next;
+      }
+      _dirty = true;
+    });
+  }
+
+  Future<bool> _confirm(String action) async =>
+      await showDialog<bool>(
+          context: context,
+          useRootNavigator: false,
+          builder: (context) => AlertDialog(
+                title: Text(action == 'publish'
+                    ? '¿Publicar esta revisión?'
+                    : '¿Archivar este contenido?'),
+                content: Text(action == 'publish'
+                    ? 'Se publicará el borrador guardado, sin modificar el catálogo normal.'
+                    : 'No podrás editarlo ni crear nuevas asignaciones. Se conservará su historial.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Confirmar')),
+                ],
+              )) ??
+      false;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = widget.row;
+    final archived = row?['archived'] == true;
+    if (_assigning) {
+      return _AssignmentEditor(
+        revision: row!['publishedRevisionId'] as String,
+        write: widget.write,
+        request: widget.request,
+        saved: widget.saved,
+      );
+    }
+    return _Editor(fields: (busy, run) {
+      final editable = !busy && !archived;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(archived ? 'Contenido archivado' : 'Borrador docente'),
+        _select(
+            'Tipo',
+            _kind,
+            const {'lesson': 'Lección', 'evaluation': 'Evaluación'},
+            row != null || !editable || _elements.isNotEmpty
+                ? null
+                : (value) => setState(() => _kind = value)),
+        TextField(
+            controller: _title,
+            enabled: editable,
+            maxLength: 120,
+            onChanged: (_) => setState(() => _dirty = true),
+            decoration: const InputDecoration(labelText: 'Título')),
+        TextField(
+            controller: _position,
+            enabled: editable,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() => _dirty = true),
+            decoration: const InputDecoration(labelText: 'Orden (0 a 10000)')),
+        for (var i = 0; i < _elements.length; i++)
+          ListTile(
+            title: Text(
+                (_elements[i]['prompt'] ?? _elements[i]['value']) as String,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
+            onTap: editable
+                ? () => _element(_elements[i]['kind'] as String, i)
+                : null,
+            trailing: Wrap(children: [
+              IconButton(
+                  tooltip: 'Subir',
+                  onPressed: editable && i > 0 ? () => _move(i, -1) : null,
+                  icon: const Icon(Icons.arrow_upward)),
+              IconButton(
+                  tooltip: 'Bajar',
+                  onPressed: editable && i + 1 < _elements.length
+                      ? () => _move(i, 1)
+                      : null,
+                  icon: const Icon(Icons.arrow_downward)),
+              IconButton(
+                  tooltip: 'Quitar',
+                  onPressed: editable
+                      ? () => setState(() {
+                            _elements.removeAt(i);
+                            _dirty = true;
+                          })
+                      : null,
+                  icon: const Icon(Icons.delete_outline)),
+            ]),
+          ),
+        if (editable && _elements.length < 30)
+          Wrap(spacing: 8, children: [
+            if (_kind == 'lesson') ...[
+              OutlinedButton(
+                  onPressed: () => _element('text'),
+                  child: const Text('Agregar texto')),
+              OutlinedButton(
+                  onPressed: () => _element('link'),
+                  child: const Text('Agregar enlace')),
+            ],
+            OutlinedButton(
+                onPressed: () => _element('question'),
+                child: const Text('Agregar pregunta')),
+          ]),
+        if (!archived)
+          FilledButton(
+              onPressed: !editable
+                  ? null
+                  : () => run(() async {
+                        final position = int.tryParse(_position.text);
+                        if (_title.text.trim().isEmpty ||
+                            position == null ||
+                            position < 0 ||
+                            position > 10000) {
+                          throw 'Completa el título e indica un orden válido.';
+                        }
+                        await widget.write(
+                            row == null ? '/teacher/content' : _path,
+                            row == null ? 'POST' : 'PUT', {
+                          'version': row?['version'] ?? 0,
+                          'kind': _kind,
+                          'title': _title.text.trim(),
+                          'position': position,
+                          'elements': _elements
+                        });
+                        if (mounted) widget.saved();
+                      }),
+              child: const Text('Guardar borrador')),
+        if (row != null && !archived) ...[
+          if (_dirty)
+            const Text('Guarda el borrador antes de publicar o archivar.'),
+          Wrap(spacing: 8, children: [
+            for (final (action, label) in [
+              ('publish', 'Publicar'),
+              ('archive', 'Archivar')
+            ])
+              OutlinedButton(
+                  onPressed: busy ||
+                          _dirty ||
+                          (action == 'publish' && _elements.isEmpty)
+                      ? null
+                      : () => run(() async {
+                            if (!await _confirm(action) || !mounted) return;
+                            await widget.write('$_path/state', 'POST',
+                                {'version': row['version'], 'action': action});
+                            if (mounted) widget.saved();
+                          }),
+                  child: Text(label)),
+            if (_kind == 'evaluation' && row['publishedRevisionId'] != null)
+              OutlinedButton(
+                  onPressed: busy || _dirty
+                      ? null
+                      : () => setState(() => _assigning = true),
+                  child: const Text('Asignar revisión')),
+          ]),
+        ],
+      ]);
+    });
+  }
+}
+
+String _id() {
+  final rng = Random.secure();
+  final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  final hex = bytes.map((n) => n.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+class _ElementDialog extends StatefulWidget {
+  final String kind;
+  final PilotJson? element;
+  const _ElementDialog({required this.kind, this.element});
+  @override
+  State<_ElementDialog> createState() => _ElementDialogState();
+}
+
+class _ElementDialogState extends State<_ElementDialog> {
+  late final _text = TextEditingController(
+      text: (widget.element?['prompt'] ?? widget.element?['value']) as String?);
+  late final _options = (widget.element?['options'] as List? ??
+          [
+            {'id': _id(), 'text': ''},
+            {'id': _id(), 'text': ''},
+          ])
+      .cast<PilotJson>()
+      .map((o) =>
+          (o['id'] as String, TextEditingController(text: o['text'] as String)))
+      .toList();
+  late String _correct =
+      widget.element?['correctOptionId'] as String? ?? _options.first.$1;
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    for (final option in _options) {
+      option.$2.dispose();
+    }
+    super.dispose();
+  }
+
+  void _save() {
+    final value = _text.text.trim();
+    final question = widget.kind == 'question';
+    final uri = widget.kind == 'link' ? Uri.tryParse(value) : null;
+    if (value.isEmpty ||
+        (question && _options.any((o) => o.$2.text.trim().isEmpty)) ||
+        (widget.kind == 'link' &&
+            (uri == null ||
+                uri.scheme != 'https' ||
+                uri.host.isEmpty ||
+                uri.userInfo.isNotEmpty))) {
+      setState(() => _error =
+          'Completa todos los campos. Los enlaces deben usar HTTPS sin credenciales.');
+      return;
+    }
+    Navigator.pop(
+        context,
+        question
+            ? {
+                'kind': 'question',
+                'id': widget.element?['id'] ?? _id(),
+                'prompt': value,
+                'correctOptionId': _correct,
+                'options': [
+                  for (final option in _options)
+                    {'id': option.$1, 'text': option.$2.text.trim()}
+                ]
+              }
+            : {'kind': widget.kind, 'value': value});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final question = widget.kind == 'question';
+    return AlertDialog(
+      title: Text(question
+          ? 'Pregunta'
+          : widget.kind == 'link'
+              ? 'Enlace HTTPS'
+              : 'Recurso de texto'),
+      content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: _text,
+                maxLength: question ? 500 : 2000,
+                maxLines: question ? 2 : 3,
+                decoration: InputDecoration(
+                    labelText: question ? 'Enunciado' : 'Contenido')),
+            if (question) ...[
+              for (var i = 0; i < _options.length; i++)
+                Row(key: ValueKey(_options[i].$1), children: [
+                  Expanded(
+                      child: TextField(
+                          controller: _options[i].$2,
+                          maxLength: 200,
+                          decoration:
+                              InputDecoration(labelText: 'Opción ${i + 1}'))),
+                  if (_options.length > 2)
+                    IconButton(
+                        tooltip: 'Quitar opción',
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: () {
+                          final removed = _options[i];
+                          setState(() {
+                            _options.removeAt(i);
+                            if (_correct == removed.$1) {
+                              _correct = _options.first.$1;
+                            }
+                          });
+                          WidgetsBinding.instance.addPostFrameCallback(
+                              (_) => removed.$2.dispose());
+                        }),
+                ]),
+              if (_options.length < 6)
+                TextButton(
+                    onPressed: () => setState(
+                        () => _options.add((_id(), TextEditingController()))),
+                    child: const Text('Agregar opción')),
+              KeyedSubtree(
+                  key: ValueKey(_correct),
+                  child: _select(
+                      'Respuesta correcta',
+                      _correct,
+                      {
+                        for (var i = 0; i < _options.length; i++)
+                          _options[i].$1: 'Opción ${i + 1}',
+                      },
+                      (v) => setState(() => _correct = v))),
+            ],
+            if (_error != null) Text(_error!),
+          ]))),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar')),
+        FilledButton(onPressed: _save, child: const Text('Aplicar')),
+      ],
+    );
+  }
+}
+
+class _AssignmentEditor extends StatefulWidget {
+  final String revision;
+  final _Write write;
+  final _Read request;
+  final VoidCallback saved;
+  const _AssignmentEditor(
+      {required this.revision,
+      required this.write,
+      required this.request,
+      required this.saved});
+  @override
+  State<_AssignmentEditor> createState() => _AssignmentEditorState();
+}
+
+class _AssignmentEditorState extends State<_AssignmentEditor> {
+  late var _groups = _collect(widget.request, '/teacher/groups');
+  String _group = '';
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _groups,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return OutlinedButton(
+                onPressed: () => setState(() =>
+                    _groups = _collect(widget.request, '/teacher/groups')),
+                child: Text('${_message(snapshot.error!)} Reintentar'));
+          }
+          if (!snapshot.hasData) return const LinearProgressIndicator();
+          final groups = snapshot.data!;
+          if (groups.isEmpty) return const Text('No tienes grupos activos.');
+          return _Editor(
+              fields: (busy, run) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _select(
+                            'Grupo',
+                            _group,
+                            {
+                              '': 'Selecciona un grupo',
+                              for (final row in groups)
+                                row['id'] as String: row['name'] as String
+                            },
+                            busy ? null : (v) => setState(() => _group = v)),
+                        FilledButton(
+                            onPressed: busy || _group.isEmpty
+                                ? null
+                                : () => run(() async {
+                                      await widget.write(
+                                          '/teacher/assignments', 'POST', {
+                                        'groupId': _group,
+                                        'revisionId': widget.revision
+                                      });
+                                      if (mounted) widget.saved();
+                                    }),
+                            child: const Text('Asignar evaluación')),
+                      ]));
+        },
+      );
+}

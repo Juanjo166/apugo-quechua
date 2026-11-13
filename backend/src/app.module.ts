@@ -27,6 +27,12 @@ import { syntheticRewardCatalog } from './modules/rewards/infrastructure/synthet
 import { GetLeaderboard } from './modules/leaderboard/application/leaderboard.js';
 import { PostgresLeaderboardRepository } from './modules/leaderboard/infrastructure/postgres-leaderboard.repository.js';
 import { LeaderboardController } from './modules/leaderboard/presentation/leaderboard.controller.js';
+import { TeachingAdministrationController, TeachingPilotContractController } from './modules/teaching-pilot/presentation/administration.controller.js';
+import { PostgresAdministration } from './modules/teaching-pilot/infrastructure/postgres-administration.js';
+import { PostgresContent } from './modules/teaching-pilot/infrastructure/postgres-content.js';
+import { TeachingContentController } from './modules/teaching-pilot/presentation/content.controller.js';
+import { PostgresEvaluations } from './modules/teaching-pilot/infrastructure/postgres-evaluations.js';
+import { TeachingEvaluationsController } from './modules/teaching-pilot/presentation/evaluations.controller.js';
 
 export interface AppOverrides {
   verifier?: IdentityVerifier;
@@ -42,15 +48,30 @@ export class AppModule {
     return {
       module: AppModule,
       controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController, LessonProgressController,
-        ...(config.lessonCompletionTrial ? [LessonAttemptsController, ActivityRewardsController, LeaderboardController] : [])],
+        ...(config.lessonCompletionTrial ? [LessonAttemptsController, ActivityRewardsController, LeaderboardController] : []),
+        ...(config.teachingPilot ? [TeachingAdministrationController, TeachingPilotContractController,
+          TeachingContentController, TeachingEvaluationsController] : [])],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
         {
           provide: IDENTITY_VERIFIER,
-          useFactory: () => overrides.verifier ?? new ManagedFirebaseIdentityVerifier(config.firebaseProjectId),
+          useFactory: () => overrides.verifier ?? new ManagedFirebaseIdentityVerifier(config.firebaseProjectId, config.teachingPilot),
         },
         FirebaseAuthGuard,
+        ...(config.teachingPilot ? [{
+          provide: PostgresAdministration,
+          useFactory: (sql: DatabaseService) => new PostgresAdministration(sql),
+          inject: [DatabaseService],
+        }, {
+          provide: PostgresContent,
+          useFactory: (sql: DatabaseService) => new PostgresContent(sql),
+          inject: [DatabaseService],
+        }, {
+          provide: PostgresEvaluations,
+          useFactory: (sql: DatabaseService) => new PostgresEvaluations(sql),
+          inject: [DatabaseService],
+        }] : []),
         {
           provide: ACCOUNT_REPOSITORY,
           useFactory: (sql: DatabaseService) => overrides.accounts ?? new PostgresAccountRepository(sql),

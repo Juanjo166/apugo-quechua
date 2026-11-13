@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 
 import 'main.dart' show ApuGoApp;
 import 'screens/rewards_trial/rewards_trial_app.dart';
+import 'screens/teaching_pilot/teaching_pilot_app.dart';
 import 'services/backend/rewards_trial_access.dart';
 import 'services/backend/rewards_trial_auth_marker_stub.dart'
     if (dart.library.js_interop) 'services/backend/rewards_trial_auth_marker_web.dart';
 import 'services/backend/rewards_trial_config.dart';
+import 'services/backend/teaching_pilot_api.dart';
 
 Future<void> main() async {
   final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -31,10 +33,21 @@ Future<void> main() async {
     apiBaseUrl: const String.fromEnvironment('API_BASE_URL'),
     webOrigin: kIsWeb ? Uri.base.origin : null,
   );
+  final teaching = resolveTeachingPilot(
+    flag: const String.fromEnvironment('APUGO_TEACHING_PILOT',
+        defaultValue: 'false'),
+    debug: kDebugMode,
+    web: kIsWeb,
+    android: android,
+    api: const String.fromEnvironment('API_BASE_URL'),
+    origin: kIsWeb ? Uri.base.origin : null,
+    rewards: trial != null,
+  );
+  final project = teaching ? teachingProject : rewardsTrialProject;
 
   WidgetsFlutterBinding.ensureInitialized();
-  if (trial != null) clearRewardsTrialAuthMarker();
-  if (trial != null && android) {
+  if (trial != null || teaching) clearRewardsTrialAuthMarker();
+  if ((trial != null || teaching) && android) {
     final isEmulator = await const MethodChannel('apugo/rewards_trial')
         .invokeMethod<bool>('isAndroidEmulator');
     if (isEmulator != true) {
@@ -46,14 +59,20 @@ Future<void> main() async {
       apiKey: 'demo-api-key',
       appId: '1:123456789:${android ? 'android' : 'web'}:123456789abcdef',
       messagingSenderId: '123456789',
-      projectId: 'demo-apugo',
-      authDomain: 'demo-apugo.firebaseapp.com',
+      projectId: project,
+      authDomain: '$project.firebaseapp.com',
     ),
   );
-  if (Firebase.app().options.projectId != 'demo-apugo') {
+  if (Firebase.app().options.projectId != project) {
     throw StateError('El entorno demo no admite un proyecto Firebase real.');
   }
   await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+  if (teaching) {
+    runApp(TeachingPilotApp(
+        access: FirebaseTeachingAccess(
+            FirebaseAuth.instance, 'http://$host:3002')));
+    return;
+  }
   if (trial != null) {
     final access = FirebaseRewardsTrialAccess(FirebaseAuth.instance, trial);
     runApp(RewardsTrialApp(access: access, workflow: access.workflow));
