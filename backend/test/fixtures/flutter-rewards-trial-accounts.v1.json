@@ -1,0 +1,4 @@
+[
+  { "uid": "synthetic-flutter-owner", "email": "trial-owner@apugo.invalid", "alias": "Cuenta de prueba A", "totalXp": 400, "weeklyXp": 230, "practiceXp": 190 },
+  { "uid": "synthetic-flutter-peer", "email": "trial-peer@apugo.invalid", "alias": "Cuenta de prueba B", "totalXp": 500, "weeklyXp": 10, "practiceXp": 0 }
+]
