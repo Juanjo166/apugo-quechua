@@ -88,6 +88,14 @@ jobs:
         run: npm run build
       - name: Unit and OpenAPI tests
         run: npm test
+      - name: Jest and Sprint 2 coverage
+        run: npm run test:coverage
+      - name: Upload Sprint 2 coverage report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sprint-2-jest-coverage
+          path: backend/coverage/
+          if-no-files-found: error
       - name: PostgreSQL integration tests
         env:
           TEST_DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/apugo_test
