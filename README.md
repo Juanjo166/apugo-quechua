@@ -1,4 +1,4 @@
-# duolingo_clone
+# Apu Go
 
 A new Flutter project.
 
