@@ -1,0 +1,13 @@
+# Overlay opcional: montar una credencial externa sin copiarla a la imagen.
+services:
+  backend:
+    environment:
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Configura el proyecto Firebase autorizado}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_ADMIN_CREDENTIALS_FILE:?Configura la ruta externa de la credencial Admin}
+        target: /run/secrets/firebase-admin.json
+        read_only: true
+        bind:
+          create_host_path: false

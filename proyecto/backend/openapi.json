@@ -1,0 +1,1439 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ApuGO API",
+    "version": "0.1.0",
+    "description": "Firebase Auth identifica; PostgreSQL conserva identidad, rol, catalogo y una copia de verificacion del progreso. Firestore sigue siendo la unica fuente activa del progreso. No se reciben contrasenas, UID ni roles del cliente. CORS permite origenes configurados, metodos GET/POST/OPTIONS y cabeceras Authorization/Content-Type; no sustituye autenticacion. Los tokens solo viajan en Authorization, nunca en URL ni logs."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Mismo origen del backend; desarrollo local o HTTPS en produccion."
+    }
+  ],
+  "security": [
+    {
+      "FirebaseBearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Salud"
+    },
+    {
+      "name": "Cuentas"
+    },
+    {
+      "name": "Catalogo"
+    },
+    {
+      "name": "Progreso"
+    },
+    {
+      "name": "Documentacion"
+    }
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "liveness",
+        "tags": [
+          "Salud"
+        ],
+        "summary": "Estado del proceso sin consultar SQL ni Firebase",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Health"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "readiness",
+        "tags": [
+          "Salud"
+        ],
+        "summary": "Disponibilidad PostgreSQL; no garantiza Firebase ni Groq",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Health"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ReadyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/bootstrap": {
+      "post": {
+        "operationId": "bootstrapAccount",
+        "tags": [
+          "Cuentas"
+        ],
+        "summary": "Aprovisionar la cuenta propia de forma idempotente",
+        "description": "Identidad exclusivamente del Bearer verificado. Conserva ID, rol y estado existentes. No se admiten parametros query. Sin body es la forma recomendada; {} JSON opcional tambien se admite. Otros campos, arrays, primitivos y tipos no soportados reciben 400. Validacion Bearer precede a validacion del body, excepto errores del parser HTTP.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "maxProperties": 0
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Account"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getCurrentAccount",
+        "tags": [
+          "Cuentas"
+        ],
+        "summary": "Consultar exclusivamente la cuenta propia",
+        "description": "No crea usuarios. No se admiten query ni body con selectores. Devuelve 404 si no existe perfil SQL.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Account"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInitialized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/lessons": {
+      "get": {
+        "operationId": "getLessonCatalog",
+        "tags": [
+          "Catalogo"
+        ],
+        "summary": "Listar los metadatos de las 30 lecciones",
+        "description": "Orden ascendente por ID; no admite query, no requiere token ni devuelve progreso o ejercicios.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Catalogo completo.",
+            "headers": {
+              "Cache-Control": {
+                "description": "No almacenar la respuesta.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "minItems": 30,
+                      "maxItems": 30,
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogLesson"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/progress/lessons": {
+      "get": {
+        "operationId": "getLessonProgress",
+        "tags": ["Progreso"],
+        "summary": "Consultar exclusivamente la copia de progreso propia",
+        "description": "Requiere una cuenta SQL activa y no admite query. Es una copia de verificacion, no el progreso actual. Las lecciones se ordenan por ID ascendente.",
+        "responses": {
+          "200": { "$ref": "#/components/responses/LessonProgress" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/ProgressNotInitialized" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/lessons/{lessonId}/attempts": {
+      "post": {
+        "operationId": "startLessonTrialAttempt",
+        "tags": ["Progreso"],
+        "summary": "Iniciar un intento del ensayo local",
+        "description": "Ruta desactivada por defecto. Solo cuentas inscritas; no admite selectores ni campos en el cuerpo. Limite: 20 inicios por cuenta por minuto.",
+        "parameters": [{ "name": "lessonId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }],
+        "responses": {
+          "201": { "$ref": "#/components/responses/TrialAttempt" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/TrialForbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" },
+          "413": { "$ref": "#/components/responses/TrialRejected" },
+          "429": { "$ref": "#/components/responses/TrialRejected" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/lesson-attempts/{attemptId}/complete": {
+      "post": {
+        "operationId": "completeLessonTrialAttempt",
+        "tags": ["Progreso"],
+        "summary": "Confirmar o recuperar el recibo de un intento propio",
+        "description": "Ruta desactivada por defecto. Un reenvio identico devuelve el recibo original incluso tras vencer; nunca concede XP dos veces. No admite query.",
+        "parameters": [{ "name": "attemptId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TrialAnswers" } } }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/TrialReceipt" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/TrialForbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" },
+          "409": { "$ref": "#/components/responses/TrialRejected" },
+          "410": { "$ref": "#/components/responses/TrialRejected" },
+          "413": { "$ref": "#/components/responses/TrialRejected" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/practice-attempts": {
+      "post": {
+        "operationId": "startPracticeAttempt", "tags": ["Progreso"], "summary": "Iniciar practica del ensayo local",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "additionalProperties": false, "required": ["mode"],
+          "properties": { "mode": { "type": "string", "enum": ["mistakes", "review", "timed"] } }
+        } } } },
+        "responses": {
+          "201": { "$ref": "#/components/responses/ActivityAttempt" }, "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/TrialForbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" }, "413": { "$ref": "#/components/responses/TrialRejected" },
+          "429": { "$ref": "#/components/responses/TrialRejected" }, "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/dialogues/{dialogueId}/attempts": {
+      "post": {
+        "operationId": "startDialogueAttempt", "tags": ["Progreso"], "summary": "Iniciar dialogo del ensayo local",
+        "parameters": [{ "name": "dialogueId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }],
+        "responses": {
+          "201": { "$ref": "#/components/responses/ActivityAttempt" }, "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/TrialForbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" }, "413": { "$ref": "#/components/responses/TrialRejected" },
+          "429": { "$ref": "#/components/responses/TrialRejected" }, "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/practice-attempts/{attemptId}/answers": {
+      "post": {
+        "operationId": "acceptTimedPracticeAnswer", "tags": ["Progreso"], "summary": "Aceptar o recuperar una respuesta cronometrada",
+        "parameters": [{ "$ref": "#/components/parameters/ActivityAttemptId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "additionalProperties": false, "required": ["sequence", "exerciseId", "optionId"],
+          "properties": { "sequence": { "type": "integer", "minimum": 1, "maximum": 128 },
+            "exerciseId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+            "optionId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" } }
+        } } } },
+        "responses": {
+          "200": { "$ref": "#/components/responses/ActivityAck" }, "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/TrialForbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" }, "409": { "$ref": "#/components/responses/TrialRejected" },
+          "410": { "$ref": "#/components/responses/TrialRejected" }, "413": { "$ref": "#/components/responses/TrialRejected" },
+          "500": { "$ref": "#/components/responses/InternalError" }, "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/practice-attempts/{attemptId}/complete": {
+      "post": {
+        "operationId": "completePracticeAttempt", "tags": ["Progreso"], "summary": "Confirmar practica o recuperar su recibo",
+        "description": "Contrarreloj confirma sin respuestas al cerrar la ventana; los otros modos requieren el arreglo completo.",
+        "parameters": [{ "$ref": "#/components/parameters/ActivityAttemptId" }],
+        "requestBody": { "content": { "application/json": { "schema": { "oneOf": [
+          { "$ref": "#/components/schemas/TrialAnswers" }, { "type": "object", "additionalProperties": false, "maxProperties": 0 }
+        ] } } } },
+        "responses": {
+          "200": { "$ref": "#/components/responses/PracticeRewardReceipt" }, "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/TrialForbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" }, "409": { "$ref": "#/components/responses/TrialRejected" },
+          "410": { "$ref": "#/components/responses/TrialRejected" }, "413": { "$ref": "#/components/responses/TrialRejected" },
+          "500": { "$ref": "#/components/responses/InternalError" }, "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/dialogue-attempts/{attemptId}/complete": {
+      "post": {
+        "operationId": "completeDialogueAttempt", "tags": ["Progreso"], "summary": "Confirmar dialogo o recuperar su recibo",
+        "parameters": [{ "$ref": "#/components/parameters/ActivityAttemptId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "oneOf": [
+          { "$ref": "#/components/schemas/TrialAnswers" }, { "type": "object", "required": ["answers"], "additionalProperties": false,
+            "properties": { "answers": { "type": "array", "maxItems": 0 } } }
+        ] } } } },
+        "responses": {
+          "200": { "$ref": "#/components/responses/DialogueRewardReceipt" }, "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/TrialForbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" }, "409": { "$ref": "#/components/responses/TrialRejected" },
+          "410": { "$ref": "#/components/responses/TrialRejected" }, "413": { "$ref": "#/components/responses/TrialRejected" },
+          "500": { "$ref": "#/components/responses/InternalError" }, "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/leaderboard": {
+      "get": {
+        "operationId": "getTrialLeaderboard", "tags": ["Progreso"], "summary": "Consultar el ranking del ensayo local",
+        "description": "Desactivado por defecto. Solo muestra saldos SQL confirmados y perfiles habilitados; no devuelve puesto propio fuera del top ni admite otros parametros.",
+        "parameters": [
+          { "name": "period", "in": "query", "schema": { "type": "string", "enum": ["weekly", "all"], "default": "weekly" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/TrialLeaderboard" }, "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" }, "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "getOpenApi",
+        "tags": [
+          "Documentacion"
+        ],
+        "summary": "Contrato OpenAPI de esta version",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Documento OpenAPI sin credenciales ni identidades personales.",
+            "headers": {
+              "Cache-Control": {
+                "description": "No almacenar la respuesta.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "openapi",
+                    "info",
+                    "paths"
+                  ],
+                  "properties": {
+                    "openapi": {
+                      "type": "string",
+                      "enum": [
+                        "3.0.3"
+                      ]
+                    },
+                    "info": {
+                      "type": "object"
+                    },
+                    "paths": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "ActivityAttemptId": { "name": "attemptId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+    },
+    "headers": {
+      "TrialNoStore": { "schema": { "type": "string", "enum": ["no-store"] } },
+      "TrialRequestId": { "schema": { "type": "string", "format": "uuid" } }
+    },
+    "securitySchemes": {
+      "FirebaseBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Firebase ID token de la cuenta activa, verificado con revocacion. No es un custom token ni una API key. Ante 401 Flutter refresca y reintenta una sola vez."
+      }
+    },
+    "schemas": {
+      "TrialLeaderboardData": {
+        "type": "object", "additionalProperties": false, "required": ["period", "weekStart", "entries"],
+        "properties": {
+          "period": { "type": "string", "enum": ["weekly", "all"] },
+          "weekStart": { "type": "string", "format": "date", "nullable": true, "description": "Lunes en Lima; null para all." },
+          "entries": { "type": "array", "maxItems": 50, "items": {
+            "type": "object", "additionalProperties": false, "required": ["position", "rankingId", "displayName", "xp", "streak", "isMe"],
+            "properties": {
+              "position": { "type": "integer", "minimum": 1, "maximum": 50 }, "rankingId": { "type": "string", "format": "uuid" },
+              "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "xp": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,18})$", "description": "Saldo BIGINT no negativo y exacto." },
+              "streak": { "type": "integer", "minimum": 0 }, "isMe": { "type": "boolean" }
+            }
+          } }
+        }
+      },
+      "ActivityExercises": { "type": "array", "maxItems": 128, "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "prompt", "options"],
+        "properties": { "id": { "type": "string" }, "prompt": { "type": "string" }, "options": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["id", "label"],
+          "properties": { "id": { "type": "string" }, "label": { "type": "string" } }
+        } } }
+      } },
+      "TrialAnswers": {
+        "type": "object", "additionalProperties": false, "required": ["answers"],
+        "properties": {
+          "answers": { "type": "array", "minItems": 1, "maxItems": 128, "items": {
+            "type": "object", "additionalProperties": false, "required": ["exerciseId", "optionId"],
+            "properties": {
+              "exerciseId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+              "optionId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }
+            }
+          } }
+        }
+      },
+      "TrialAttemptData": {
+        "type": "object", "additionalProperties": false,
+        "required": ["attemptId", "lessonId", "exerciseVersion", "expiresAt", "exercises"],
+        "properties": {
+          "attemptId": { "type": "string", "format": "uuid" },
+          "lessonId": { "type": "integer", "minimum": 1, "maximum": 30 },
+          "exerciseVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "expiresAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+          "exercises": { "type": "array", "minItems": 1, "maxItems": 128, "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "prompt", "options"],
+            "properties": {
+              "id": { "type": "string" }, "prompt": { "type": "string" },
+              "options": { "type": "array", "minItems": 2, "items": {
+                "type": "object", "additionalProperties": false, "required": ["id", "label"],
+                "properties": { "id": { "type": "string" }, "label": { "type": "string" } }
+              } }
+            }
+          } }
+        }
+      },
+      "TrialReceiptData": {
+        "type": "object", "additionalProperties": false,
+        "required": ["attemptId", "lessonId", "confirmedAt", "score", "xpEarned", "firstCompletion", "isPerfect", "progress"],
+        "properties": {
+          "attemptId": { "type": "string", "format": "uuid" }, "lessonId": { "type": "integer", "minimum": 1, "maximum": 30 },
+          "confirmedAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+          "score": { "type": "integer", "minimum": 0 }, "xpEarned": { "type": "integer", "minimum": 0 },
+          "firstCompletion": { "type": "boolean" }, "isPerfect": { "type": "boolean" },
+          "progress": { "type": "object", "additionalProperties": false,
+            "required": ["isCompleted", "bestScore", "timesCompleted", "progressPercent", "lastCompletedAt", "isPerfect"],
+            "properties": {
+              "isCompleted": { "type": "boolean", "enum": [true] }, "bestScore": { "type": "integer", "minimum": 0 },
+              "timesCompleted": { "type": "integer", "minimum": 1 }, "progressPercent": { "type": "number", "enum": [1] },
+              "lastCompletedAt": { "type": "string", "format": "date-time", "pattern": "Z$" }, "isPerfect": { "type": "boolean" }
+            }
+          }
+        }
+      },
+      "TrialError": {
+        "type": "object", "additionalProperties": false, "required": ["error"],
+        "properties": { "error": {
+          "type": "object", "additionalProperties": false, "required": ["code", "message", "requestId"],
+          "properties": {
+            "code": { "type": "string", "minLength": 1 }, "message": { "type": "string", "minLength": 1 },
+            "requestId": { "type": "string", "format": "uuid" }
+          }
+        } }
+      },
+      "CatalogLesson": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "unit",
+          "title",
+          "subtitle"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "unit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "subtitle": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "LessonProgressEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lessonId", "isCompleted", "bestScore", "timesCompleted", "progressPercent", "lastCompletedAt", "isPerfect"],
+        "properties": {
+          "lessonId": { "type": "integer", "minimum": 1, "maximum": 30 },
+          "isCompleted": { "type": "boolean" },
+          "bestScore": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+          "timesCompleted": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+          "progressPercent": { "type": "number", "minimum": 0, "maximum": 1 },
+          "lastCompletedAt": { "type": "string", "nullable": true, "format": "date-time", "pattern": "\\.[0-9]{6}Z$" },
+          "isPerfect": { "type": "boolean" }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        }
+      },
+      "AccountEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Account"
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID interno; no es el UID Firebase."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "teacher",
+              "admin"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$",
+            "description": "Fecha UTC ISO 8601."
+          }
+        }
+      }
+    },
+    "responses": {
+      "TrialLeaderboard": {
+        "description": "Entradas ordenadas por XP descendente e ID de ranking ascendente en empate.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": {
+          "schema": { "type": "object", "required": ["data"], "additionalProperties": false,
+            "properties": { "data": { "$ref": "#/components/schemas/TrialLeaderboardData" } } },
+          "examples": {
+            "weekly": { "value": { "data": { "period": "weekly", "weekStart": "2026-11-09", "entries": [] } } },
+            "all": { "value": { "data": { "period": "all", "weekStart": null, "entries": [
+              { "position": 1, "rankingId": "11111111-1111-4111-8111-111111111111", "displayName": "Estudiante de prueba", "xp": "120", "streak": 2, "isMe": true }
+            ] } } }
+          }
+        } }
+      },
+      "ActivityAttempt": {
+        "description": "Intento local de practica o dialogo, sin clave de correccion.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": { "schema": { "type": "object", "required": ["data"], "additionalProperties": false,
+          "properties": { "data": { "type": "object", "additionalProperties": false,
+            "required": ["attemptId", "contentVersion", "playEndsAt", "expiresAt", "exercises"], "properties": {
+              "attemptId": { "type": "string", "format": "uuid" }, "contentVersion": { "type": "string" },
+              "playEndsAt": { "type": "string", "format": "date-time", "nullable": true },
+              "expiresAt": { "type": "string", "format": "date-time" }, "exercises": { "$ref": "#/components/schemas/ActivityExercises" }
+            } } }
+        } } }
+      },
+      "ActivityAck": {
+        "description": "Acuse original de una respuesta aceptada.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": { "schema": { "type": "object", "required": ["data"], "additionalProperties": false,
+          "properties": { "data": { "type": "object", "additionalProperties": false, "required": ["sequence", "acceptedAt"],
+            "properties": { "sequence": { "type": "integer", "minimum": 1, "maximum": 128 },
+              "acceptedAt": { "type": "string", "format": "date-time" } } } }
+        } } }
+      },
+      "PracticeRewardReceipt": {
+        "description": "Recibo original; remainingToday es el remanente al confirmar, no el saldo actual.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": { "schema": { "type": "object", "required": ["data"], "additionalProperties": false,
+          "properties": { "data": { "type": "object", "additionalProperties": false,
+            "required": ["attemptId", "confirmedAt", "score", "xpEarned", "remainingToday"], "properties": {
+              "attemptId": { "type": "string", "format": "uuid" }, "confirmedAt": { "type": "string", "format": "date-time" },
+              "score": { "type": "integer", "minimum": 0 }, "xpEarned": { "type": "integer", "minimum": 0 },
+              "remainingToday": { "type": "integer", "minimum": 0, "maximum": 200 }
+            } } }
+        } } }
+      },
+      "DialogueRewardReceipt": {
+        "description": "Recibo original con fecha historica de primera finalizacion.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": { "schema": { "type": "object", "required": ["data"], "additionalProperties": false,
+          "properties": { "data": { "type": "object", "additionalProperties": false,
+            "required": ["attemptId", "confirmedAt", "score", "xpEarned", "firstCompletion", "firstCompletedAt"], "properties": {
+              "attemptId": { "type": "string", "format": "uuid" }, "confirmedAt": { "type": "string", "format": "date-time" },
+              "score": { "type": "integer", "minimum": 0 }, "xpEarned": { "type": "integer", "minimum": 0 },
+              "firstCompletion": { "type": "boolean" }, "firstCompletedAt": { "type": "string", "format": "date-time" }
+            } } }
+        } } }
+      },
+      "TrialAttempt": {
+        "description": "Intento creado, sin clave de correccion.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false,
+          "required": ["data"], "properties": { "data": { "$ref": "#/components/schemas/TrialAttemptData" } }
+        } } }
+      },
+      "TrialReceipt": {
+        "description": "Recibo original del intento, tambien en reenvios.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false,
+          "required": ["data"], "properties": { "data": { "$ref": "#/components/schemas/TrialReceiptData" } }
+        } } }
+      },
+      "TrialForbidden": {
+        "description": "account_inactive o trial_disabled.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" }, "X-Request-Id": { "$ref": "#/components/headers/TrialRequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TrialError" } } }
+      },
+      "TrialNotFound": {
+        "description": "not_found (ruta desactivada), profile_not_initialized, lesson_not_found, dialogue_not_found o attempt_not_found. Un intento ajeno e inexistente son indistinguibles.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" }, "X-Request-Id": { "$ref": "#/components/headers/TrialRequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TrialError" } } }
+      },
+      "TrialRejected": {
+        "description": "409 attempt_conflict, timed_window_closed o attempt_in_progress; 410 attempt_expired; 413 payload_too_large; 429 trial_rate_limited.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" }, "X-Request-Id": { "$ref": "#/components/headers/TrialRequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TrialError" } } }
+      },
+      "Health": {
+        "description": "Proceso disponible o PostgreSQL preparado, segun la ruta.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Health"
+            },
+            "example": {
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "Account": {
+        "description": "Cuenta activa propia. Bootstrap siempre responde 200, tambien al crear.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountEnvelope"
+            },
+            "example": {
+              "data": {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "role": "student",
+                "status": "active",
+                "createdAt": "2026-11-09T12:00:00.000Z"
+              }
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Body o query no permitidos; JSON no valido.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "bad_request": {
+                "value": {
+                  "error": {
+                    "code": "bad_request",
+                        "message": "Solicitud no valida.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Bearer ausente, invalido, expirado, revocado o cuenta Firebase deshabilitada.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "missing_token",
+                        "invalid_token"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "missing_token": {
+                "value": {
+                  "error": {
+                    "code": "missing_token",
+                        "message": "Inicia sesion para continuar.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              },
+              "invalid_token": {
+                "value": {
+                  "error": {
+                    "code": "invalid_token",
+                        "message": "Tu sesion no es valida. Vuelve a iniciar sesion.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Cuenta local inactiva; no se reactiva mediante bootstrap.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "account_inactive"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "account_inactive": {
+                "value": {
+                  "error": {
+                    "code": "account_inactive",
+                        "message": "Tu cuenta no tiene acceso. Contacta al administrador.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotInitialized": {
+        "description": "Me no crea cuentas. Ejecutar bootstrap primero.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "profile_not_initialized"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "profile_not_initialized": {
+                "value": {
+                  "error": {
+                    "code": "profile_not_initialized",
+                        "message": "Primero prepara tu perfil para continuar.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "LessonProgress": {
+        "description": "Copia importada. El arreglo vacio representa una copia sin lecciones.",
+        "headers": { "Cache-Control": { "schema": { "type": "string", "enum": ["no-store"] } } },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["data"],
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["source", "sourceUpdatedAt", "lessons"],
+                  "properties": {
+                    "source": { "type": "string", "enum": ["firestore_snapshot"] },
+                    "sourceUpdatedAt": { "type": "string", "format": "date-time", "pattern": "\\.[0-9]{6}Z$" },
+                    "lessons": { "type": "array", "maxItems": 30, "items": { "$ref": "#/components/schemas/LessonProgressEntry" } }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "conLecciones": { "value": { "data": {
+                "source": "firestore_snapshot", "sourceUpdatedAt": "2026-11-11T12:00:00.123456Z",
+                "lessons": [{ "lessonId": 1, "isCompleted": true, "bestScore": 120, "timesCompleted": 2,
+                  "progressPercent": 1, "lastCompletedAt": "2026-11-10T12:00:00.654321Z", "isPerfect": true }]
+              } } },
+              "sinLecciones": { "value": { "data": {
+                "source": "firestore_snapshot", "sourceUpdatedAt": "2026-11-11T12:00:00.123456Z", "lessons": []
+              } } }
+            }
+          }
+        }
+      },
+      "ProgressNotInitialized": {
+        "description": "La cuenta no existe en PostgreSQL o no tiene una copia de progreso.",
+        "headers": {
+          "Cache-Control": { "schema": { "type": "string", "enum": ["no-store"] } },
+          "X-Request-Id": { "schema": { "type": "string", "format": "uuid" } }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["error"],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["code", "message", "requestId"],
+                  "properties": {
+                    "code": { "type": "string", "enum": ["profile_not_initialized", "progress_not_initialized"] },
+                    "message": { "type": "string", "minLength": 1 },
+                    "requestId": { "type": "string", "format": "uuid" }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "profile_not_initialized": { "value": { "error": { "code": "profile_not_initialized",
+                "message": "Primero prepara tu perfil para continuar.", "requestId": "11111111-1111-4111-8111-111111111111" } } },
+              "progress_not_initialized": { "value": { "error": { "code": "progress_not_initialized",
+                "message": "Todavia no hay una copia de tu progreso.", "requestId": "11111111-1111-4111-8111-111111111111" } } }
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Dependencia temporalmente indisponible. No cerrar sesion ni refrescar token por este estado.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "identity_unavailable",
+                        "database_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "identity_unavailable": {
+                "value": {
+                  "error": {
+                    "code": "identity_unavailable",
+                        "message": "No pudimos verificar tu sesion. Intenta nuevamente.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              },
+              "database_unavailable": {
+                "value": {
+                  "error": {
+                    "code": "database_unavailable",
+                        "message": "Servicio temporalmente no disponible.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CatalogUnavailable": {
+        "description": "PostgreSQL no disponible o catalogo ausente, incompleto o incoherente.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "database_unavailable",
+                        "catalog_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "database_unavailable": {
+                "value": {
+                  "error": {
+                    "code": "database_unavailable",
+                    "message": "Servicio temporalmente no disponible.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              },
+              "catalog_unavailable": {
+                "value": {
+                  "error": {
+                    "code": "catalog_unavailable",
+                    "message": "El catalogo de lecciones no esta disponible.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReadyUnavailable": {
+        "description": "PostgreSQL no disponible. Liveness puede seguir respondiendo 200.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "database_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "database_unavailable": {
+                "value": {
+                  "error": {
+                    "code": "database_unavailable",
+                        "message": "Servicio temporalmente no disponible.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Fallo inesperado sin detalles internos.",
+        "headers": {
+          "Cache-Control": {
+            "description": "No almacenar la respuesta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "no-store"
+              ]
+            }
+          },
+          "X-Request-Id": {
+            "description": "Correlacion generada por el servidor; coincide con error.requestId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "internal_error"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "examples": {
+              "internal_error": {
+                "value": {
+                  "error": {
+                    "code": "internal_error",
+                        "message": "No pudimos completar la solicitud.",
+                    "requestId": "11111111-1111-4111-8111-111111111111"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "firebaseUid": "synthetic-progress-student",
+  "sourceUpdatedAt": "2026-11-11T12:00:00.123456Z",
+  "lessonsProgress": {
+    "1": {
+      "isCompleted": true,
+      "bestScore": 120,
+      "timesCompleted": 2,
+      "progressPercent": 1,
+      "lastCompletedAt": "2026-11-10T12:00:00.654321Z",
+      "isPerfect": true
+    },
+    "3": { "progressPercent": 0.35, "lastCompletedAt": null },
+    "30": {},
+    "98": { "isCompleted": true, "bestScore": 50 },
+    "99": {},
+    "100": { "timesCompleted": 4 }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "apugo-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "start:dev": "npm run build && node --watch dist/main.js",
+    "lint": "eslint src test/*.ts test/*.contract.mjs test/*.manual.mjs test/jest/*.test.mjs jest.config.mjs",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js test/*.contract.mjs",
+    "test:contract": "tsc -p tsconfig.test.json && node --test test/*.contract.mjs",
+    "test:integration": "node --test test/*.integration.mjs",
+    "test:coverage": "npm run build -- --sourceMap && node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --coverage",
+    "test:firebase-real": "npm run build && node test/firebase-real.manual.mjs",
+    "migrate": "node dist/migrate.js",
+    "progress:import:local": "node dist/import-lesson-progress.js",
+    "rewards:seed:flutter": "node test/flutter-rewards-trial-seed.manual.mjs",
+    "teaching:seed": "node test/teaching-pilot-seed.manual.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.4.0",
+    "@nestjs/core": "12.4.0",
+    "@nestjs/platform-express": "12.4.0",
+    "firebase-admin": "14.5.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "overrides": {
+    "minimatch": "11.0.1"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "13.1.0",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "eslint": "10.14.0",
+    "jest": "30.5.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1"
+  }
+}
