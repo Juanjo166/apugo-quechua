@@ -167,62 +167,6 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     return question;
   }
 
-  void _showNoHeartsDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('💔', style: TextStyle(fontSize: 60)),
-            const SizedBox(height: 16),
-            const Text(
-              '¡Te quedaste sin corazones!',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Los corazones se regeneran con el tiempo. Vuelve más tarde o practica para ganar más.',
-              style: TextStyle(color: context.textSecondary),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-        actions: [
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context); // Cerrar dialog
-                Navigator.pop(context); // Salir de lección
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'ENTENDIDO',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void nextQuestion() {
     if (currentQuestion < questions.length - 1) {
       // Verificar si la siguiente pregunta es un reintento

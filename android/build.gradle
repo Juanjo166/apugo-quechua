@@ -1,15 +1,7 @@
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    
-    dependencies {
-        classpath 'com.android.tools.build:gradle:8.1.4'
-        classpath 'com.google.gms:google-services:4.4.4'  // ← AGREGAR ESTA LÍNEA
-    }
-}
-
+// Las versiones de AGP, Kotlin y google-services se declaran una sola vez, en
+// el bloque plugins de settings.gradle. No las repitas aqui con un classpath de
+// buildscript: convivian dos declaraciones del mismo plugin con versiones
+// distintas (google-services 4.3.15 y 4.4.4) y cual ganaba dependia del orden.
 allprojects {
     repositories {
         google()

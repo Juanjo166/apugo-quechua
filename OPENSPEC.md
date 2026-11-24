@@ -209,6 +209,39 @@ cada cierto tiempo).
 
 ## 3. Arquitectura
 
+### Evolucion mediante SDD (2026-11-09)
+
+La arquitectura de esta seccion describe el MVP. La migracion acordada hacia
+Flutter + Firebase Auth + NestJS + PostgreSQL + Redis se especifica en
+[`specs/README.md`](specs/README.md). Su primera entrega es
+[`SDD-001: backend inicial y autenticacion`](specs/001-backend-auth/spec.md),
+con [cierre tecnico en el alcance acordado](specs/001-backend-auth/closure.md):
+backend NestJS y PostgreSQL locales con salud verificada;
+tabla app_users, migraciones y repositorio de cuentas verificados;
+adaptador Firebase Admin y guard Bearer implementados y probados localmente;
+rutas privadas bootstrap/me implementadas y verificadas con HTTP/SQL reales e
+identidad simulada; cliente Flutter y proveedor de token implementados y probados
+con dobles. AuthWrapper conecta bootstrap y perfil Firestore con carga,
+reintento y descarte de resultados de otra sesion. El recorrido integrado ya
+paso en Web y Android con Firebase emulado y con el proyecto real de pruebas
+apugo-pruebas. La prueba de token expirado paso. Por alcance se omitio la
+ejecucion con un token real de otro proyecto (V04); no se modifico la validacion.
+Windows nativo queda fuera de la entrega. Contrato OpenAPI
+versionado y publicado localmente en GET /openapi.json, con pruebas automatizadas.
+Los contratos futuros de `specs/` definen el comportamiento a construir;
+la base local no sustituye Firestore. Firebase Auth conserva las cuentas existentes.
+La base ejecutable y sus comandos estan en [`backend/README.md`](backend/README.md).
+
+### Catalogo de lecciones (SDD-002)
+
+[SDD-002](specs/002-lesson-catalog/spec.md) agrega una lectura publica en
+GET /api/v1/catalog/lessons, con 30 metadatos de PostgreSQL y sin datos de
+usuarios. Aprender usa su copia empaquetada por defecto. Con CATALOG_SOURCE=api
+y API_BASE_URL valida consume NestJS; si falla, permite reintentar o elegir
+visiblemente el catalogo local. IDs, preguntas y guardado de progreso no cambian.
+El recorrido y el respaldo se verificaron en Chrome y Android con Firebase
+emulado. No se ha desplegado ni medido la carga.
+
 ### 3.1 Estructura
 
 ```

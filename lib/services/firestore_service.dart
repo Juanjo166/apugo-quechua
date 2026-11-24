@@ -163,20 +163,20 @@ class FirestoreService {
       });
     } else {
       // Usuario existente - verificar si se rompió la racha
-      await _checkIfStreakBroken();
+      await _checkIfStreakBroken(user.uid);
     }
 
     // Da de alta (o repara) la entrada publica del ranking. Tambien cubre a
     // los usuarios creados antes de que existiera la coleccion.
-    await syncLeaderboardEntry();
+    await syncLeaderboardEntry(expectedUid: user.uid);
   }
 
   /// Verifica si la racha se rompió (pasó más de 1 día sin actividad)
   /// Si se rompió, la pone en 0
-  Future<void> _checkIfStreakBroken() async {
-    if (currentUserId == null) return;
+  Future<void> _checkIfStreakBroken(String uid) async {
+    if (currentUserId != uid) return;
 
-    final docRef = _usersCollection.doc(currentUserId);
+    final docRef = _usersCollection.doc(uid);
     final doc = await docRef.get();
 
     if (!doc.exists) return;
@@ -568,9 +568,9 @@ class FirestoreService {
   /// Se llama tras cada operación que cambia XP, racha o coronas. Un fallo aquí
   /// no debe tumbar la lección que acaba de terminar el usuario: el ranking se
   /// pondrá al día en la siguiente sincronización.
-  Future<void> syncLeaderboardEntry() async {
-    final uid = currentUserId;
-    if (uid == null) return;
+  Future<void> syncLeaderboardEntry({String? expectedUid}) async {
+    final uid = expectedUid ?? currentUserId;
+    if (uid == null || currentUserId != uid) return;
 
     try {
       final doc = await _usersCollection.doc(uid).get();
