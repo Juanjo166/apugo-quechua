@@ -30,4 +30,26 @@ export class TeachingTransactions {
       db?.release(broken);
     }
   }
+
+  /** A diferencia de run(), no exige un rol concreto: cualquier cuenta autenticada
+   * puede preguntar su propio rol, y no tener ninguno no es un error. */
+  protected async identify(uid: string): Promise<Role | null> {
+    let db: PoolClient | undefined;
+    let broken = false;
+    try {
+      db = await this.sql.connect();
+      await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      const { rows: [row] } = await db.query<{ role: Role }>(`SELECT a.role FROM app_users a
+        JOIN teaching_pilot_accounts p ON p.user_id=a.id WHERE a.firebase_uid=$1 AND a.status='active'`, [uid]);
+      await db.query('COMMIT');
+      return row?.role ?? null;
+    } catch {
+      if (db) {
+        try { await db.query('ROLLBACK'); } catch { broken = true; }
+      }
+      throw new PilotError('database_unavailable');
+    } finally {
+      db?.release(broken);
+    }
+  }
 }

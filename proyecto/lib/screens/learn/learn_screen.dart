@@ -6,6 +6,7 @@ import '../../models/user_progress.dart';
 import '../../services/backend/backend_failure.dart';
 import '../../services/firestore_service.dart';
 import '../../services/lesson_catalog_repository.dart';
+import '../../widgets/loading_states.dart';
 import '../dialogue/dialogues_list_screen.dart';
 import '../lesson/lesson_screen.dart';
 
@@ -121,15 +122,7 @@ class _LearnScreenState extends State<LearnScreen>
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Cargando catálogo...'),
-                ],
-              ),
-            );
+                child: LoadingMascot(message: 'Cargando catálogo...'));
           }
           if (snapshot.hasError) return _buildCatalogError(snapshot.error);
 
@@ -157,20 +150,12 @@ class _LearnScreenState extends State<LearnScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.cloud_off_rounded, size: 44),
-                const SizedBox(height: 16),
                 Text(
                   'No se pudo cargar el catálogo',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 8),
-                Text(message, textAlign: TextAlign.center),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _reloadCatalog,
-                  child: const Text('Reintentar'),
-                ),
+                ErrorState(message: message, onRetry: _reloadCatalog),
                 if (!_usingFallback)
                   TextButton(
                     onPressed: () => _reloadCatalog(useLocal: true),

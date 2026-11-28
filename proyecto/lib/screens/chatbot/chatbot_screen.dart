@@ -19,8 +19,9 @@ class ChatbotScreen extends StatefulWidget {
   /// Lección sobre la que preguntar. Si es null se usa la siguiente
   /// desbloqueada del usuario.
   final int? lessonNumber;
+  final Future<UserProgress?> Function()? loadProgress;
 
-  const ChatbotScreen({super.key, this.lessonNumber});
+  const ChatbotScreen({super.key, this.lessonNumber, this.loadProgress});
 
   @override
   State<ChatbotScreen> createState() => _ChatbotScreenState();
@@ -28,7 +29,6 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   final ChatbotService _chatbot = ChatbotService();
-  final FirestoreService _firestore = FirestoreService();
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _inputFocus = FocusNode();
@@ -61,7 +61,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   Future<void> _loadContext() async {
     UserProgress? progress;
     try {
-      progress = await _firestore.getUserProgress();
+      final loadProgress = widget.loadProgress;
+      progress = await (loadProgress == null
+          ? FirestoreService().getUserProgress()
+          : loadProgress());
     } catch (_) {
       // Sin progreso el tutor sigue siendo útil, solo pierde contexto.
       progress = null;

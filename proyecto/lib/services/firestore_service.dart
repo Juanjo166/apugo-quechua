@@ -64,6 +64,29 @@ class FirestoreService {
     return requested > remaining ? remaining : requested;
   }
 
+  /// Avanza el inicio del ciclo solo por los periodos ya concedidos.
+  /// Asi una lectura posterior no vuelve a otorgar los mismos corazones.
+  static ({int hearts, DateTime recoveryStart}) calculateHeartRecovery({
+    required int hearts,
+    required DateTime recoveryStart,
+    required DateTime now,
+  }) {
+    final currentHearts = hearts.clamp(0, 5);
+    if (currentHearts == 5 || !now.isAfter(recoveryStart)) {
+      return (hearts: currentHearts, recoveryStart: recoveryStart);
+    }
+
+    final periods = now.difference(recoveryStart).inMinutes ~/ 30;
+    if (periods == 0) {
+      return (hearts: currentHearts, recoveryStart: recoveryStart);
+    }
+
+    return (
+      hearts: (currentHearts + periods).clamp(0, 5),
+      recoveryStart: recoveryStart.add(Duration(minutes: periods * 30)),
+    );
+  }
+
   /// Referencia a la colección de usuarios (privada: solo su dueño la lee)
   CollectionReference<Map<String, dynamic>> get _usersCollection =>
       _db.collection('users');
@@ -107,16 +130,15 @@ class FirestoreService {
 
   String get _currentWeekKey => weekKeyFor(DateTime.now());
 
-  int _getWeeklyXpFromData(Map<String, dynamic> data) {
-    if (data['weeklyXpWeek'] != _currentWeekKey) {
+  int _getWeeklyXpFromData(Map<String, dynamic> data, [DateTime? now]) {
+    if (data['weeklyXpWeek'] != weekKeyFor(now ?? DateTime.now())) {
       return 0;
     }
 
     return data['weeklyXp'] ?? 0;
   }
 
-  String get _currentDayKey {
-    final now = DateTime.now();
+  String _dayKeyFor(DateTime now) {
     final month = now.month.toString().padLeft(2, '0');
     final day = now.day.toString().padLeft(2, '0');
     return '${now.year}-$month-$day';
@@ -124,8 +146,8 @@ class FirestoreService {
 
   /// XP de práctica acumulado hoy. Igual que `weeklyXp`, el contador se
   /// reinicia de forma perezosa comparando la clave del día guardada.
-  int _getPracticeXpTodayFromData(Map<String, dynamic> data) {
-    if (data['practiceXpDay'] != _currentDayKey) {
+  int _getPracticeXpTodayFromData(Map<String, dynamic> data, [DateTime? now]) {
+    if (data['practiceXpDay'] != _dayKeyFor(now ?? DateTime.now())) {
       return 0;
     }
 
@@ -135,12 +157,27 @@ class FirestoreService {
   Map<String, dynamic> _buildXpUpdate(
     Map<String, dynamic> data,
     int xpEarned,
+    DateTime now,
   ) {
+    final weekKey = weekKeyFor(now);
     return {
       'totalXp': FieldValue.increment(xpEarned),
-      'weeklyXp': _getWeeklyXpFromData(data) + xpEarned,
-      'weeklyXpWeek': _currentWeekKey,
+      'weeklyXp': _getWeeklyXpFromData(data, now) + xpEarned,
+      'weeklyXpWeek': weekKey,
     };
+  }
+
+  int _streakForActivity(Map<String, dynamic> data, DateTime now) {
+    final currentStreak = data['streak'] ?? 0;
+    final lastActivity = (data['lastActivityAt'] as Timestamp?)?.toDate();
+    if (currentStreak == 0 || lastActivity == null) return 1;
+
+    final lastDate =
+        DateTime(lastActivity.year, lastActivity.month, lastActivity.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final daysDifference = today.difference(lastDate).inDays;
+    if (daysDifference == 0) return currentStreak;
+    return daysDifference == 1 ? currentStreak + 1 : 1;
   }
 
   // ==================== USUARIO ====================
@@ -287,7 +324,7 @@ class FirestoreService {
   // ==================== LECCIONES ====================
 
   /// Guarda el progreso de una lección completada
-  Future<void> completeLession({
+  Future<int> completeLession({
     required int lessonNumber,
     required int score,
     required int totalQuestions,
@@ -299,11 +336,12 @@ class FirestoreService {
       );
     }
 
-    if (currentUserId == null) {
+    final uid = currentUserId;
+    if (uid == null) {
       throw Exception('Usuario no autenticado');
     }
 
-    final docRef = _usersCollection.doc(currentUserId);
+    final docRef = _usersCollection.doc(uid);
     final doc = await docRef.get();
 
     if (!doc.exists) {
@@ -316,93 +354,83 @@ class FirestoreService {
       }
     }
 
-    // Volver a obtener el documento después de crearlo si fue necesario
-    final updatedDoc = await docRef.get();
-    if (!updatedDoc.exists) {
-      throw Exception('Documento de usuario no encontrado');
-    }
+    final xpGained = await _db.runTransaction<int>((transaction) async {
+      final snapshot = await transaction.get(docRef);
+      if (!snapshot.exists) {
+        throw Exception('Documento de usuario no encontrado');
+      }
 
-    final currentProgress =
-        UserProgress.fromFirestore(updatedDoc.data()!, currentUserId!);
+      final data = snapshot.data()!;
+      final currentProgress = UserProgress.fromFirestore(data, uid);
+      final currentLessonProgress =
+          currentProgress.lessonsProgress[lessonNumber];
+      final isFirstCompletion =
+          currentLessonProgress == null || !currentLessonProgress.isCompleted;
+      final earned = isFirstCompletion ? score : applyRepeatPenalty(score);
+      final wasAlreadyPerfect = currentLessonProgress?.isPerfect ?? false;
+      final now = DateTime.now();
 
-    // Obtener progreso actual de la lección
-    final currentLessonProgress = currentProgress.lessonsProgress[lessonNumber];
-    final isFirstCompletion =
-        currentLessonProgress == null || !currentLessonProgress.isCompleted;
+      final newLessonProgress = LessonProgress(
+        isCompleted: true,
+        bestScore: currentLessonProgress != null
+            ? (score > currentLessonProgress.bestScore
+                ? score
+                : currentLessonProgress.bestScore)
+            : score,
+        timesCompleted: (currentLessonProgress?.timesCompleted ?? 0) + 1,
+        progressPercent: 1.0,
+        lastCompletedAt: now,
+        isPerfect: wasAlreadyPerfect || isPerfect,
+      );
 
-    // XP completo la primera vez; reducido al repetir una lección ya superada.
-    final xpGained = isFirstCompletion ? score : applyRepeatPenalty(score);
+      transaction.update(docRef, {
+        'lessonsProgress.$lessonNumber': newLessonProgress.toMap(),
+        ..._buildXpUpdate(data, earned, now),
+        'crowns': currentProgress.crowns + (isFirstCompletion ? 1 : 0),
+        'streak': _streakForActivity(data, now),
+        'lastActivityAt': FieldValue.serverTimestamp(),
+        if (isPerfect && !wasAlreadyPerfect)
+          'perfectLessons': FieldValue.increment(1),
+      });
 
-    // Una lección cuenta como perfecta una sola vez, la primera que se supera
-    // sin fallos. Repetirla en perfecto no vuelve a sumar.
-    final wasAlreadyPerfect = currentLessonProgress?.isPerfect ?? false;
-    final countsAsNewPerfect = isPerfect && !wasAlreadyPerfect;
-
-    // Crear nuevo progreso de lección
-    final newLessonProgress = LessonProgress(
-      isCompleted: true,
-      bestScore: currentLessonProgress != null
-          ? (score > currentLessonProgress.bestScore
-              ? score
-              : currentLessonProgress.bestScore)
-          : score,
-      timesCompleted: (currentLessonProgress?.timesCompleted ?? 0) + 1,
-      progressPercent: 1.0,
-      lastCompletedAt: DateTime.now(),
-      isPerfect: wasAlreadyPerfect || isPerfect,
-    );
-
-    // Actualizar el mapa de lecciones
-    Map<String, dynamic> lessonsUpdate = {};
-    lessonsUpdate['lessonsProgress.$lessonNumber'] = newLessonProgress.toMap();
-
-    // Calcular nuevas coronas (1 corona por lección completada por primera vez)
-    final newCrowns =
-        isFirstCompletion ? currentProgress.crowns + 1 : currentProgress.crowns;
-
-    // Verificar y actualizar streak
-    final newStreak = await checkAndUpdateStreak();
-
-    // Actualizar documento
-    await docRef.update({
-      ...lessonsUpdate,
-      ..._buildXpUpdate(updatedDoc.data()!, xpGained),
-      'crowns': newCrowns,
-      'streak': newStreak,
-      'lastActivityAt': FieldValue.serverTimestamp(),
-      if (countsAsNewPerfect) 'perfectLessons': FieldValue.increment(1),
+      return earned;
     });
 
     await syncLeaderboardEntry();
+    return xpGained;
   }
 
   /// Registra un diálogo terminado. XP completo la primera vez y reducido en
   /// las siguientes: antes cada repetición otorgaba la recompensa íntegra.
-  Future<void> completeDialogue({
+  Future<int> completeDialogue({
     required int dialogueId,
     required int xpEarned,
   }) async {
-    if (currentUserId == null) return;
+    final uid = currentUserId;
+    if (uid == null) return 0;
 
-    final docRef = _usersCollection.doc(currentUserId);
-    final doc = await docRef.get();
-    if (!doc.exists) return;
+    final docRef = _usersCollection.doc(uid);
+    final xpGained = await _db.runTransaction<int>((transaction) async {
+      final snapshot = await transaction.get(docRef);
+      if (!snapshot.exists) return 0;
 
-    final data = doc.data()!;
-    final completed = data['completedDialogues'] as Map<String, dynamic>?;
-    final isFirstCompletion = completed?[('$dialogueId')] == null;
+      final data = snapshot.data()!;
+      final completed = data['completedDialogues'] as Map<String, dynamic>?;
+      final isFirstCompletion = completed?['$dialogueId'] == null;
+      final earned =
+          isFirstCompletion ? xpEarned : applyRepeatPenalty(xpEarned);
 
-    final xpGained =
-        isFirstCompletion ? xpEarned : applyRepeatPenalty(xpEarned);
-
-    await docRef.update({
-      ..._buildXpUpdate(data, xpGained),
-      if (isFirstCompletion)
-        'completedDialogues.$dialogueId': FieldValue.serverTimestamp(),
-      'lastActivityAt': FieldValue.serverTimestamp(),
+      transaction.update(docRef, {
+        ..._buildXpUpdate(data, earned, DateTime.now()),
+        if (isFirstCompletion)
+          'completedDialogues.$dialogueId': FieldValue.serverTimestamp(),
+        'lastActivityAt': FieldValue.serverTimestamp(),
+      });
+      return earned;
     });
 
     await syncLeaderboardEntry();
+    return xpGained;
   }
 
   /// Guarda una sesiÃ³n de prÃ¡ctica sin tocar el progreso del curso.
@@ -416,13 +444,14 @@ class FirestoreService {
     int? lessonNumber,
     int? totalQuestions,
   }) async {
-    if (currentUserId == null) {
+    final uid = currentUserId;
+    if (uid == null) {
       throw Exception('Usuario no autenticado');
     }
 
     final earnedXp = xpEarned ?? score ?? 0;
 
-    final docRef = _usersCollection.doc(currentUserId);
+    final docRef = _usersCollection.doc(uid);
     final doc = await docRef.get();
 
     if (!doc.exists) {
@@ -434,37 +463,40 @@ class FirestoreService {
       }
     }
 
-    final updatedDoc = await docRef.get();
-    if (!updatedDoc.exists) {
-      throw Exception('Documento de usuario no encontrado');
-    }
+    final result = await _db.runTransaction<PracticeXpResult>(
+      (transaction) async {
+        final snapshot = await transaction.get(docRef);
+        if (!snapshot.exists) {
+          throw Exception('Documento de usuario no encontrado');
+        }
 
-    final data = updatedDoc.data()!;
-    final alreadyEarnedToday = _getPracticeXpTodayFromData(data);
-    final grantedXp = grantablePracticeXp(
-      requested: earnedXp,
-      alreadyEarnedToday: alreadyEarnedToday,
+        final data = snapshot.data()!;
+        final now = DateTime.now();
+        final alreadyEarnedToday = _getPracticeXpTodayFromData(data, now);
+        final grantedXp = grantablePracticeXp(
+          requested: earnedXp,
+          alreadyEarnedToday: alreadyEarnedToday,
+        );
+
+        transaction.update(docRef, {
+          ..._buildXpUpdate(data, grantedXp, now),
+          'practiceXpToday': alreadyEarnedToday + grantedXp,
+          'practiceXpDay': _dayKeyFor(now),
+          // La racha cuenta incluso si el tope deja el XP en cero.
+          'streak': _streakForActivity(data, now),
+          'lastActivityAt': FieldValue.serverTimestamp(),
+        });
+
+        return PracticeXpResult(
+          requestedXp: earnedXp,
+          grantedXp: grantedXp,
+          remainingToday: dailyPracticeXpCap - (alreadyEarnedToday + grantedXp),
+        );
+      },
     );
-
-    // La racha se actualiza aunque el tope deje el XP en 0: la sesión se jugó.
-    final newStreak = await checkAndUpdateStreak();
-
-    await docRef.update({
-      ..._buildXpUpdate(data, grantedXp),
-      'practiceXpToday': alreadyEarnedToday + grantedXp,
-      'practiceXpDay': _currentDayKey,
-      'streak': newStreak,
-      'lastActivityAt': FieldValue.serverTimestamp(),
-    });
 
     await syncLeaderboardEntry();
-
-    return PracticeXpResult(
-      requestedXp: earnedXp,
-      grantedXp: grantedXp,
-      remainingToday:
-          dailyPracticeXpCap - (alreadyEarnedToday + grantedXp),
-    );
+    return result;
   }
 
   /// XP de práctica que el usuario puede ganar todavía hoy.
@@ -498,12 +530,15 @@ class FirestoreService {
     final doc = await _usersCollection.doc(currentUserId).get();
     if (!doc.exists) return false;
 
-    final currentHearts = doc.data()?['hearts'] ?? 5;
+    final data = doc.data()!;
+    final currentHearts = data['hearts'] ?? 5;
     if (currentHearts <= 0) return false;
 
     await _usersCollection.doc(currentUserId).update({
       'hearts': FieldValue.increment(-1),
-      'lastHeartLostAt': FieldValue.serverTimestamp(),
+      // El primer corazon perdido inicia el ciclo; otro fallo no lo reinicia.
+      if (currentHearts >= 5 || data['lastHeartLostAt'] == null)
+        'lastHeartLostAt': FieldValue.serverTimestamp(),
     });
 
     return true;
@@ -525,19 +560,19 @@ class FirestoreService {
     final lastHeartLost = data['lastHeartLostAt']?.toDate();
     if (lastHeartLost == null) return currentHearts;
 
-    // Calcular cuántos corazones regenerar (1 cada 30 minutos)
-    final minutesPassed = DateTime.now().difference(lastHeartLost).inMinutes;
-    final heartsToRegenerate = minutesPassed ~/ 30;
+    final recovery = calculateHeartRecovery(
+      hearts: currentHearts,
+      recoveryStart: lastHeartLost,
+      now: DateTime.now(),
+    );
 
-    if (heartsToRegenerate > 0) {
-      final newHearts = (currentHearts + heartsToRegenerate).clamp(0, 5);
-
-      if (newHearts > currentHearts) {
-        await _usersCollection.doc(currentUserId).update({
-          'hearts': newHearts,
-        });
-        return newHearts;
-      }
+    if (recovery.hearts > currentHearts) {
+      await _usersCollection.doc(currentUserId).update({
+        'hearts': recovery.hearts,
+        // Se conserva el nombre del campo para los perfiles ya guardados.
+        'lastHeartLostAt': Timestamp.fromDate(recovery.recoveryStart),
+      });
+      return recovery.hearts;
     }
 
     return currentHearts;
@@ -559,6 +594,7 @@ class FirestoreService {
     if (lastHeartLost == null) return 30;
 
     final minutesPassed = DateTime.now().difference(lastHeartLost).inMinutes;
+    if (minutesPassed >= 30) return 0;
     final minutesInCurrentCycle = minutesPassed % 30;
 
     return 30 - minutesInCurrentCycle;
@@ -585,18 +621,21 @@ class FirestoreService {
     if (uid == null || currentUserId != uid) return;
 
     try {
-      final doc = await _usersCollection.doc(uid).get();
-      if (!doc.exists) return;
+      await _db.runTransaction((transaction) async {
+        final doc = await transaction.get(_usersCollection.doc(uid));
+        if (!doc.exists) return;
 
-      final data = doc.data()!;
-      await _leaderboardCollection.doc(uid).set({
-        'displayName': displayNameFromEmail(data['email'] ?? ''),
-        'totalXp': data['totalXp'] ?? 0,
-        'weeklyXp': _getWeeklyXpFromData(data),
-        'weeklyXpWeek': _currentWeekKey,
-        'streak': data['streak'] ?? 0,
-        'crowns': data['crowns'] ?? 0,
-        'updatedAt': FieldValue.serverTimestamp(),
+        final data = doc.data()!;
+        final now = DateTime.now();
+        transaction.set(_leaderboardCollection.doc(uid), {
+          'displayName': displayNameFromEmail(data['email'] ?? ''),
+          'totalXp': data['totalXp'] ?? 0,
+          'weeklyXp': _getWeeklyXpFromData(data, now),
+          'weeklyXpWeek': weekKeyFor(now),
+          'streak': data['streak'] ?? 0,
+          'crowns': data['crowns'] ?? 0,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       });
     } catch (e) {
       debugPrint('No se pudo sincronizar el ranking: $e');
@@ -805,71 +844,71 @@ class FirestoreService {
   /// Verifica y desbloquea logros basados en el progreso del usuario
   /// Retorna lista de logros recién desbloqueados
   Future<List<Achievement>> checkAndUnlockAchievements() async {
-    if (currentUserId == null) return [];
+    final uid = currentUserId;
+    if (uid == null) return [];
 
-    final progress = await getUserProgress();
-    if (progress == null) return [];
+    final docRef = _usersCollection.doc(uid);
+    final newlyUnlocked = await _db.runTransaction<List<Achievement>>(
+      (transaction) async {
+        final snapshot = await transaction.get(docRef);
+        if (!snapshot.exists) return [];
 
-    List<Achievement> newlyUnlocked = [];
-    Map<String, dynamic> achievementsToSave = {};
-    int bonusXp = 0;
+        final data = snapshot.data()!;
+        final progress = UserProgress.fromFirestore(data, uid);
+        final now = DateTime.now();
+        final unlocked = <Achievement>[];
+        final achievementsToSave = <String, dynamic>{};
+        var bonusXp = 0;
 
-    for (final achievement in AchievementsList.all) {
-      // Saltar si ya está desbloqueado
-      if (progress.isAchievementUnlocked(achievement.id)) continue;
+        for (final achievement in AchievementsList.all) {
+          if (progress.isAchievementUnlocked(achievement.id)) continue;
 
-      bool shouldUnlock = false;
+          bool shouldUnlock = false;
+          switch (achievement.type) {
+            case AchievementType.firstLesson:
+            case AchievementType.lessons:
+              shouldUnlock =
+                  progress.completedLessonsCount >= achievement.targetValue;
+              break;
+            case AchievementType.streak:
+              shouldUnlock = progress.streak >= achievement.targetValue;
+              break;
+            case AchievementType.xp:
+              shouldUnlock = progress.totalXp >= achievement.targetValue;
+              break;
+            case AchievementType.perfectScore:
+              shouldUnlock = progress.perfectLessons >= achievement.targetValue;
+              break;
+            case AchievementType.practice:
+              shouldUnlock =
+                  progress.practiceCompleted >= achievement.targetValue;
+              break;
+            case AchievementType.firstWeek:
+              final daysSinceJoin = now.difference(progress.joinedAt).inDays;
+              shouldUnlock = daysSinceJoin >= 7 && progress.streak >= 1;
+              break;
+          }
 
-      switch (achievement.type) {
-        case AchievementType.firstLesson:
-          shouldUnlock =
-              progress.completedLessonsCount >= achievement.targetValue;
-          break;
-        case AchievementType.lessons:
-          shouldUnlock =
-              progress.completedLessonsCount >= achievement.targetValue;
-          break;
-        case AchievementType.streak:
-          shouldUnlock = progress.streak >= achievement.targetValue;
-          break;
-        case AchievementType.xp:
-          shouldUnlock = progress.totalXp >= achievement.targetValue;
-          break;
-        case AchievementType.perfectScore:
-          shouldUnlock = progress.perfectLessons >= achievement.targetValue;
-          break;
-        case AchievementType.practice:
-          shouldUnlock = progress.practiceCompleted >= achievement.targetValue;
-          break;
-        case AchievementType.firstWeek:
-          final daysSinceJoin =
-              DateTime.now().difference(progress.joinedAt).inDays;
-          shouldUnlock = daysSinceJoin >= 7 && progress.streak >= 1;
-          break;
-      }
+          if (shouldUnlock) {
+            unlocked.add(achievement);
+            achievementsToSave['unlockedAchievements.${achievement.id}'] =
+                FieldValue.serverTimestamp();
+            bonusXp += achievement.rewardXp;
+          }
+        }
 
-      if (shouldUnlock) {
-        newlyUnlocked.add(achievement);
-        achievementsToSave['unlockedAchievements.${achievement.id}'] =
-            FieldValue.serverTimestamp();
-        bonusXp += achievement.rewardXp;
-      }
-    }
+        if (achievementsToSave.isNotEmpty) {
+          transaction.update(docRef, {
+            ...achievementsToSave,
+            ..._buildXpUpdate(data, bonusXp, now),
+          });
+        }
 
-    // Guardar logros desbloqueados y sumar XP de recompensa
-    if (achievementsToSave.isNotEmpty) {
-      final doc = await _usersCollection.doc(currentUserId).get();
-      if (!doc.exists) return newlyUnlocked;
+        return unlocked;
+      },
+    );
 
-      await _usersCollection.doc(currentUserId).update({
-        ...achievementsToSave,
-        ..._buildXpUpdate(doc.data()!, bonusXp),
-      });
-
-      // El bonus de los logros tambien cuenta para el ranking.
-      await syncLeaderboardEntry();
-    }
-
+    if (newlyUnlocked.isNotEmpty) await syncLeaderboardEntry();
     return newlyUnlocked;
   }
 
@@ -884,13 +923,20 @@ class FirestoreService {
 
   /// Actualiza XP del usuario (para diálogos y otras actividades)
   Future<void> updateXP(int xpToAdd) async {
-    if (currentUserId == null) return;
+    final uid = currentUserId;
+    if (uid == null) return;
 
-    final docRef = _usersCollection.doc(currentUserId);
-    final doc = await docRef.get();
-    if (!doc.exists) return;
+    final docRef = _usersCollection.doc(uid);
+    await _db.runTransaction((transaction) async {
+      final snapshot = await transaction.get(docRef);
+      if (!snapshot.exists) return;
 
-    await docRef.update(_buildXpUpdate(doc.data()!, xpToAdd));
+      transaction.update(
+        docRef,
+        _buildXpUpdate(snapshot.data()!, xpToAdd, DateTime.now()),
+      );
+    });
+    await syncLeaderboardEntry();
   }
 
   /// Obtiene todos los logros con su estado de desbloqueo

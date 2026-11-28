@@ -7,6 +7,7 @@ import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../data/lesson_data.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
+import '../../widgets/loading_states.dart';
 import '../../widgets/practice_xp_notice.dart';
 
 class MistakesPracticeScreen extends StatefulWidget {
@@ -20,7 +21,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
     with TickerProviderStateMixin {
   final FirestoreService _firestoreService = FirestoreService();
   final AudioService _audioService = AudioService();
-  
+
   List<Map<String, dynamic>> questions = [];
   int currentQuestion = 0;
   int score = 0;
@@ -29,11 +30,14 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
   bool showResult = false;
   bool isLoading = true;
   bool isCompleted = false;
+
   /// XP realmente concedido tras el tope diario. Null hasta que se guarda.
   PracticeXpResult? _xpResult;
+  bool _isSavingProgress = false;
+  String? _saveError;
   List<String> selectedWords = [];
   List<String> availableWords = [];
-  
+
   late AnimationController _progressController;
   Animation<double>? _progressAnimation;
 
@@ -49,7 +53,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
 
   Future<void> _loadMissedQuestions() async {
     final missed = await _firestoreService.getMissedQuestions();
-    
+
     if (missed.isEmpty) {
       setState(() => isLoading = false);
       return;
@@ -57,19 +61,19 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
 
     // Mezclar las preguntas
     missed.shuffle(Random());
-    
+
     setState(() {
       questions = missed;
       isLoading = false;
     });
-    
+
     _setupCurrentQuestion();
     _updateProgress();
   }
 
   void _setupCurrentQuestion() {
     if (questions.isEmpty) return;
-    
+
     final q = questions[currentQuestion];
     if (q['type'] == 'sentence') {
       final words = LessonData.getSentenceWords(q);
@@ -92,17 +96,17 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
 
   void _checkAnswer(String answer) {
     if (showResult || isCompleted) return;
-    
+
     HapticFeedback.mediumImpact();
     final isCorrect = answer == questions[currentQuestion]['correct'];
-    
+
     // Reproducir sonido
     if (isCorrect) {
       _audioService.playCorrect();
     } else {
       _audioService.playWrong();
     }
-    
+
     setState(() {
       selectedAnswer = answer;
       showResult = true;
@@ -110,32 +114,34 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
         score += 20;
         correctAnswers++;
         // Eliminar de la lista de errores si responde bien
-        _firestoreService.removeMissedQuestion(questions[currentQuestion]['id']);
+        _firestoreService
+            .removeMissedQuestion(questions[currentQuestion]['id']);
       }
     });
   }
 
   void _checkSentenceAnswer() {
     if (showResult || isCompleted) return;
-    
+
     HapticFeedback.mediumImpact();
     final sentence = selectedWords.join(' ');
     final isCorrect = sentence == questions[currentQuestion]['correct'];
-    
+
     // Reproducir sonido
     if (isCorrect) {
       _audioService.playCorrect();
     } else {
       _audioService.playWrong();
     }
-    
+
     setState(() {
       selectedAnswer = sentence;
       showResult = true;
       if (isCorrect) {
         score += 20;
         correctAnswers++;
-        _firestoreService.removeMissedQuestion(questions[currentQuestion]['id']);
+        _firestoreService
+            .removeMissedQuestion(questions[currentQuestion]['id']);
       }
     });
   }
@@ -159,6 +165,8 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
   }
 
   void _nextQuestion() {
+    if (_isSavingProgress) return;
+
     if (currentQuestion < questions.length - 1) {
       setState(() {
         currentQuestion++;
@@ -174,27 +182,46 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
   }
 
   Future<void> _saveProgress() async {
-    if (score > 0) {
-      try {
-        final result = await _firestoreService.completePracticeSession(
-          lessonNumber: 98, // ID especial para repaso de errores
-          score: score,
-          totalQuestions: correctAnswers,
-        );
-        if (mounted) setState(() => _xpResult = result);
+    if (_isSavingProgress || score <= 0) return;
 
-        // Incrementar contador de prácticas
-        await _firestoreService.incrementPracticeCompleted();
-        
-        // Verificar logros
-        final newAchievements = await _firestoreService.checkAndUnlockAchievements();
-        
-        if (newAchievements.isNotEmpty && mounted) {
-          await AchievementUnlockedDialog.showMultiple(context, newAchievements);
-        }
-      } catch (e) {
-        debugPrint('Error guardando progreso: $e');
+    setState(() {
+      _isSavingProgress = true;
+      _saveError = null;
+    });
+
+    late final PracticeXpResult result;
+    try {
+      result = await _firestoreService.completePracticeSession(
+        lessonNumber: 98, // ID especial para repaso de errores
+        score: score,
+        totalQuestions: correctAnswers,
+      );
+    } catch (e) {
+      debugPrint('Error guardando progreso: $e');
+      if (mounted) {
+        setState(() {
+          _isSavingProgress = false;
+          _saveError = 'No pudimos guardar tu XP. Revisa tu conexión.';
+        });
       }
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _xpResult = result;
+      _isSavingProgress = false;
+    });
+
+    try {
+      await _firestoreService.incrementPracticeCompleted();
+      final newAchievements =
+          await _firestoreService.checkAndUnlockAchievements();
+      if (newAchievements.isNotEmpty && mounted) {
+        await AchievementUnlockedDialog.showMultiple(context, newAchievements);
+      }
+    } catch (e) {
+      debugPrint('Error actualizando datos secundarios de práctica: $e');
     }
   }
 
@@ -219,9 +246,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        body: const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
+        body: const Center(child: LoadingMascot()),
       );
     } else if (questions.isEmpty) {
       content = _buildEmptyState();
@@ -234,14 +259,14 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
           child: ResponsiveBody(
             maxWidth: 600,
             child: Column(
-            children: [
-              _buildHeader(),
-              Expanded(
-                child: _buildQuestionContent(),
-              ),
-              _buildBottomPanel(),
-            ],
-          ),
+              children: [
+                _buildHeader(),
+                Expanded(
+                  child: _buildQuestionContent(),
+                ),
+                _buildBottomPanel(),
+              ],
+            ),
           ),
         ),
       );
@@ -252,12 +277,12 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
 
   Widget _buildEmptyState() {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.grey),
+          icon: Icon(Icons.close, color: context.iconDefault),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -265,58 +290,60 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
         child: ResponsiveBody(
           maxWidth: 600,
           child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  shape: BoxShape.circle,
-                ),
-                child: const Text('🎉', style: TextStyle(fontSize: 60)),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                '¡Perfecto!',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'No tienes errores pendientes.\n¡Sigue practicando para mantenerlo así!',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: context.textSecondary,
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    shape: BoxShape.circle,
                   ),
+                  child: const Text('🎉', style: TextStyle(fontSize: 60)),
                 ),
-                child: const Text(
-                  'VOLVER',
+                const SizedBox(height: 24),
+                Text(
+                  '¡Perfecto!',
                   style: TextStyle(
-                    color: Colors.white,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    color: context.textPrimary,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Text(
+                  'No tienes errores pendientes.\n¡Sigue practicando para mantenerlo así!',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: context.textSecondary,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 32),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 40, vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'VOLVER',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -342,7 +369,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
                         value: _progressAnimation?.value ?? 0,
-                        backgroundColor: context.isDark ? Colors.grey.shade700 : Colors.grey.shade200,
+                        backgroundColor: context.isDark
+                            ? Colors.grey.shade700
+                            : Colors.grey.shade200,
                         valueColor: const AlwaysStoppedAnimation(Colors.red),
                         minHeight: 12,
                       ),
@@ -352,14 +381,16 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               ),
               const SizedBox(width: 16),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.red.shade50,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, color: Colors.red, size: 18),
+                    const Icon(Icons.error_outline,
+                        color: Colors.red, size: 18),
                     const SizedBox(width: 4),
                     Text(
                       '${questions.length - correctAnswers}',
@@ -429,7 +460,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
           ),
           const SizedBox(height: 24),
           Text(
-            type == 'sentence' ? 'Ordena las palabras:' : 'Selecciona la respuesta correcta:',
+            type == 'sentence'
+                ? 'Ordena las palabras:'
+                : 'Selecciona la respuesta correcta:',
             style: TextStyle(
               fontSize: 14,
               color: context.textSecondary,
@@ -455,16 +488,16 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
 
   Widget _buildChoiceOptions(Map<String, dynamic> q) {
     final options = List<String>.from(q['options'] ?? []);
-    
+
     return Column(
       children: options.map((option) {
         final isSelected = selectedAnswer == option;
         final isCorrect = option == q['correct'];
-        
+
         Color bgColor = context.cardColor;
         Color borderColor = context.borderColor;
         Color textColor = context.textPrimary;
-        
+
         if (showResult) {
           if (isCorrect) {
             bgColor = Colors.green.shade50;
@@ -479,7 +512,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
           bgColor = Colors.red.shade50;
           borderColor = Colors.red;
         }
-        
+
         return GestureDetector(
           onTap: showResult ? null : () => _checkAnswer(option),
           child: Container(
@@ -543,14 +576,15 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               return GestureDetector(
                 onTap: () => _removeWord(word),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
                     color: context.cardColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.red.shade300),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.red.withOpacity(0.1),
+                        color: Colors.red.withValues(alpha: 0.1),
                         offset: const Offset(0, 2),
                         blurRadius: 4,
                       ),
@@ -577,14 +611,15 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
             return GestureDetector(
               onTap: () => _selectWord(word),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
                   color: context.cardColor,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: context.borderColor),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       offset: const Offset(0, 2),
                       blurRadius: 4,
                     ),
@@ -635,7 +670,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: isCorrect ? Colors.green.shade700 : Colors.red.shade700,
+                      color: isCorrect
+                          ? Colors.green.shade700
+                          : Colors.red.shade700,
                     ),
                   ),
                 ],
@@ -678,8 +715,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
     }
 
     // Panel para comprobar
-    final canCheck = type == 'sentence' ? selectedWords.isNotEmpty : selectedAnswer != null;
-    
+    final canCheck =
+        type == 'sentence' ? selectedWords.isNotEmpty : selectedAnswer != null;
+
     return Container(
       padding: const EdgeInsets.all(20),
       child: SafeArea(
@@ -712,7 +750,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
   }
 
   Widget _buildCompletionScreen() {
-    final accuracy = questions.isNotEmpty 
+    final accuracy = questions.isNotEmpty
         ? ((correctAnswers / questions.length) * 100).round()
         : 0;
     final remainingErrors = questions.length - correctAnswers;
@@ -723,114 +761,127 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
         child: ResponsiveBody(
           maxWidth: 600,
           child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: accuracy >= 70 ? Colors.green.shade50 : Colors.orange.shade50,
-                  shape: BoxShape.circle,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: accuracy >= 70
+                        ? Colors.green.shade50
+                        : Colors.orange.shade50,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    accuracy >= 70 ? '🎯' : '💪',
+                    style: const TextStyle(fontSize: 60),
+                  ),
                 ),
-                child: Text(
-                  accuracy >= 70 ? '🎯' : '💪',
-                  style: const TextStyle(fontSize: 60),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                accuracy >= 70 ? '¡Muy bien!' : '¡Sigue practicando!',
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Has repasado ${questions.length} errores',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: context.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 32),
-              // Estadísticas
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: context.cardColor,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(context.isDark ? 0.15 : 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildStatColumn(
-                      icon: Icons.check_circle,
-                      value: '$correctAnswers',
-                      label: 'Correctas',
-                      color: Colors.green,
-                    ),
-                    Container(width: 1, height: 50, color: context.dividerClr),
-                    _buildStatColumn(
-                      icon: Icons.percent,
-                      value: '$accuracy%',
-                      label: 'Precisión',
-                      color: Colors.blue,
-                    ),
-                    Container(width: 1, height: 50, color: context.dividerClr),
-                    _buildStatColumn(
-                      icon: Icons.error_outline,
-                      value: '$remainingErrors',
-                      label: 'Pendientes',
-                      color: Colors.red,
-                    ),
-                  ],
-                ),
-              ),
-              PracticeXpCapNotice(result: _xpResult),
-              const SizedBox(height: 16),
-              if (remainingErrors > 0)
+                const SizedBox(height: 24),
                 Text(
-                  'Todavía tienes $remainingErrors ${remainingErrors == 1 ? 'error' : 'errores'} por corregir',
+                  accuracy >= 70 ? '¡Muy bien!' : '¡Sigue practicando!',
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Has repasado ${questions.length} errores',
                   style: TextStyle(
-                    color: Colors.orange.shade700,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    color: context.textSecondary,
                   ),
-                  textAlign: TextAlign.center,
                 ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                const SizedBox(height: 32),
+                // Estadísticas
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: context.cardColor,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: context.isDark ? 0.15 : 0.05,
+                        ),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  child: const Text(
-                    'CONTINUAR',
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildStatColumn(
+                        icon: Icons.check_circle,
+                        value: '$correctAnswers',
+                        label: 'Correctas',
+                        color: Colors.green,
+                      ),
+                      Container(
+                          width: 1, height: 50, color: context.dividerClr),
+                      _buildStatColumn(
+                        icon: Icons.percent,
+                        value: '$accuracy%',
+                        label: 'Precisión',
+                        color: Colors.blue,
+                      ),
+                      Container(
+                          width: 1, height: 50, color: context.dividerClr),
+                      _buildStatColumn(
+                        icon: Icons.error_outline,
+                        value: '$remainingErrors',
+                        label: 'Pendientes',
+                        color: Colors.red,
+                      ),
+                    ],
+                  ),
+                ),
+                PracticeXpCapNotice(result: _xpResult),
+                PracticeSaveStatus(
+                  isSaving: _isSavingProgress,
+                  errorMessage: _saveError,
+                  onRetry: _saveProgress,
+                ),
+                const SizedBox(height: 16),
+                if (remainingErrors > 0)
+                  Text(
+                    'Todavía tienes $remainingErrors ${remainingErrors == 1 ? 'error' : 'errores'} por corregir',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      color: Colors.orange.shade700,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isSavingProgress || _saveError != null
+                        ? null
+                        : () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: const Text(
+                      'CONTINUAR',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );

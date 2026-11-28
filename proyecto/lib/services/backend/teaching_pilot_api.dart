@@ -9,6 +9,16 @@ import 'session_token_provider.dart';
 typedef PilotJson = Map<String, dynamic>;
 const teachingProject = 'demo-apugo-teaching';
 
+abstract interface class TeachingAccess {
+  Stream<BackendSession?> get sessions;
+  Future<String> role(BackendSession session);
+  Future<PilotJson> request(BackendSession session, String path,
+      {String method, PilotJson? body, String? cursor});
+  Future<void> signIn(String account, String password);
+  Future<void> signOut();
+  Future<void> dispose();
+}
+
 bool resolveTeachingPilot({
   required String flag,
   required bool debug,

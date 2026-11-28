@@ -7,7 +7,8 @@ class AppColors {
   static const Color success = Color(0xFF58CC02);
   static const Color error = Color(0xFFFF4B4B);
   static const Color warning = Color(0xFFFFD700);
-  
+  static const Color info = Color(0xFF1CB0F6);
+
   // Colores modo claro
   static const Color lightBackground = Color(0xFFF7F7F7);
   static const Color lightSurface = Colors.white;
@@ -17,7 +18,7 @@ class AppColors {
   static const Color lightBorder = Color(0xFFE0E0E0);
   static const Color lightNavBar = Colors.white;
   static const Color lightSidebar = Color(0xFFF5F5F5);
-  
+
   // Colores modo oscuro
   static const Color darkBackground = Color(0xFF131F24);
   static const Color darkSurface = Color(0xFF1A2C34);
@@ -27,7 +28,7 @@ class AppColors {
   static const Color darkBorder = Color(0xFF2D4A54);
   static const Color darkNavBar = Color(0xFF1A2C34);
   static const Color darkSidebar = Color(0xFF1A2C34);
-  
+
   // Legacy - para compatibilidad
   static const Color successLight = Color(0xFFD7FFB8);
   static const Color errorLight = Color(0xFFFFDFE0);
@@ -90,7 +91,7 @@ class AppTheme {
       iconTheme: const IconThemeData(color: AppColors.lightTextPrimary),
     );
   }
-  
+
   // Tema oscuro
   static ThemeData get darkTheme {
     return ThemeData(
@@ -110,7 +111,7 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.darkBorder.withOpacity(0.3)),
+          side: BorderSide(color: AppColors.darkBorder.withValues(alpha: 0.3)),
         ),
       ),
       appBarTheme: const AppBarTheme(
@@ -143,7 +144,7 @@ class AppTheme {
       iconTheme: const IconThemeData(color: AppColors.darkTextPrimary),
     );
   }
-  
+
   // Legacy - para compatibilidad
   static ThemeData get theme => lightTheme;
 }
@@ -151,16 +152,27 @@ class AppTheme {
 /// Extension para acceder fácilmente a colores temáticos
 extension ThemeColors on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
-  Color get scaffoldBg => isDark ? AppColors.darkBackground : AppColors.lightBackground;
-  Color get surfaceColor => isDark ? AppColors.darkSurface : AppColors.lightSurface;
+  Color get scaffoldBg =>
+      isDark ? AppColors.darkBackground : AppColors.lightBackground;
+  Color get surfaceColor =>
+      isDark ? AppColors.darkSurface : AppColors.lightSurface;
   Color get cardColor => isDark ? AppColors.darkCard : AppColors.lightCard;
-  Color get textPrimary => isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-  Color get textSecondary => isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-  Color get borderColor => isDark ? AppColors.darkBorder : AppColors.lightBorder;
-  Color get fieldColor => isDark ? Colors.white.withOpacity(0.08) : Colors.grey.shade100;
-  Color get subtleBg => isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade50;
-  Color get dividerClr => isDark ? AppColors.darkBorder.withOpacity(0.5) : Colors.grey.shade200;
-  Color get iconDefault => isDark ? AppColors.darkTextSecondary : Colors.grey.shade600;
+  Color get textPrimary =>
+      isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+  Color get textSecondary =>
+      isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+  Color get borderColor =>
+      isDark ? AppColors.darkBorder : AppColors.lightBorder;
+  Color get fieldColor =>
+      isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100;
+  Color get subtleBg =>
+      isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade50;
+  Color get dividerClr => isDark
+      ? AppColors.darkBorder.withValues(alpha: 0.5)
+      : Colors.grey.shade200;
+  Color get iconDefault =>
+      isDark ? AppColors.darkTextSecondary : Colors.grey.shade600;
   Color get sheetBg => isDark ? AppColors.darkSurface : Colors.white;
-  Color get handleColor => isDark ? Colors.white.withOpacity(0.3) : Colors.grey.shade300;
+  Color get handleColor =>
+      isDark ? Colors.white.withValues(alpha: 0.3) : Colors.grey.shade300;
 }

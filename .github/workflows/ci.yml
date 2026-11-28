@@ -97,7 +97,7 @@ jobs:
         run: npm run build
       - name: Unit and OpenAPI tests
         run: npm test
-      - name: Tutor tests with simulated upstream failures
+      - name: Tutor proxy privacy and provider failure tests
         run: node --test ../api/*.test.js
       - name: Jest and Sprint 2 coverage
         run: npm run test:coverage

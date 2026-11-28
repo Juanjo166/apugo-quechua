@@ -7,6 +7,23 @@ servers:
 security:
   - FirebaseBearer: []
 paths:
+  /me:
+    get:
+      operationId: whoAmI
+      description: Rol propio en el piloto, o null si la cuenta no esta inscrita.
+      responses:
+        '200':
+          description: Rol resuelto para la cuenta autenticada.
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    properties:
+                      role: {allOf: [{$ref: '#/components/schemas/Role'}], nullable: true}
+                    required: [role]
+                required: [data]
+        default: {$ref: '#/components/responses/Error'}
   /admin/accounts:
     get:
       operationId: listPilotAccounts

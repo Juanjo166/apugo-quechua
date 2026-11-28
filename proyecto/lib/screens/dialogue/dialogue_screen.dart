@@ -28,8 +28,9 @@ class _DialogueScreenState extends State<DialogueScreen>
   int _totalChoices = 0;
   bool _showFeedback = false;
   bool _isCorrect = false;
+  bool _isFinishing = false;
   final ScrollController _scrollController = ScrollController();
-  List<Map<String, dynamic>> _conversationHistory = [];
+  final List<Map<String, dynamic>> _conversationHistory = [];
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
@@ -125,6 +126,9 @@ class _DialogueScreenState extends State<DialogueScreen>
   }
 
   void _finishDialogue() async {
+    if (_isFinishing) return;
+    setState(() => _isFinishing = true);
+
     // Calcular XP basado en respuestas correctas
     final dialogue = DialogueData.dialogues.firstWhere(
       (d) => d['id'] == widget.dialogueId,
@@ -140,10 +144,25 @@ class _DialogueScreenState extends State<DialogueScreen>
 
     // Guardar XP. completeDialogue reduce la recompensa si ya se había hecho.
     final firestoreService = FirestoreService();
-    await firestoreService.completeDialogue(
-      dialogueId: widget.dialogueId,
-      xpEarned: earnedXp,
-    );
+    late final int grantedXp;
+    try {
+      grantedXp = await firestoreService.completeDialogue(
+        dialogueId: widget.dialogueId,
+        xpEarned: earnedXp,
+      );
+    } catch (e) {
+      debugPrint('Error guardando diálogo: $e');
+      if (!mounted) return;
+      setState(() => _isFinishing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No pudimos guardar el diálogo. Revisa tu conexión e inténtalo de nuevo.',
+          ),
+        ),
+      );
+      return;
+    }
 
     if (!mounted) return;
 
@@ -151,15 +170,16 @@ class _DialogueScreenState extends State<DialogueScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _buildCompletionDialog(earnedXp),
+      builder: (context) => _buildCompletionDialog(grantedXp),
     );
 
     AudioService().playLessonComplete();
   }
 
   Widget _buildCompletionDialog(int earnedXp) {
-    final percentage =
-        _totalChoices == 0 ? 0 : (_correctAnswers / _totalChoices * 100).round();
+    final percentage = _totalChoices == 0
+        ? 0
+        : (_correctAnswers / _totalChoices * 100).round();
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -173,10 +193,9 @@ class _DialogueScreenState extends State<DialogueScreen>
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color:
-                    percentage >= 70
-                        ? Colors.green.withOpacity(0.2)
-                        : Colors.orange.withOpacity(0.2),
+                color: percentage >= 70
+                    ? Colors.green.withValues(alpha: 0.2)
+                    : Colors.orange.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -272,7 +291,8 @@ class _DialogueScreenState extends State<DialogueScreen>
             color: color,
           ),
         ),
-        Text(label, style: TextStyle(fontSize: 12, color: context.textSecondary)),
+        Text(label,
+            style: TextStyle(fontSize: 12, color: context.textSecondary)),
       ],
     );
   }
@@ -307,7 +327,8 @@ class _DialogueScreenState extends State<DialogueScreen>
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: progress,
-                backgroundColor: context.isDark ? Colors.grey.shade700 : Colors.grey[300],
+                backgroundColor:
+                    context.isDark ? Colors.grey.shade700 : Colors.grey[300],
                 valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
                 minHeight: 6,
               ),
@@ -319,24 +340,24 @@ class _DialogueScreenState extends State<DialogueScreen>
       body: ResponsiveBody(
         maxWidth: 600,
         child: Column(
-        children: [
-          // Historial de conversación
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(16),
-              itemCount: _conversationHistory.length,
-              itemBuilder: (context, index) {
-                final item = _conversationHistory[index];
-                return _buildConversationItem(item);
-              },
+          children: [
+            // Historial de conversación
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(16),
+                itemCount: _conversationHistory.length,
+                itemBuilder: (context, index) {
+                  final item = _conversationHistory[index];
+                  return _buildConversationItem(item);
+                },
+              ),
             ),
-          ),
 
-          // Área de interacción
-          if (currentStep != null) _buildInteractionArea(currentStep),
-        ],
-      ),
+            // Área de interacción
+            if (currentStep != null) _buildInteractionArea(currentStep),
+          ],
+        ),
       ),
     );
   }
@@ -359,9 +380,9 @@ class _DialogueScreenState extends State<DialogueScreen>
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.blue.withOpacity(0.1),
+        color: Colors.blue.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.blue.withOpacity(0.3)),
+        border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -393,11 +414,12 @@ class _DialogueScreenState extends State<DialogueScreen>
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: Colors.purple.withOpacity(0.2),
+              color: Colors.purple.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Center(
-              child: Text(item['avatar'] ?? '👤', style: const TextStyle(fontSize: 24)),
+              child: Text(item['avatar'] ?? '👤',
+                  style: const TextStyle(fontSize: 24)),
             ),
           ),
           const SizedBox(width: 8),
@@ -422,7 +444,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 5,
                         offset: const Offset(0, 2),
                       ),
@@ -464,7 +486,8 @@ class _DialogueScreenState extends State<DialogueScreen>
                       const SizedBox(height: 4),
                       Text(
                         item['spanish'],
-                        style: TextStyle(fontSize: 14, color: context.textSecondary),
+                        style: TextStyle(
+                            fontSize: 14, color: context.textSecondary),
                       ),
                     ],
                   ),
@@ -502,7 +525,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isCorrect ? Colors.green : Colors.orange,
+                    color: isCorrect ? AppColors.success : AppColors.error,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -521,7 +544,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                         item['spanish'],
                         style: TextStyle(
                           fontSize: 14,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                     ],
@@ -536,15 +559,14 @@ class _DialogueScreenState extends State<DialogueScreen>
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color:
-                  isCorrect
-                      ? Colors.green.withOpacity(0.2)
-                      : Colors.orange.withOpacity(0.2),
+              color: isCorrect
+                  ? AppColors.success.withValues(alpha: 0.2)
+                  : AppColors.error.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isCorrect ? Icons.check : Icons.close,
-              color: isCorrect ? Colors.green : Colors.orange,
+              color: isCorrect ? AppColors.success : AppColors.error,
             ),
           ),
         ],
@@ -574,7 +596,9 @@ class _DialogueScreenState extends State<DialogueScreen>
           color: context.cardColor,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(context.isDark ? 0.2 : 0.1),
+              color: Colors.black.withValues(
+                alpha: context.isDark ? 0.2 : 0.1,
+              ),
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),
@@ -645,10 +669,16 @@ class _DialogueScreenState extends State<DialogueScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _isCorrect ? Colors.green[50] : Colors.orange[50],
+        color: _isCorrect
+            ? (context.isDark
+                ? AppColors.success.withValues(alpha: 0.15)
+                : AppColors.successLight)
+            : (context.isDark
+                ? AppColors.error.withValues(alpha: 0.15)
+                : AppColors.errorLight),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, -5),
           ),
@@ -662,7 +692,7 @@ class _DialogueScreenState extends State<DialogueScreen>
               children: [
                 Icon(
                   _isCorrect ? Icons.check_circle : Icons.info,
-                  color: _isCorrect ? Colors.green : Colors.orange,
+                  color: _isCorrect ? AppColors.success : AppColors.error,
                   size: 28,
                 ),
                 const SizedBox(width: 12),
@@ -672,7 +702,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: _isCorrect ? Colors.green[800] : Colors.orange[800],
+                      color: _isCorrect ? AppColors.success : AppColors.error,
                     ),
                   ),
                 ),
@@ -690,7 +720,8 @@ class _DialogueScreenState extends State<DialogueScreen>
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _isCorrect ? Colors.green : Colors.orange,
+                  backgroundColor:
+                      _isCorrect ? AppColors.success : AppColors.error,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -723,7 +754,9 @@ class _DialogueScreenState extends State<DialogueScreen>
         color: context.cardColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(context.isDark ? 0.2 : 0.1),
+            color: Colors.black.withValues(
+              alpha: context.isDark ? 0.2 : 0.1,
+            ),
             blurRadius: 10,
             offset: const Offset(0, -5),
           ),
@@ -764,27 +797,26 @@ class _DialogueScreenState extends State<DialogueScreen>
   void _showExitConfirmation() {
     showDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('¿Salir del diálogo?'),
-            content: const Text('Perderás tu progreso en esta conversación.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  'Salir',
-                  style: TextStyle(color: Colors.red),
-                ),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: const Text('¿Salir del diálogo?'),
+        content: const Text('Perderás tu progreso en esta conversación.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
           ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context);
+            },
+            child: const Text(
+              'Salir',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

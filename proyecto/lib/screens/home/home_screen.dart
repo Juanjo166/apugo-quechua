@@ -45,6 +45,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     assert(widget.pages.length == 4);
     final showSidebar = ResponsiveUtils.showSidebar(context);
+    // El ranking se recarga al volver a su pestana.
+    final pages = [
+      for (final page in widget.pages)
+        page is LeaderboardScreen
+            ? LeaderboardScreen(isActive: _selectedIndex == 2)
+            : page,
+    ];
 
     // En tablet/desktop: usar WebLayout con sidebar
     if (showSidebar) {
@@ -59,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
           leaguePosition: 7,
           leagueName: 'Plata',
         ),
-        child: widget.pages[_selectedIndex],
+        child: pages[_selectedIndex],
       );
     }
 
@@ -74,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: _MobileHomePages(
         selectedIndex: _selectedIndex,
-        pages: widget.pages,
+        pages: pages,
       ),
       // Flutter lo eleva automáticamente por encima de la barra inferior.
       floatingActionButton: const ChatbotFab(),

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>ApuGO · API REST (OpenAPI)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css">
+  <style>
+    body { margin: 0; background: #fafafa; }
+    .topbar { display: none; }
+    .apugo-header { background: #58cc02; color: #fff; padding: 12px 24px; font: 600 18px system-ui, sans-serif; }
+    .apugo-header small { font-weight: 400; opacity: .9; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <div class="apugo-header">ApuGO · Documentacion REST <small>Sprint 2 · contratos OpenAPI 3.0.3</small></div>
+  <div id="swagger-ui"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js"></script>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('swagger-ui').innerHTML =
+        '<p style="font:16px system-ui;padding:24px">Abre esta pagina con el servidor: ' +
+        '<code>node tools/swagger/serve.mjs</code> y luego ' +
+        '<a href="http://127.0.0.1:8090">http://127.0.0.1:8090</a>.</p>';
+      throw new Error('Swagger UI requiere el servidor local.');
+    }
+    window.ui = SwaggerUIBundle({
+      urls: [
+        { name: 'API general (cuentas, catalogo, progreso, recompensas, ranking)', url: 'contracts/general.json' },
+        { name: 'Modulo docente y administracion', url: 'contracts/docente.json' },
+      ],
+      dom_id: '#swagger-ui',
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+      layout: 'StandaloneLayout',
+      deepLinking: true,
+      // Sin validador externo: no enviar el contrato a validator.swagger.io.
+      validatorUrl: null,
+      // Solo documentacion: "Try it out" fallaria por CORS y Bearer de Firebase.
+      supportedSubmitMethods: [],
+    });
+  </script>
+</body>
+</html>

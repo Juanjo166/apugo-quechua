@@ -65,8 +65,10 @@ test('T02: administracion docente con HTTP y PostgreSQL', async t => {
       const accounts = (await expect('/admin/accounts', 'adminA', 200)).data;
       assert.equal(accounts.length, fixture.accounts.length);
       assert.deepEqual(Object.keys(accounts[0]).sort(), ['id', 'role', 'status', 'version']);
+      assert.deepEqual((await expect('/me', 'adminA', 200)).data, { role: 'admin' });
+      assert.deepEqual((await expect('/me', 'unenrolled', 200)).data, { role: null });
       const contract = await expect('/openapi.json', 'adminA', 200);
-      assert.deepEqual(Object.keys(contract.paths), ['/admin/accounts', '/admin/accounts/{id}', '/admin/groups',
+      assert.deepEqual(Object.keys(contract.paths), ['/me', '/admin/accounts', '/admin/accounts/{id}', '/admin/groups',
         '/admin/groups/{id}', '/admin/audit', '/teacher/groups', '/teacher/content',
         '/teacher/content/{id}', '/teacher/content/{id}/state', '/teacher/assignments', '/teacher/groups/{id}/report',
         '/student/assignments', '/student/assignments/{id}', '/student/assignments/{id}/submission']);

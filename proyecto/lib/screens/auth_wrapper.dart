@@ -11,6 +11,7 @@ import '../services/backend/backend_config.dart';
 import '../services/backend/backend_failure.dart';
 import '../services/backend/firebase_session_token_provider.dart';
 import '../services/backend/prepare_account_access.dart';
+import '../services/backend/teacher_access.dart';
 import '../services/firestore_service.dart';
 import '../services/offline_progress_store.dart';
 import '../widgets/profile_access_gate.dart';
@@ -89,6 +90,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
           .createUserProfile(user, requireServer: _offlineEnabled)
           .timeout(const Duration(seconds: 15)),
     );
+    if (config.isEnabled) {
+      await TeacherAccess()
+          .refresh(RealTeachingAccess(_auth, _tokens, config), session);
+    } else {
+      TeacherAccess().clear();
+    }
     if (!mounted || !_offlineEnabled || !_tokens.isCurrent(session)) return;
     unawaited(_progressUpdates?.cancel());
     _progressUpdates =

@@ -6,6 +6,7 @@ export interface AppConfig {
   lessonCompletionTrial?: boolean;
   teachingPilot?: boolean;
   swaggerUi?: boolean;
+  teachingPilotSynthetic?: boolean;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -58,17 +59,26 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     }
   }
   const teaching = env.TEACHING_PILOT;
-  if (teaching !== undefined) {
+  if (teaching === 'local-synthetic') {
     const url = new URL(databaseUrl!);
-    if (teaching !== 'local-synthetic' || env.NODE_ENV !== 'test' || trial !== undefined ||
+    if (env.NODE_ENV !== 'test' || trial !== undefined ||
         firebaseProjectId !== 'demo-apugo-teaching' || Number(rawPort) !== 3002 ||
         env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099' ||
         env.GOOGLE_APPLICATION_CREDENTIALS || env.FIREBASE_CONFIG ||
         allowedOrigins.length !== 1 || allowedOrigins[0] !== 'http://127.0.0.1:8081' ||
         url.hostname !== '127.0.0.1' || !url.port || url.pathname !== '/apugo_teaching_pilot_test' ||
         url.search || url.hash) {
-      throw new Error('TEACHING_PILOT requiere Auth Emulator y PostgreSQL dedicado en loopback.');
+      throw new Error('TEACHING_PILOT=local-synthetic requiere Auth Emulator y PostgreSQL dedicado en loopback.');
     }
+  } else if (teaching === 'local-integrated') {
+    // Modulo docente conviviendo con el resto del backend local, verificando
+    // tokens reales (ManagedFirebaseIdentityVerifier con teachingPilot=false).
+    if (!['development', 'test'].includes(env.NODE_ENV ?? '') || trial !== undefined ||
+        env.FIREBASE_AUTH_EMULATOR_HOST) {
+      throw new Error('TEACHING_PILOT=local-integrated no admite el Auth Emulator ni combinarse con LESSON_COMPLETION_TRIAL.');
+    }
+  } else if (teaching !== undefined) {
+    throw new Error('TEACHING_PILOT debe ser "local-synthetic" o "local-integrated".');
   }
   const swaggerUi = env.APUGO_SWAGGER_UI;
   if (swaggerUi !== undefined && swaggerUi !== '0' &&
@@ -76,6 +86,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     throw new Error('APUGO_SWAGGER_UI=1 solo esta disponible en development o test.');
   }
   return { port: Number(rawPort), databaseUrl: databaseUrl!, allowedOrigins, firebaseProjectId,
-    lessonCompletionTrial: trial !== undefined, ...(teaching !== undefined ? { teachingPilot: true } : {}),
+    lessonCompletionTrial: trial !== undefined,
+    ...(teaching !== undefined ? { teachingPilot: true, teachingPilotSynthetic: teaching === 'local-synthetic' } : {}),
     ...(swaggerUi === '1' ? { swaggerUi: true } : {}) };
 }

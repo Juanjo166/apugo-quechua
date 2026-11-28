@@ -21,11 +21,10 @@ class ChatbotService {
 
   /// Base del endpoint.
   ///
-  /// Vacío en web significa ruta relativa: en producción la app y la función
-  /// comparten origen, así que no hace falta conocer el dominio ni lidiar con
-  /// CORS. Para móvil, escritorio o `flutter run -d chrome` hay que pasar
-  /// `--dart-define=CHATBOT_API_BASE=https://tu-dominio.vercel.app`.
-  static const String _apiBase =
+  /// Web usa la ruta relativa en producción. Las apps nativas apuntan al
+  /// deployment público; CHATBOT_API_BASE permite usar otro entorno.
+  static const String _defaultApiBase = 'https://apugo-quechua.vercel.app';
+  static const String _configuredApiBase =
       String.fromEnvironment('CHATBOT_API_BASE', defaultValue: '');
 
   /// Espera mínima entre mensajes. Es el freno de consumo del free tier de
@@ -59,11 +58,16 @@ class ChatbotService {
     _lastSentAt = null;
   }
 
-  static Uri endpoint() => Uri.parse(
-        _apiBase.isEmpty && kIsWeb
-            ? '/api/chatbot'
-            : '${_apiBase.isEmpty ? '' : _apiBase}/api/chatbot',
-      );
+  static Uri endpoint() {
+    if (_configuredApiBase.isEmpty && kIsWeb) {
+      return Uri.parse('/api/chatbot');
+    }
+
+    final base = _configuredApiBase.isEmpty
+        ? _defaultApiBase
+        : _configuredApiBase.trim().replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse('$base/api/chatbot');
+  }
 
   /// Historial que se envía al modelo: sin los mensajes de error, porque no
   /// son parte de la conversación real.
@@ -109,8 +113,8 @@ class ChatbotService {
           .timeout(_timeout);
 
       reply = _parseResponse(response.statusCode, response.body);
-    } catch (e) {
-      debugPrint('Error hablando con el tutor: $e');
+    } catch (_) {
+      debugPrint('Error hablando con el tutor.');
       reply = const ChatMessage.error(
         'No pude conectar con el tutor. Revisa tu conexión e inténtalo de nuevo.',
       );

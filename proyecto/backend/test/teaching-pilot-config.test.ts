@@ -20,3 +20,19 @@ test('piloto docente exige configuracion sintetica y separada', () => {
     assert.throws(() => loadConfig({ ...env, ...change }));
   }
 });
+
+test('TEACHING_PILOT=local-integrated convive con el resto del backend local', () => {
+  const env = {
+    NODE_ENV: 'development', TEACHING_PILOT: 'local-integrated', PORT: '3000',
+    FIREBASE_PROJECT_ID: 'apugo-a6a3e',
+    DATABASE_URL: 'postgresql://apugo:apugo-local-only@127.0.0.1:5433/apugo',
+    CORS_ALLOWED_ORIGINS: 'http://localhost:8080',
+  };
+  const config = loadConfig(env);
+  assert.equal(config.teachingPilot, true);
+  assert.equal(config.teachingPilotSynthetic, false);
+  for (const change of [{ FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' },
+    { LESSON_COMPLETION_TRIAL: 'local-synthetic' }, { NODE_ENV: 'production' }]) {
+    assert.throws(() => loadConfig({ ...env, ...change }));
+  }
+});

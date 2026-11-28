@@ -158,7 +158,7 @@ void main() {
     ]));
     await tester.pumpAndSettle();
     expect(find.text('Mis evaluaciones'), findsOneWidget);
-    expect(find.text('No hay registros para mostrar.'), findsOneWidget);
+    expect(find.text('Sin registros'), findsOneWidget);
     expect(find.textContaining('privado'), findsNothing);
     expect(find.text('Mis grupos'), findsNothing);
   });
@@ -307,7 +307,8 @@ void main() {
 
     expect(tester.takeException(), isNull);
     final dialog = find.byType(AlertDialog);
-    final fields = find.descendant(of: dialog, matching: find.byType(TextField));
+    final fields =
+        find.descendant(of: dialog, matching: find.byType(TextField));
     expect(fields, findsNWidgets(3));
     await tester.enterText(fields.at(0), 'Selecciona A');
     await tester.enterText(fields.at(1), 'A');
@@ -316,6 +317,23 @@ void main() {
 
     expect(dialog, findsNothing);
     expect(find.text('Selecciona A'), findsOneWidget);
+  });
+
+  testWidgets(
+      'agregar pregunta a una evaluacion nueva no choca con la respuesta correcta',
+      (tester) async {
+    final access = _Access((_, path, method, body) async => page([]));
+    await _mount(tester, access, owner);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Nuevo contenido');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Evaluación').last);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Agregar pregunta');
+    expect(tester.takeException(), isNull);
+    expect(find.text('Pregunta'), findsOneWidget);
+    expect(find.text('Respuesta correcta'), findsOneWidget);
   });
 
   testWidgets('cambiar de cuenta elimina el dialogo y el borrador anterior',
