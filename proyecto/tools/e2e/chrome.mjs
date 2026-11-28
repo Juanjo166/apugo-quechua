@@ -31,7 +31,7 @@ export async function launchChrome(executable, profile, origin) {
     const tab = await until('pestana Flutter', async () => {
       try {
         const response = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(2000) });
-        return (await response.json()).find(t => t.type === 'page' && t.url === origin);
+        return (await response.json()).find(t => t.type === 'page' && t.url.startsWith(origin));
       } catch { return null; }
     });
     socket = new WebSocket(tab.webSocketDebuggerUrl);
