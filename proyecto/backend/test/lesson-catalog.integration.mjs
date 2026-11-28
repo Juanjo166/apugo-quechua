@@ -137,8 +137,8 @@ const appConfig = databaseUrl => ({
   port: 3000, databaseUrl, firebaseProjectId: 'apugo-test', allowedOrigins: [allowedOrigin],
 });
 
-async function withApi(config, run) {
-  const app = await createApp(config);
+async function withApi(config, run, overrides) {
+  const app = await createApp(config, undefined, overrides);
   try {
     await app.listen(0, '127.0.0.1');
     await run(`http://127.0.0.1:${app.getHttpServer().address().port}`);
@@ -161,6 +161,7 @@ test('catalogo HTTP publico con PostgreSQL real, paridad, CORS y rechazo de un c
   await withTestSchema(async (pool, schema) => {
     const url = new URL(process.env.TEST_DATABASE_URL);
     url.searchParams.set('options', `-c search_path=${schema}`);
+    let clock = 0;
     await withApi(appConfig(url.href), async base => {
       const endpoint = base + catalogPath;
       await assertError(await fetch(endpoint), 503, 'catalog_unavailable');
@@ -168,6 +169,7 @@ test('catalogo HTTP publico con PostgreSQL real, paridad, CORS y rechazo de un c
       const response = await fetch(endpoint, { headers: { Origin: allowedOrigin } });
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal(response.headers.get('x-catalog-cache'), 'MISS');
       assert.equal(response.headers.get('access-control-allow-origin'), allowedOrigin);
       assert.deepEqual(await response.json(), { data: catalog });
       const denied = await fetch(endpoint, { headers: { Origin: 'https://other.example' } });
@@ -181,9 +183,14 @@ test('catalogo HTTP publico con PostgreSQL real, paridad, CORS y rechazo de un c
       await assertError(await fetch(endpoint + '?unit=1'), 400, 'bad_request');
       await assertError(await fetch(base + '/api/v1/me'), 401, 'missing_token');
       await pool.query('DELETE FROM course_lessons WHERE id=30');
+      const cached = await fetch(endpoint);
+      assert.equal(cached.status, 200);
+      assert.equal(cached.headers.get('x-catalog-cache'), 'HIT');
+      assert.deepEqual(await cached.json(), { data: catalog });
+      clock += 60_000;
       await assertError(await fetch(endpoint), 503, 'catalog_unavailable');
       assert.equal((await pool.query('SELECT count(*)::int AS total FROM app_users')).rows[0].total, 0);
-    });
+    }, { catalogCacheClock: () => clock });
   });
 });
 

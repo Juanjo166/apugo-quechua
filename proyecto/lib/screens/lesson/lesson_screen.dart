@@ -665,7 +665,9 @@ class _LessonScreenState extends State<LessonScreen>
                   : () {
                       if (!showResult) {
                         if (q['type'] == 'sentence') {
-                          checkAnswer(selectedWords.join(' '));
+                          if (selectedWords.isNotEmpty) {
+                            checkAnswer(selectedWords.join(' '));
+                          }
                         } else if (selectedAnswer != null) {
                           checkAnswer(selectedAnswer!);
                         }

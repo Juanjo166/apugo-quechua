@@ -105,6 +105,7 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
   let available = true;
   let mode = 'active';
   let catalogMode = 'complete';
+  let catalogTime = 0;
   let progressMode = 'complete';
   const account = { id: '11111111-1111-4111-8111-111111111111', role: 'student', status: 'active', createdAt: new Date('2026-11-09T12:00:00.000Z') };
   const getAccount = async () => {
@@ -121,6 +122,7 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
       return { uid: 'synthetic' };
     } },
     accounts: { findByFirebaseUid: getAccount, provision: getAccount },
+    catalogCacheClock: () => catalogTime,
     catalog: { list: async () => {
       if (catalogMode === 'database') throw new CatalogStorageUnavailable();
       if (catalogMode === 'unexpected') throw new Error('private-catalog-detail');
@@ -140,11 +142,14 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
   try {
     await app.listen(0, '127.0.0.1');
     const base = `http://127.0.0.1:${app.getHttpServer().address().port}`;
-    async function check(path, method, status, code, token = 'valid', extra = {}) {
+    async function check(path, method, status, code, token = 'valid', { catalogCache, ...extra } = {}) {
       const response = await fetch(base + path, { method: method.toUpperCase(),
         ...extra, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra.headers } });
       assert.equal(response.status, status);
       assert.equal(response.headers.get('cache-control'), 'no-store');
+      if (path.startsWith('/api/v1/catalog/lessons')) {
+        assert.equal(response.headers.get('x-catalog-cache'), catalogCache ?? null);
+      }
       const body = await response.json();
       const validate = ajv.compile(schemaFor(path.split('?')[0], method, String(status)));
       assert.ok(validate(body), JSON.stringify(validate.errors));
@@ -160,8 +165,10 @@ test('Respuestas HTTP reales cumplen OpenAPI; identidad y persistencia simuladas
     }
     assert.deepEqual(await check('/openapi.json', 'get', 200, null, ''), source);
     const catalogPath = '/api/v1/catalog/lessons';
-    assert.deepEqual(await check(catalogPath, 'get', 200, null, ''), { data: catalogFixture });
+    assert.deepEqual(await check(catalogPath, 'get', 200, null, '', { catalogCache: 'MISS' }), { data: catalogFixture });
+    assert.deepEqual(await check(catalogPath, 'get', 200, null, '', { catalogCache: 'HIT' }), { data: catalogFixture });
     await check(`${catalogPath}?unit=1`, 'get', 400, 'bad_request', '');
+    catalogTime += 60_000;
     catalogMode = 'incomplete';
     await check(catalogPath, 'get', 503, 'catalog_unavailable', '');
     catalogMode = 'database';

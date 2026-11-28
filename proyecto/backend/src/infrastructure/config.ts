@@ -5,6 +5,7 @@ export interface AppConfig {
   firebaseProjectId: string;
   lessonCompletionTrial?: boolean;
   teachingPilot?: boolean;
+  swaggerUi?: boolean;
   teachingPilotSynthetic?: boolean;
 }
 
@@ -79,7 +80,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   } else if (teaching !== undefined) {
     throw new Error('TEACHING_PILOT debe ser "local-synthetic" o "local-integrated".');
   }
+  const swaggerUi = env.APUGO_SWAGGER_UI;
+  if (swaggerUi !== undefined && swaggerUi !== '0' &&
+      (swaggerUi !== '1' || !['development', 'test'].includes(env.NODE_ENV ?? ''))) {
+    throw new Error('APUGO_SWAGGER_UI=1 solo esta disponible en development o test.');
+  }
   return { port: Number(rawPort), databaseUrl: databaseUrl!, allowedOrigins, firebaseProjectId,
     lessonCompletionTrial: trial !== undefined,
-    ...(teaching !== undefined ? { teachingPilot: true, teachingPilotSynthetic: teaching === 'local-synthetic' } : {}) };
+    ...(teaching !== undefined ? { teachingPilot: true, teachingPilotSynthetic: teaching === 'local-synthetic' } : {}),
+    ...(swaggerUi === '1' ? { swaggerUi: true } : {}) };
 }

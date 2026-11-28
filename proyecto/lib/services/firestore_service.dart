@@ -183,9 +183,14 @@ class FirestoreService {
   // ==================== USUARIO ====================
 
   /// Crea o actualiza el perfil del usuario en Firestore
-  Future<void> createUserProfile(User user) async {
+  Future<void> createUserProfile(User user, {bool requireServer = false}) async {
     final docRef = _usersCollection.doc(user.uid);
-    final doc = await docRef.get();
+    final doc = requireServer
+        ? await docRef
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 5))
+        : await docRef.get();
+    if (currentUserId != user.uid) return;
 
     if (!doc.exists) {
       // Usuario nuevo - crear documento
@@ -207,6 +212,13 @@ class FirestoreService {
     // los usuarios creados antes de que existiera la coleccion.
     await syncLeaderboardEntry(expectedUid: user.uid);
   }
+
+  Stream<UserProgress> confirmedProgressStream(String uid) => _usersCollection
+      .doc(uid)
+      .snapshots(includeMetadataChanges: true)
+      .where((doc) => doc.exists && !doc.metadata.isFromCache &&
+          !doc.metadata.hasPendingWrites && currentUserId == uid)
+      .map((doc) => UserProgress.fromFirestore(doc.data()!, uid));
 
   /// Verifica si la racha se rompió (pasó más de 1 día sin actividad)
   /// Si se rompió, la pone en 0

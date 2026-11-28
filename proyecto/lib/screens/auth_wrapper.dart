@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../models/user_progress.dart';
 import '../services/backend/backend_account_repository.dart';
 import '../services/backend/backend_api_client.dart';
 import '../services/backend/backend_config.dart';
@@ -11,6 +13,7 @@ import '../services/backend/firebase_session_token_provider.dart';
 import '../services/backend/prepare_account_access.dart';
 import '../services/backend/teacher_access.dart';
 import '../services/firestore_service.dart';
+import '../services/offline_progress_store.dart';
 import '../widgets/profile_access_gate.dart';
 import 'auth/login_screen.dart';
 import 'home/home_screen.dart';
@@ -26,6 +29,20 @@ class _AuthWrapperState extends State<AuthWrapper> {
   late final FirebaseAuth _auth;
   late final Stream<({User? user, int generation})> _authChanges;
   late final FirebaseSessionTokenProvider _tokens;
+  static const _offlineStore = OfflineProgressStore();
+  StreamSubscription<UserProgress>? _progressUpdates;
+  Future<void> _cacheWrites = Future.value();
+
+  bool get _offlineEnabled =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  String get _project => _auth.app.options.projectId;
+
+  void _enqueueCache(Future<void> Function() operation) {
+    _cacheWrites = _cacheWrites.then((_) => operation()).catchError((Object _) {
+      // Offline storage is optional and must not block online access.
+    });
+  }
 
   @override
   void initState() {
@@ -36,6 +53,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
     String? previousUid;
     _authChanges = _auth.authStateChanges().map((user) {
       if (user?.uid != previousUid) {
+        final oldUid = previousUid;
+        unawaited(_progressUpdates?.cancel());
+        _progressUpdates = null;
+        if (_offlineEnabled && oldUid != null) {
+          _enqueueCache(() => _offlineStore.remove(_project, oldUid));
+        }
         generation++;
         previousUid = user?.uid;
       }
@@ -45,6 +68,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   @override
   void dispose() {
+    unawaited(_progressUpdates?.cancel());
     unawaited(_tokens.dispose());
     super.dispose();
   }
@@ -63,7 +87,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       tokens: _tokens,
       bootstrap: config.isEnabled ? repository.bootstrap : null,
       prepareProfile: () => FirestoreService()
-          .createUserProfile(user)
+          .createUserProfile(user, requireServer: _offlineEnabled)
           .timeout(const Duration(seconds: 15)),
     );
     if (config.isEnabled) {
@@ -72,6 +96,28 @@ class _AuthWrapperState extends State<AuthWrapper> {
     } else {
       TeacherAccess().clear();
     }
+    if (!mounted || !_offlineEnabled || !_tokens.isCurrent(session)) return;
+    unawaited(_progressUpdates?.cancel());
+    _progressUpdates =
+        FirestoreService().confirmedProgressStream(user.uid).listen((progress) {
+      _enqueueCache(() async {
+        if (!mounted || !_tokens.isCurrent(session)) return;
+        await _offlineStore.write(
+            _project,
+            user.uid,
+            OfflineProgress(
+              totalXp: progress.totalXp,
+              completedLessons: progress.completedLessonsCount,
+            ));
+      });
+    }, onError: (Object _) {});
+  }
+
+  Future<OfflineProgress?> _readOffline(String uid) async {
+    final session = _tokens.captureSession();
+    if (session == null || session.uid != uid) return null;
+    final progress = await _offlineStore.read(_project, uid);
+    return mounted && _tokens.isCurrent(session) ? progress : null;
   }
 
   @override
@@ -93,6 +139,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
         return ProfileAccessGate(
           key: ValueKey((user.uid, snapshot.data!.generation)),
           prepare: () => _prepare(user),
+          loadOfflineProgress:
+              _offlineEnabled ? () => _readOffline(user.uid) : null,
           onSignOut: _auth.signOut,
           homeBuilder: (_) => const HomeScreen(),
         );

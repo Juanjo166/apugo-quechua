@@ -295,6 +295,30 @@ void main() {
     expect(find.text('Orden 0 · Versión 2'), findsOneWidget);
   });
 
+  testWidgets('docente agrega una pregunta con la primera opcion correcta',
+      (tester) async {
+    final access = _Access((session, path, method, body) async {
+      expect(path, '/teacher/content');
+      return page([]);
+    });
+    await _mount(tester, access, owner);
+    await tap(tester, 'Nuevo contenido');
+    await tap(tester, 'Agregar pregunta');
+
+    expect(tester.takeException(), isNull);
+    final dialog = find.byType(AlertDialog);
+    final fields =
+        find.descendant(of: dialog, matching: find.byType(TextField));
+    expect(fields, findsNWidgets(3));
+    await tester.enterText(fields.at(0), 'Selecciona A');
+    await tester.enterText(fields.at(1), 'A');
+    await tester.enterText(fields.at(2), 'B');
+    await tap(tester, 'Aplicar');
+
+    expect(dialog, findsNothing);
+    expect(find.text('Selecciona A'), findsOneWidget);
+  });
+
   testWidgets(
       'agregar pregunta a una evaluacion nueva no choca con la respuesta correcta',
       (tester) async {

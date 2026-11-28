@@ -9,46 +9,48 @@ import '../leaderboard/leaderboard_screen.dart';
 import '../profile/profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.pages = const [
+      LearnScreen(),
+      PracticeScreen(),
+      LeaderboardScreen(),
+      ProfileScreen(),
+    ],
+  });
+
+  final List<Widget> pages;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> {
+  static const _navigation = [
+    (Icons.home_rounded, 'Aprender'),
+    (Icons.fitness_center_rounded, 'Practicar'),
+    (Icons.emoji_events_rounded, 'Ranking'),
+    (Icons.person_rounded, 'Perfil'),
+  ];
+
   int _selectedIndex = 0;
-  late PageController _pageController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController();
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
 
   void _onTap(int index) {
+    if (_selectedIndex == index) return;
     HapticFeedback.selectionClick();
     setState(() => _selectedIndex = index);
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
+    assert(widget.pages.length == 4);
     final showSidebar = ResponsiveUtils.showSidebar(context);
-    final pages = <Widget>[
-      const LearnScreen(),
-      const PracticeScreen(),
-      LeaderboardScreen(isActive: _selectedIndex == 2),
-      const ProfileScreen(),
+    // El ranking se recarga al volver a su pestana.
+    final pages = [
+      for (final page in widget.pages)
+        page is LeaderboardScreen
+            ? LeaderboardScreen(isActive: _selectedIndex == 2)
+            : page,
     ];
 
     // En tablet/desktop: usar WebLayout con sidebar
@@ -77,10 +79,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final isVeryCompact = screenWidth < 370;
 
     return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        children: pages,
+      body: _MobileHomePages(
+        selectedIndex: _selectedIndex,
+        pages: pages,
       ),
       // Flutter lo eleva automáticamente por encima de la barra inferior.
       floatingActionButton: const ChatbotFab(),
@@ -113,46 +114,67 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _NavBarItem(
-                icon: Icons.home_rounded,
-                label: 'Aprender',
-                isSelected: _selectedIndex == 0,
-                compact: isCompact,
-                veryCompact: isVeryCompact,
-                onTap: () => _onTap(0),
-              ),
-              _NavBarItem(
-                icon: Icons.fitness_center_rounded,
-                label: 'Practicar',
-                isSelected: _selectedIndex == 1,
-                compact: isCompact,
-                veryCompact: isVeryCompact,
-                onTap: () => _onTap(1),
-              ),
-              _NavBarItem(
-                icon: Icons.emoji_events_rounded,
-                label: 'Ranking',
-                isSelected: _selectedIndex == 2,
-                compact: isCompact,
-                veryCompact: isVeryCompact,
-                onTap: () => _onTap(2),
-              ),
-              _NavBarItem(
-                icon: Icons.person_rounded,
-                label: 'Perfil',
-                isSelected: _selectedIndex == 3,
-                compact: isCompact,
-                veryCompact: isVeryCompact,
-                onTap: () => _onTap(3),
-              ),
+              for (var index = 0; index < _navigation.length; index++)
+                Expanded(
+                  child: _NavBarItem(
+                    icon: _navigation[index].$1,
+                    label: _navigation[index].$2,
+                    isSelected: _selectedIndex == index,
+                    compact: isCompact,
+                    veryCompact: isVeryCompact,
+                    onTap: () => _onTap(index),
+                  ),
+                ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _MobileHomePages extends StatefulWidget {
+  const _MobileHomePages({required this.selectedIndex, required this.pages});
+
+  final int selectedIndex;
+  final List<Widget> pages;
+
+  @override
+  State<_MobileHomePages> createState() => _MobileHomePagesState();
+}
+
+class _MobileHomePagesState extends State<_MobileHomePages> {
+  late final PageController _controller = PageController(
+    initialPage: widget.selectedIndex,
+    keepPage: false,
+  );
+
+  @override
+  void didUpdateWidget(covariant _MobileHomePages oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex &&
+        _controller.hasClients) {
+      _controller.animateToPage(
+        widget.selectedIndex,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PageView(
+        controller: _controller,
+        physics: const NeverScrollableScrollPhysics(),
+        children: widget.pages,
+      );
 }
 
 class _NavBarItem extends StatefulWidget {
