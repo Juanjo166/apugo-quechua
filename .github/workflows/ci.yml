@@ -13,6 +13,9 @@ jobs:
     name: Flutter analysis and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: proyecto
     env:
       FLUTTER_VERSION: '3.41.4'
       FLUTTER_REVISION: ff37bef603469fb030f2b72995ab929ccfc227f0
@@ -36,7 +39,7 @@ jobs:
         run: flutter test --no-pub
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: backend/.nvmrc
+          node-version-file: proyecto/backend/.nvmrc
           package-manager-cache: false
       - name: Rewards lab IndexedDB smoke in Chrome
         timeout-minutes: 3
@@ -52,7 +55,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: backend
+        working-directory: proyecto/backend
     services:
       postgres:
         image: postgres:17-bookworm
@@ -73,9 +76,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: backend/.nvmrc
+          node-version-file: proyecto/backend/.nvmrc
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: proyecto/backend/package-lock.json
       - name: Install locked dependencies
         run: npm ci
       - name: Validate teaching pilot contract and fixtures
@@ -96,14 +99,14 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sprint-2-jest-coverage
-          path: backend/coverage/
+          path: proyecto/backend/coverage/
           if-no-files-found: error
       - name: PostgreSQL integration tests
         env:
           TEST_DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/apugo_test
         run: npm run test:integration
       - name: Firestore cutover rehearsal with PostgreSQL
-        working-directory: tools/rules-tests
+        working-directory: proyecto/tools/rules-tests
         env:
           TEST_DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/apugo_test
         run: |
