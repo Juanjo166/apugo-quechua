@@ -62,6 +62,17 @@ void main() {
     });
   });
 
+  test('TeacherAccess.refresh no falla si el backend no tiene modulo docente',
+      () async {
+    final config =
+        BackendConfig.parse('http://127.0.0.1:3000', allowLocalHttp: true);
+    final access =
+        _buildAccess(config, (request) async => http.Response('', 404));
+    final teacher = TeacherAccess()..role = 'admin';
+    await teacher.refresh(access, owner);
+    expect(teacher.role, isNull);
+  });
+
   test('sin backend configurado, request lanza disabled sin llamar a nadie',
       () async {
     final access = _buildAccess(

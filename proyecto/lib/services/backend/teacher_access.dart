@@ -149,7 +149,9 @@ class TeacherAccess {
       RealTeachingAccess access, BackendSession session) async {
     try {
       role = await access.whoAmI(session);
-    } on BackendFailure {
+    } catch (_) {
+      // Sin modulo docente (404), sin red o sin permiso: solo se oculta el
+      // panel; nunca debe bloquear el inicio de sesion del alumno.
       role = null;
     }
   }

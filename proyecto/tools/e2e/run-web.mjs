@@ -152,7 +152,7 @@ async function teacher(ui) {
   await click(/^Volver a la lista$/u); await click(evaluation); await expect(/Resultado: 1\/1/u);
   await ui.screenshot(join(report, 'teaching-receipt.png'));
   await signOut(); await enter(/^Estudiante sin grupo$/u);
-  await expect(/No hay registros para mostrar/u); await ui.absent(evaluation);
+  await expect(/Sin registros/u); await ui.absent(evaluation);
   await signOut(); await enter(/^Profesor A$/u);
   await click(/^Mis grupos$/u); await click(/^groupA$/u);
   await click(/^Estudiante 70000000-0000-4000-8000-000000000005/u);
