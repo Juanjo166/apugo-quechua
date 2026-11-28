@@ -1,19 +1,26 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../screens/offline/offline_study_screen.dart';
 import '../services/backend/backend_failure.dart';
+import '../services/offline_progress_store.dart';
 
 /// Inicio permanece fuera del arbol hasta preparar la cuenta.
 class ProfileAccessGate extends StatefulWidget {
   final Future<void> Function() prepare;
   final Future<void> Function() onSignOut;
   final WidgetBuilder homeBuilder;
+  final Future<OfflineProgress?> Function()? loadOfflineProgress;
 
   const ProfileAccessGate(
       {super.key,
       required this.prepare,
       required this.onSignOut,
-      required this.homeBuilder});
+      required this.homeBuilder,
+      this.loadOfflineProgress});
 
   @override
   State<ProfileAccessGate> createState() => _ProfileAccessGateState();
@@ -25,6 +32,8 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
   bool _signingOut = false;
   Object? _error;
   String? _signOutError;
+  OfflineProgress? _offlineProgress;
+  bool _studyingOffline = false;
 
   @override
   void initState() {
@@ -38,6 +47,8 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
       _ready = false;
       _error = null;
       _signOutError = null;
+      _offlineProgress = null;
+      _studyingOffline = false;
     });
     try {
       await widget.prepare();
@@ -48,9 +59,20 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
       });
     } catch (error) {
       if (!mounted) return;
+      OfflineProgress? offline;
+      final loadOffline = widget.loadOfflineProgress;
+      if (loadOffline != null && _canStudyOffline(error)) {
+        try {
+          offline = await loadOffline();
+        } catch (_) {
+          // A missing or unreadable cache leaves the original error visible.
+        }
+      }
+      if (!mounted) return;
       setState(() {
         _loading = false;
         _error = error;
+        _offlineProgress = offline;
       });
     }
   }
@@ -75,6 +97,16 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
   @override
   Widget build(BuildContext context) {
     if (_ready) return widget.homeBuilder(context);
+    final offlineProgress = _offlineProgress;
+    if (_studyingOffline && offlineProgress != null) {
+      return OfflineStudyScreen(
+        progress: offlineProgress,
+        onReconnect: _prepare,
+        onSignOut: _signOut,
+        signingOut: _signingOut,
+        signOutError: _signOutError,
+      );
+    }
     final error = _error;
     final failure = error is BackendFailure ? error : null;
     final retryAllowed = !{
@@ -109,6 +141,13 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
                 FilledButton(
                     onPressed: _signingOut ? null : _prepare,
                     child: const Text('Reintentar')),
+              if (offlineProgress != null)
+                OutlinedButton(
+                  onPressed: _signingOut
+                      ? null
+                      : () => setState(() => _studyingOffline = true),
+                  child: const Text('Estudiar sin conexión'),
+                ),
               TextButton(
                   onPressed: _signingOut ? null : _signOut,
                   child: Text(_signingOut
@@ -125,3 +164,18 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
     );
   }
 }
+
+bool _canStudyOffline(Object error) => switch (error) {
+      TimeoutException() => true,
+      BackendFailure(:final kind) => const {
+          BackendFailureKind.network,
+          BackendFailureKind.timeout,
+          BackendFailureKind.unavailable,
+        }.contains(kind),
+      FirebaseException(:final code) => const {
+          'unavailable',
+          'deadline-exceeded',
+          'network-request-failed',
+        }.contains(code),
+      _ => false,
+    };

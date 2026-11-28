@@ -11,6 +11,7 @@ import { FirebaseAuthGuard } from './modules/identity/presentation/firebase-auth
 import { AccountsController } from './modules/identity/presentation/accounts.controller.js';
 import { OpenApiController } from './modules/openapi.controller.js';
 import { GetLessonCatalog, LESSON_CATALOG_REPOSITORY, LessonCatalogRepository } from './modules/catalog/application/lesson-catalog.js';
+import { InMemoryLessonCatalog } from './modules/catalog/infrastructure/in-memory-lesson-catalog.js';
 import { PostgresLessonCatalogRepository } from './modules/catalog/infrastructure/postgres-lesson-catalog.repository.js';
 import { LessonCatalogController } from './modules/catalog/presentation/lesson-catalog.controller.js';
 import { GetLessonProgress, LESSON_PROGRESS_REPOSITORY, LessonProgressRepository } from './modules/progress/application/get-lesson-progress.js';
@@ -38,6 +39,7 @@ export interface AppOverrides {
   verifier?: IdentityVerifier;
   accounts?: AccountRepository;
   catalog?: LessonCatalogRepository;
+  catalogCacheClock?: () => number;
   progress?: LessonProgressRepository;
   lessonTrialClock?: () => Date;
 }
@@ -96,6 +98,11 @@ export class AppModule {
           provide: GetLessonCatalog,
           useFactory: (catalog: LessonCatalogRepository) => new GetLessonCatalog(catalog),
           inject: [LESSON_CATALOG_REPOSITORY],
+        },
+        {
+          provide: InMemoryLessonCatalog,
+          useFactory: (catalog: GetLessonCatalog) => new InMemoryLessonCatalog(catalog, overrides.catalogCacheClock),
+          inject: [GetLessonCatalog],
         },
         {
           provide: LESSON_PROGRESS_REPOSITORY,

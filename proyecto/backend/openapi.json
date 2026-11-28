@@ -156,20 +156,24 @@
           "Catalogo"
         ],
         "summary": "Listar los metadatos de las 30 lecciones",
-        "description": "Orden ascendente por ID; no admite query, no requiere token ni devuelve progreso o ejercicios.",
+        "description": "Orden ascendente por ID; no admite query, no requiere token ni devuelve progreso o ejercicios. NestJS conserva el catalogo validado en memoria durante 60 segundos por instancia.",
         "security": [],
         "responses": {
           "200": {
             "description": "Catalogo completo.",
             "headers": {
               "Cache-Control": {
-                "description": "No almacenar la respuesta.",
+                "description": "El cliente y los intermediarios no deben almacenar la respuesta. No afecta la cache interna de NestJS.",
                 "schema": {
                   "type": "string",
                   "enum": [
                     "no-store"
                   ]
                 }
+              },
+              "X-Catalog-Cache": {
+                "description": "HIT: catalogo vigente en memoria. MISS: hubo que cargarlo, o esperar una carga en curso.",
+                "schema": { "type": "string", "enum": ["HIT", "MISS"] }
               }
             },
             "content": {

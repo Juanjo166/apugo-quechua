@@ -5,7 +5,8 @@ async function main(): Promise<void> {
   // Validar antes de inicializar clientes evita arrancar con datos incompletos.
   const config = loadConfig(process.env);
   const app = await createApp(config);
-  await app.listen(config.port, config.lessonCompletionTrial || config.teachingPilot ? '127.0.0.1' : '0.0.0.0');
+  const localOnly = config.lessonCompletionTrial || config.teachingPilot || config.swaggerUi;
+  await app.listen(config.port, localOnly ? '127.0.0.1' : '0.0.0.0');
   console.info(`API ApuGO iniciada en puerto ${config.port}.`);
 }
 

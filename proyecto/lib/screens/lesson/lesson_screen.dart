@@ -603,21 +603,8 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
               onPressed: () {
                 if (!showResult) {
                   if (q['type'] == 'sentence') {
-                    final sentenceCorrect = selectedWords.join(' ') == q['correct'];
-                    setState(() {
-                      showResult = true;
-                      _shakeWrong = !sentenceCorrect;
-                      if (sentenceCorrect) {
-                        score += 20;
-                      } else {
-                        _loseHeart();
-                        _saveMissedQuestion();
-                      }
-                    });
-                    if (!sentenceCorrect) {
-                      Future.delayed(const Duration(milliseconds: 500), () {
-                        if (mounted) setState(() => _shakeWrong = false);
-                      });
+                    if (selectedWords.isNotEmpty) {
+                      checkAnswer(selectedWords.join(' '));
                     }
                   } else if (selectedAnswer != null) {
                     checkAnswer(selectedAnswer!);
