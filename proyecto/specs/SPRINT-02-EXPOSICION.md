@@ -1,6 +1,6 @@
 # ApuGO: guion de exposición del Sprint 2
 
-**Arquitectura de Software (IS-488), UNSCH.** Guion de 10 minutos, incluida la demo. Mostrar un ejemplo de cómo una decisión del Sprint 1 pasó a código y cómo se comprobó. La [versión consolidada](../../Apugo/README.md) está en `main` (`81cc313`). El ensayo docente se hizo en `a1468c6`, antes de reorganizar las carpetas; los ensayos de carga y tutor se adjuntan como evidencia local, no como resultados del CI de `main`.
+**Arquitectura de Software (IS-488), UNSCH.** Guion de 10 minutos, incluida la demo. Mostrar un ejemplo de cómo una decisión del Sprint 1 pasó a código y cómo se comprobó. La [versión de entrega](SPRINT-02.md) es `main` en `1b8b119` (CI aprobado). El ensayo docente cronometrado se hizo en `a1468c6`, antes de reorganizar las carpetas; los ensayos de carga y tutor se adjuntan como evidencia local, no como resultados del CI de `main`.
 
 ## Orden y discurso
 
