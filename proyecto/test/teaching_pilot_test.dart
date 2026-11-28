@@ -158,7 +158,7 @@ void main() {
     ]));
     await tester.pumpAndSettle();
     expect(find.text('Mis evaluaciones'), findsOneWidget);
-    expect(find.text('No hay registros para mostrar.'), findsOneWidget);
+    expect(find.text('Sin registros'), findsOneWidget);
     expect(find.textContaining('privado'), findsNothing);
     expect(find.text('Mis grupos'), findsNothing);
   });
@@ -293,6 +293,23 @@ void main() {
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
     expect(find.text('Orden 0 · Versión 2'), findsOneWidget);
+  });
+
+  testWidgets(
+      'agregar pregunta a una evaluacion nueva no choca con la respuesta correcta',
+      (tester) async {
+    final access = _Access((_, path, method, body) async => page([]));
+    await _mount(tester, access, owner);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Nuevo contenido');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Evaluación').last);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Agregar pregunta');
+    expect(tester.takeException(), isNull);
+    expect(find.text('Pregunta'), findsOneWidget);
+    expect(find.text('Respuesta correcta'), findsOneWidget);
   });
 
   testWidgets('cambiar de cuenta elimina el dialogo y el borrador anterior',

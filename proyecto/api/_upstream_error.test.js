@@ -7,7 +7,6 @@ const assert = require('node:assert');
 const {
   classifyUpstreamError,
   parseUpstreamBody,
-  shorten,
 } = require('./_upstream_error');
 
 const groqError = (code, message) =>
@@ -56,20 +55,13 @@ test('modelo retirado por code, por texto o por 404', () => {
   assert.match(byCode.error, /GROQ_MODEL/);
 });
 
-test('el detalle de Groq se propaga para poder diagnosticar', () => {
+test('el detalle crudo de Groq no llega al usuario', () => {
   const result = classifyUpstreamError(
     401,
     groqError('invalid_api_key', 'Invalid API Key provided')
   );
 
-  assert.match(result.error, /Groq: Invalid API Key provided/);
-});
-
-test('el detalle se recorta y no reenvia payloads largos', () => {
-  const result = classifyUpstreamError(500, groqError('boom', 'x'.repeat(1000)));
-
-  assert.ok(result.error.length < 300);
-  assert.match(result.error, /\.\.\./);
+  assert.doesNotMatch(result.error, /Invalid API Key provided/);
 });
 
 test('un fallo desconocido cae en upstream_error', () => {
@@ -95,11 +87,4 @@ test('parseUpstreamBody extrae code y message', () => {
     code: '',
     message: 'texto plano',
   });
-});
-
-test('shorten normaliza espacios y trunca', () => {
-  assert.strictEqual(shorten('  hola   mundo '), 'hola mundo');
-  assert.strictEqual(shorten(''), '');
-  assert.strictEqual(shorten(null), '');
-  assert.ok(shorten('a'.repeat(500)).endsWith('...'));
 });

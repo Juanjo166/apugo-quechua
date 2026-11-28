@@ -10,6 +10,7 @@ import '../../services/audio_service.dart';
 import '../../services/pronunciation_service.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
 import '../../widgets/audio_button.dart';
+import '../../widgets/loading_states.dart';
 import 'lesson_complete_screen.dart';
 
 class LessonScreen extends StatefulWidget {
@@ -26,7 +27,8 @@ class LessonScreen extends StatefulWidget {
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
-class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderStateMixin {
+class _LessonScreenState extends State<LessonScreen>
+    with SingleTickerProviderStateMixin {
   int currentQuestion = 0;
   int score = 0;
   int hearts = 5; // Corazones locales
@@ -34,20 +36,23 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   bool showResult = false;
   bool _shakeWrong = false;
   bool _isLoadingHearts = true;
+  bool _isCompletingLesson = false;
   List<String> selectedWords = [];
   late List<Map<String, dynamic>> questions;
   final FirestoreService _firestoreService = FirestoreService();
   final AudioService _audioService = AudioService();
   late AnimationController _progressController;
   late Animation<double> _progressAnimation;
-  
+
   // Sistema de repetición de preguntas fallidas
   int _originalQuestionsCount = 0;
   int _correctAnswersCount = 0;
   bool _isRetryQuestion = false;
+
   /// Se marca al primer fallo y ya no se limpia: acertar el reintento no
   /// convierte la lección en perfecta.
   bool _hasMistake = false;
+
   /// Aciertos a la primera. Es la cifra real de precisión: _correctAnswersCount
   /// incluye los reintentos, así que al terminar siempre vale el total.
   int _firstTryCorrectCount = 0;
@@ -63,12 +68,13 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
       duration: const Duration(milliseconds: 400),
     );
     // Iniciar la barra en 0
-    _progressAnimation = AlwaysStoppedAnimation(0.0);
+    _progressAnimation = const AlwaysStoppedAnimation(0.0);
   }
 
   Future<void> _loadHearts() async {
     // Verificar y regenerar corazones basado en tiempo
-    final regeneratedHearts = await _firestoreService.checkAndRegenerateHearts();
+    final regeneratedHearts =
+        await _firestoreService.checkAndRegenerateHearts();
     if (mounted) {
       setState(() {
         hearts = regeneratedHearts;
@@ -85,16 +91,18 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   }
 
   void checkAnswer(String answer) {
+    if (showResult) return;
+
     HapticFeedback.mediumImpact();
     final isCorrect = answer == questions[currentQuestion]['correct'];
-    
+
     // Reproducir sonido correspondiente
     if (isCorrect) {
       _audioService.playCorrect();
     } else {
       _audioService.playWrong();
     }
-    
+
     setState(() {
       selectedAnswer = answer;
       showResult = true;
@@ -119,7 +127,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
         _addQuestionToRetry();
       }
     });
-    
+
     // Reset shake después de la animación
     if (!isCorrect) {
       Future.delayed(const Duration(milliseconds: 500), () {
@@ -127,10 +135,11 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
       });
     }
   }
-  
+
   void _addQuestionToRetry() {
     // Clonar la pregunta actual y añadirla al final
-    final questionToRetry = Map<String, dynamic>.from(questions[currentQuestion]);
+    final questionToRetry =
+        Map<String, dynamic>.from(questions[currentQuestion]);
     questions.add(questionToRetry);
   }
 
@@ -168,21 +177,24 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   }
 
   void nextQuestion() {
+    if (_isCompletingLesson) return;
+
     if (currentQuestion < questions.length - 1) {
       // Verificar si la siguiente pregunta es un reintento
       final nextIndex = currentQuestion + 1;
       _isRetryQuestion = nextIndex >= _originalQuestionsCount;
-      
+
       setState(() {
         currentQuestion++;
         selectedAnswer = null;
         showResult = false;
         selectedWords = [];
       });
-      
+
       // Calcular nuevo progreso basado en respuestas correctas
-      final newProgress = (_correctAnswersCount / _originalQuestionsCount).clamp(0.0, 1.0);
-      
+      final newProgress =
+          (_correctAnswersCount / _originalQuestionsCount).clamp(0.0, 1.0);
+
       // Solo animar si el nuevo progreso es mayor (nunca retroceder)
       if (newProgress > _progressAnimation.value) {
         _progressAnimation = Tween<double>(
@@ -195,6 +207,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
         _progressController.forward(from: 0);
       }
     } else {
+      setState(() => _isCompletingLesson = true);
       // Animar la barra al 100% antes de completar
       _progressAnimation = Tween<double>(
         begin: _progressAnimation.value,
@@ -215,47 +228,69 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     // las preguntas falladas se reencolan y al acertar el reintento el contador
     // llegaba igualmente al total.
     final isPerfect = !_hasMistake;
-    
+
+    late final int xpEarned;
     try {
-      // completeLession decide el XP (reducido si es repetición) y lleva la
-      // cuenta de lecciones perfectas, que ahora es por lección, no por sesión.
-      await _firestoreService.completeLession(
+      // El servicio devuelve el XP realmente concedido, que puede estar
+      // reducido si esta lección ya se había completado.
+      xpEarned = await _firestoreService.completeLession(
         lessonNumber: widget.lessonNumber,
         score: score,
         totalQuestions: _originalQuestionsCount,
         isPerfect: isPerfect,
       );
+    } catch (e) {
+      debugPrint('Error guardando progreso: $e');
+      if (!mounted) return;
+      setState(() => _isCompletingLesson = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'No pudimos guardar la lección. Revisa tu conexión e inténtalo de nuevo.',
+          ),
+          action: SnackBarAction(
+            label: 'REINTENTAR',
+            onPressed: () {
+              if (_isCompletingLesson) return;
+              setState(() => _isCompletingLesson = true);
+              _saveLessonProgress();
+            },
+          ),
+        ),
+      );
+      return;
+    }
 
-      // Verificar y desbloquear logros
-      final newAchievements = await _firestoreService.checkAndUnlockAchievements();
-      
-      // Mostrar diálogos de logros desbloqueados
+    try {
+      final newAchievements =
+          await _firestoreService.checkAndUnlockAchievements();
       if (newAchievements.isNotEmpty && mounted) {
         await AchievementUnlockedDialog.showMultiple(context, newAchievements);
       }
     } catch (e) {
-      // Si hay error, mostrar mensaje pero continuar
-      debugPrint('Error guardando progreso: $e');
+      // La lección ya quedó guardada; un fallo secundario de logros no debe
+      // provocar otro cobro de XP al reintentar.
+      debugPrint('Error comprobando logros: $e');
     }
-    
+
     if (mounted) {
       // Navegar a la pantalla de celebración
       final lessonData = LessonData.lessons.firstWhere(
         (l) => l['id'] == widget.lessonNumber,
         orElse: () => {'title': 'Lección ${widget.lessonNumber}'},
       );
-      
+
       await Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => 
-            LessonCompleteScreen(
-              xpEarned: score,
-              correctAnswers: _firstTryCorrectCount,
-              totalQuestions: _originalQuestionsCount,
-              isPerfect: isPerfect,
-              lessonTitle: lessonData['title'] ?? 'Lección',
-            ),
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              LessonCompleteScreen(
+            xpEarned: xpEarned,
+            correctAnswers: _firstTryCorrectCount,
+            totalQuestions: _originalQuestionsCount,
+            isPerfect: isPerfect,
+            lessonTitle: lessonData['title'] ?? 'Lección',
+          ),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(
               opacity: animation,
@@ -280,7 +315,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     if (questions.isEmpty) {
-      return const Scaffold(body: Center(child: Text('Cargando...')));
+      return Scaffold(
+          backgroundColor: context.scaffoldBg,
+          body: const Center(child: LoadingMascot()));
     }
     final q = questions[currentQuestion];
 
@@ -301,7 +338,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                 value: _progressAnimation.value,
                 minHeight: 16,
                 color: widget.color,
-                backgroundColor: context.isDark ? Colors.grey.shade700 : Colors.grey.shade200,
+                backgroundColor: context.isDark
+                    ? Colors.grey.shade700
+                    : Colors.grey.shade200,
               );
             },
           ),
@@ -312,7 +351,11 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             margin: const EdgeInsets.only(right: 16),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: hearts > 0 ? (context.isDark ? Colors.red.withOpacity(0.15) : Colors.red.shade50) : context.subtleBg,
+              color: hearts > 0
+                  ? (context.isDark
+                      ? Colors.red.withValues(alpha: 0.15)
+                      : Colors.red.shade50)
+                  : context.subtleBg,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -320,7 +363,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
               children: [
                 Icon(
                   hearts > 0 ? Icons.favorite : Icons.favorite_border,
-                  color: hearts > 0 ? Colors.red : Colors.grey,
+                  color: hearts > 0 ? AppColors.error : context.textSecondary,
                   size: 20,
                 ),
                 const SizedBox(width: 4),
@@ -333,7 +376,8 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                     _isLoadingHearts ? '...' : '$hearts',
                     key: ValueKey<int>(hearts),
                     style: TextStyle(
-                      color: hearts > 0 ? Colors.red : Colors.grey,
+                      color:
+                          hearts > 0 ? AppColors.error : context.textSecondary,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -350,52 +394,52 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           children: [
             Expanded(
               child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          q['question'],
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            color: context.textPrimary,
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            q['question'],
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                              color: context.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      if (_hasQuechuaInQuestion(q['question']))
-                        AudioButton(
-                          text: _extractQuechuaFromQuestion(q['question']),
-                          size: 28,
-                          color: widget.color,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 40),
-                  Center(
-                    child: Text(
-                      q['image'] ?? '',
-                      style: const TextStyle(fontSize: 100),
+                        if (_hasQuechuaInQuestion(q['question']))
+                          AudioButton(
+                            text: _extractQuechuaFromQuestion(q['question']),
+                            size: 28,
+                            color: widget.color,
+                          ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 40),
-                  if (q['type'] == 'sentence')
-                    _buildSentence(q)
-                  else
-                    ...q['options']
-                        .map((opt) => _buildOption(opt, q['correct']))
-                        .toList(),
-                ],
+                    const SizedBox(height: 40),
+                    Center(
+                      child: Text(
+                        q['image'] ?? '',
+                        style: const TextStyle(fontSize: 100),
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                    if (q['type'] == 'sentence')
+                      _buildSentence(q)
+                    else
+                      ...q['options']
+                          .map((opt) => _buildOption(opt, q['correct']))
+                          .toList(),
+                  ],
+                ),
               ),
             ),
-          ),
-          _buildBottomPanel(q),
-        ],
-      ),
+            _buildBottomPanel(q),
+          ],
+        ),
       ),
     );
   }
@@ -409,17 +453,23 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     Color textColor = context.textPrimary;
 
     if (showResult && isCorrect) {
-      baseColor = context.isDark ? AppColors.success.withOpacity(0.15) : AppColors.successLight;
+      baseColor = context.isDark
+          ? AppColors.success.withValues(alpha: 0.15)
+          : AppColors.successLight;
       borderColor = AppColors.success;
       textColor = context.isDark ? Colors.white : AppColors.success;
     } else if (showResult && isSelected && !isCorrect) {
-      baseColor = context.isDark ? AppColors.error.withOpacity(0.15) : AppColors.errorLight;
+      baseColor = context.isDark
+          ? AppColors.error.withValues(alpha: 0.15)
+          : AppColors.errorLight;
       borderColor = AppColors.error;
       textColor = context.isDark ? Colors.white : AppColors.error;
     } else if (isSelected) {
-      baseColor = context.isDark ? Colors.blue.withOpacity(0.15) : Colors.blue.shade50;
-      borderColor = Colors.blue;
-      textColor = context.isDark ? Colors.white : Colors.blue;
+      baseColor = context.isDark
+          ? AppColors.info.withValues(alpha: 0.15)
+          : AppColors.info.withValues(alpha: 0.1);
+      borderColor = AppColors.info;
+      textColor = context.isDark ? Colors.white : AppColors.info;
     }
 
     Widget optionContent = AnimatedContainer(
@@ -431,7 +481,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
         border: Border.all(color: borderColor, width: 2),
         boxShadow: [
           BoxShadow(
-            color: context.isDark ? borderColor.withOpacity(0.4) : borderColor,
+            color: context.isDark
+                ? borderColor.withValues(alpha: 0.4)
+                : borderColor,
             offset: const Offset(0, 4),
             blurRadius: 0,
           )
@@ -448,12 +500,12 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
               padding: const EdgeInsets.all(6),
               margin: const EdgeInsets.only(right: 10),
               decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.1),
+                color: AppColors.info.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: const Icon(
                 Icons.volume_up,
-                color: Colors.blue[600],
+                color: AppColors.info,
                 size: 20,
               ),
             ),
@@ -487,10 +539,12 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: GestureDetector(
-        onTap: showResult ? null : () {
-          HapticFeedback.selectionClick();
-          setState(() => selectedAnswer = text);
-        },
+        onTap: showResult
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                setState(() => selectedAnswer = text);
+              },
         child: optionContent,
       ),
     );
@@ -499,8 +553,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   Widget _buildSentence(Map q) {
     List<String> pool = LessonData.getSentenceWords(
       Map<String, dynamic>.from(q),
-    )
-      ..removeWhere((w) => selectedWords.contains(w));
+    )..removeWhere((w) => selectedWords.contains(w));
     return Column(
       children: [
         Container(
@@ -517,8 +570,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: ActionChip(
                         label: Text(w),
-                        onPressed: () =>
-                            setState(() => selectedWords.remove(w)),
+                        onPressed: showResult
+                            ? null
+                            : () => setState(() => selectedWords.remove(w)),
                       ),
                     ))
                 .toList(),
@@ -532,7 +586,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                     label: Text(w),
                     backgroundColor: context.cardColor,
                     side: BorderSide(color: context.borderColor),
-                    onPressed: () => setState(() => selectedWords.add(w)),
+                    onPressed: showResult
+                        ? null
+                        : () => setState(() => selectedWords.add(w)),
                   ))
               .toList(),
         ),
@@ -542,16 +598,19 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
 
   Widget _buildBottomPanel(Map q) {
     bool isCorrect = selectedAnswer == q['correct'] ||
-        (q['type'] == 'sentence' &&
-            selectedWords.join(' ') == q['correct']);
+        (q['type'] == 'sentence' && selectedWords.join(' ') == q['correct']);
 
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: showResult
             ? (isCorrect
-                ? (context.isDark ? AppColors.success.withOpacity(0.15) : AppColors.successLight)
-                : (context.isDark ? AppColors.error.withOpacity(0.15) : AppColors.errorLight))
+                ? (context.isDark
+                    ? AppColors.success.withValues(alpha: 0.15)
+                    : AppColors.successLight)
+                : (context.isDark
+                    ? AppColors.error.withValues(alpha: 0.15)
+                    : AppColors.errorLight))
             : context.surfaceColor,
         border: Border(
           top: BorderSide(color: context.dividerClr, width: 2),
@@ -584,7 +643,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                       if (!isCorrect)
                         Text(
                           'Respuesta: ${q['correct']}',
-                          style: TextStyle(color: AppColors.error),
+                          style: const TextStyle(color: AppColors.error),
                         ),
                     ],
                   ),
@@ -600,32 +659,20 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
               color: showResult
                   ? (isCorrect ? AppColors.success : AppColors.error)
                   : AppColors.success,
-              onPressed: () {
-                if (!showResult) {
-                  if (q['type'] == 'sentence') {
-                    final sentenceCorrect = selectedWords.join(' ') == q['correct'];
-                    setState(() {
-                      showResult = true;
-                      _shakeWrong = !sentenceCorrect;
-                      if (sentenceCorrect) {
-                        score += 20;
+              isLoading: _isCompletingLesson,
+              onPressed: _isCompletingLesson
+                  ? null
+                  : () {
+                      if (!showResult) {
+                        if (q['type'] == 'sentence') {
+                          checkAnswer(selectedWords.join(' '));
+                        } else if (selectedAnswer != null) {
+                          checkAnswer(selectedAnswer!);
+                        }
                       } else {
-                        _loseHeart();
-                        _saveMissedQuestion();
+                        nextQuestion();
                       }
-                    });
-                    if (!sentenceCorrect) {
-                      Future.delayed(const Duration(milliseconds: 500), () {
-                        if (mounted) setState(() => _shakeWrong = false);
-                      });
-                    }
-                  } else if (selectedAnswer != null) {
-                    checkAnswer(selectedAnswer!);
-                  }
-                } else {
-                  nextQuestion();
-                }
-              },
+                    },
             ),
           ),
         ],

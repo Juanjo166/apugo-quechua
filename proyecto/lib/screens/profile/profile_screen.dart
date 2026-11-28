@@ -7,7 +7,9 @@ import '../../services/audio_service.dart';
 import '../../main.dart' show themeService;
 import '../../models/user_progress.dart';
 import '../../models/achievement.dart';
+import '../../services/backend/teacher_access.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
+import '../teacher/teacher_entry_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -1001,6 +1003,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildActions() {
+    final teacherRole = TeacherAccess().role;
     return Container(
         decoration: BoxDecoration(
           color: context.cardColor,
@@ -1018,6 +1021,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Column(
           children: [
+            if (teacherRole != null)
+              _buildActionTile(
+                icon: teacherRole == 'admin'
+                    ? Icons.admin_panel_settings_outlined
+                    : Icons.school_outlined,
+                title: teacherRole == 'admin'
+                    ? 'Panel de administración'
+                    : 'Panel docente',
+                subtitle: 'Gestiona cuentas, grupos y evaluaciones',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TeacherEntryScreen()),
+                ),
+              ),
             _buildActionTile(
               icon: Icons.share_outlined,
               title: 'Compartir progreso',

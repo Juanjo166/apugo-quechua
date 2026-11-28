@@ -19,13 +19,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   int _selectedIndex = 0;
   late PageController _pageController;
 
-  final List<Widget> _pages = const [
-    LearnScreen(),
-    PracticeScreen(),
-    LeaderboardScreen(),
-    ProfileScreen(),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -51,6 +44,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final showSidebar = ResponsiveUtils.showSidebar(context);
+    final pages = <Widget>[
+      const LearnScreen(),
+      const PracticeScreen(),
+      LeaderboardScreen(isActive: _selectedIndex == 2),
+      const ProfileScreen(),
+    ];
 
     // En tablet/desktop: usar WebLayout con sidebar
     if (showSidebar) {
@@ -65,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           leaguePosition: 7,
           leagueName: 'Plata',
         ),
-        child: _pages[_selectedIndex],
+        child: pages[_selectedIndex],
       );
     }
 
@@ -81,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       body: PageView(
         controller: _pageController,
         physics: const NeverScrollableScrollPhysics(),
-        children: _pages,
+        children: pages,
       ),
       // Flutter lo eleva automáticamente por encima de la barra inferior.
       floatingActionButton: const ChatbotFab(),

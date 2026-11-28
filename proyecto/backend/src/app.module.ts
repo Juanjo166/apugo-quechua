@@ -56,7 +56,7 @@ export class AppModule {
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
         {
           provide: IDENTITY_VERIFIER,
-          useFactory: () => overrides.verifier ?? new ManagedFirebaseIdentityVerifier(config.firebaseProjectId, config.teachingPilot),
+          useFactory: () => overrides.verifier ?? new ManagedFirebaseIdentityVerifier(config.firebaseProjectId, config.teachingPilotSynthetic),
         },
         FirebaseAuthGuard,
         ...(config.teachingPilot ? [{

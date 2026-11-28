@@ -8,14 +8,11 @@
  * aparece por cuota agotada, permisos o terminos del modelo sin aceptar. El
  * mensaje resultante acusaba a la clave cuando la clave era correcta.
  *
- * El detalle de Groq se propaga porque describe un problema de configuracion
- * del despliegue ("Invalid API Key", "model decommissioned") y no contiene
- * secretos. Se recorta para no reenviar payloads largos.
+ * El detalle de Groq solo sirve para clasificar: puede reflejar datos
+ * del usuario y no se devuelve ni se registra.
  *
  * Los archivos de api/ que empiezan por "_" no se publican como rutas.
  */
-
-const MAX_DETAIL_CHARS = 160;
 
 /** Extrae `error.code` y `error.message` del cuerpo, sea JSON o texto. */
 function parseUpstreamBody(body) {
@@ -39,14 +36,6 @@ function parseUpstreamBody(body) {
   return { code: '', message: body };
 }
 
-function shorten(text) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!clean) return '';
-  return clean.length > MAX_DETAIL_CHARS
-    ? `${clean.slice(0, MAX_DETAIL_CHARS)}...`
-    : clean;
-}
-
 /**
  * @param {number} status  status HTTP de Groq
  * @param {string} body    cuerpo crudo de la respuesta
@@ -55,8 +44,6 @@ function shorten(text) {
 function classifyUpstreamError(status, body) {
   const { code, message } = parseUpstreamBody(body);
   const haystack = `${code} ${message}`.toLowerCase();
-  const detail = shorten(message);
-  const suffix = detail ? ` (Groq: ${detail})` : '';
 
   // La cuota se comprueba antes que la autenticacion: agotarla puede devolver
   // 401 o 403, y culpar a la clave manda a rotar una clave que esta bien.
@@ -67,8 +54,7 @@ function classifyUpstreamError(status, body) {
     return {
       code: 'rate_limited',
       error:
-        'Se alcanzo el limite de uso del tutor. Espera unos minutos e intentalo de nuevo.' +
-        suffix,
+        'Se alcanzo el limite de uso del tutor. Espera unos minutos e intentalo de nuevo.',
     };
   }
 
@@ -77,8 +63,7 @@ function classifyUpstreamError(status, body) {
     return {
       code: 'model_error',
       error:
-        'El modelo del tutor ya no esta disponible. Actualiza GROQ_MODEL en Vercel.' +
-        suffix,
+        'El modelo del tutor ya no esta disponible. Actualiza GROQ_MODEL en Vercel.',
     };
   }
 
@@ -86,7 +71,7 @@ function classifyUpstreamError(status, body) {
       status === 401) {
     return {
       code: 'auth_error',
-      error: 'La clave del tutor no es valida. Revisa GROQ_API_KEY en Vercel.' + suffix,
+      error: 'La clave del tutor no es valida. Revisa GROQ_API_KEY en Vercel.',
     };
   }
 
@@ -97,14 +82,14 @@ function classifyUpstreamError(status, body) {
       code: 'forbidden_upstream',
       error:
         'Groq rechazo la peticion. Revisa en console.groq.com si la cuenta tiene ' +
-        'acceso al modelo o si hay que aceptar sus terminos.' + suffix,
+        'acceso al modelo o si hay que aceptar sus terminos.',
     };
   }
 
   return {
     code: 'upstream_error',
-    error: 'El tutor no esta disponible. Intentalo en unos minutos.' + suffix,
+    error: 'El tutor no esta disponible. Intentalo en unos minutos.',
   };
 }
 
-module.exports = { classifyUpstreamError, parseUpstreamBody, shorten };
+module.exports = { classifyUpstreamError, parseUpstreamBody };

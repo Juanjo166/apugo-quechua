@@ -1,6 +1,7 @@
 /// dialogue_data.dart
 /// Datos de diálogos interactivos para ApuGO
 /// Cada diálogo simula una conversación real en Quechua
+library;
 
 class DialogueData {
   /// Lista de todos los diálogos disponibles
@@ -86,7 +87,8 @@ class DialogueData {
         return [
           {
             'type': 'narration',
-            'text': 'Estás caminando por la calle y te encuentras con María, una vecina.',
+            'text':
+                'Estás caminando por la calle y te encuentras con María, una vecina.',
             'image': '🚶‍♂️',
           },
           {
@@ -100,9 +102,17 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': '¿Cómo respondes?',
             'options': [
-              {'quechua': 'Allinllanmi, qamrí?', 'spanish': 'Bien, ¿y tú?', 'correct': true},
+              {
+                'quechua': 'Allinllanmi, qamrí?',
+                'spanish': 'Bien, ¿y tú?',
+                'correct': true
+              },
               {'quechua': 'Mana', 'spanish': 'No', 'correct': false},
-              {'quechua': 'Imaynallan', 'spanish': '¿Cómo estás?', 'correct': false},
+              {
+                'quechua': 'Imaynallan',
+                'spanish': '¿Cómo estás?',
+                'correct': false
+              },
             ],
           },
           {
@@ -116,9 +126,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Responde que vas al mercado:',
             'options': [
-              {'quechua': 'Qhatuman rishani', 'spanish': 'Voy al mercado', 'correct': true},
-              {'quechua': 'Wasiman rishani', 'spanish': 'Voy a casa', 'correct': false},
-              {'quechua': 'Mana yachanichu', 'spanish': 'No sé', 'correct': false},
+              {
+                'quechua': 'Qhatuman rishani',
+                'spanish': 'Voy al mercado',
+                'correct': true
+              },
+              {
+                'quechua': 'Wasiman rishani',
+                'spanish': 'Voy a casa',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana yachanichu',
+                'spanish': 'No sé',
+                'correct': false
+              },
             ],
           },
           {
@@ -132,14 +154,23 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Despídete:',
             'options': [
-              {'quechua': 'Tupananchikkama', 'spanish': 'Hasta pronto', 'correct': true},
+              {
+                'quechua': 'Tupananchikkama',
+                'spanish': 'Hasta pronto',
+                'correct': true
+              },
               {'quechua': 'Ari', 'spanish': 'Sí', 'correct': false},
-              {'quechua': 'Allinllanmi', 'spanish': 'Estoy bien', 'correct': false},
+              {
+                'quechua': 'Allinllanmi',
+                'spanish': 'Estoy bien',
+                'correct': false
+              },
             ],
           },
           {
             'type': 'narration',
-            'text': '¡Excelente! Has completado tu primera conversación en Quechua.',
+            'text':
+                '¡Excelente! Has completado tu primera conversación en Quechua.',
             'image': '🎉',
           },
         ];
@@ -162,9 +193,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pregunta el precio:',
             'options': [
-              {'quechua': 'Hayk\'ataq chaninqa?', 'spanish': '¿Cuánto cuesta?', 'correct': true},
-              {'quechua': 'Imataq kayqa?', 'spanish': '¿Qué es esto?', 'correct': false},
-              {'quechua': 'Mana munanichu', 'spanish': 'No quiero', 'correct': false},
+              {
+                'quechua': 'Hayk\'ataq chaninqa?',
+                'spanish': '¿Cuánto cuesta?',
+                'correct': true
+              },
+              {
+                'quechua': 'Imataq kayqa?',
+                'spanish': '¿Qué es esto?',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana munanichu',
+                'spanish': 'No quiero',
+                'correct': false
+              },
             ],
           },
           {
@@ -178,8 +221,16 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pide dos kilos:',
             'options': [
-              {'quechua': 'Iskay kilota qoway', 'spanish': 'Dame dos kilos', 'correct': true},
-              {'quechua': 'Huk kilota qoway', 'spanish': 'Dame un kilo', 'correct': false},
+              {
+                'quechua': 'Iskay kilota qoway',
+                'spanish': 'Dame dos kilos',
+                'correct': true
+              },
+              {
+                'quechua': 'Huk kilota qoway',
+                'spanish': 'Dame un kilo',
+                'correct': false
+              },
               {'quechua': 'Chaniyuqmi', 'spanish': 'Es caro', 'correct': false},
             ],
           },
@@ -194,9 +245,17 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Agradece y despídete:',
             'options': [
-              {'quechua': 'Añay, tupananchikkama', 'spanish': 'Gracias, hasta pronto', 'correct': true},
+              {
+                'quechua': 'Añay, tupananchikkama',
+                'spanish': 'Gracias, hasta pronto',
+                'correct': true
+              },
               {'quechua': 'Mana', 'spanish': 'No', 'correct': false},
-              {'quechua': 'Allinllanmi', 'spanish': 'Estoy bien', 'correct': false},
+              {
+                'quechua': 'Allinllanmi',
+                'spanish': 'Estoy bien',
+                'correct': false
+              },
             ],
           },
           {
@@ -217,7 +276,11 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Llama la atención de alguien:',
             'options': [
-              {'quechua': 'Ama hina kaspa, yanapaway', 'spanish': 'Por favor, ayúdame', 'correct': true},
+              {
+                'quechua': 'Ama hina kaspa, yanapaway',
+                'spanish': 'Por favor, ayúdame',
+                'correct': true
+              },
               {'quechua': 'Hamuy', 'spanish': 'Ven', 'correct': false},
               {'quechua': 'Rimay', 'spanish': 'Habla', 'correct': false},
             ],
@@ -233,9 +296,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pregunta dónde está la plaza:',
             'options': [
-              {'quechua': 'Maypitaq hatun plazaqa?', 'spanish': '¿Dónde está la plaza grande?', 'correct': true},
-              {'quechua': 'Imataq sutiki?', 'spanish': '¿Cuál es tu nombre?', 'correct': false},
-              {'quechua': 'Hayk\'a chanin?', 'spanish': '¿Cuánto cuesta?', 'correct': false},
+              {
+                'quechua': 'Maypitaq hatun plazaqa?',
+                'spanish': '¿Dónde está la plaza grande?',
+                'correct': true
+              },
+              {
+                'quechua': 'Imataq sutiki?',
+                'spanish': '¿Cuál es tu nombre?',
+                'correct': false
+              },
+              {
+                'quechua': 'Hayk\'a chanin?',
+                'spanish': '¿Cuánto cuesta?',
+                'correct': false
+              },
             ],
           },
           {
@@ -249,9 +324,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pregunta si está lejos:',
             'options': [
-              {'quechua': 'Karuchu?', 'spanish': '¿Está lejos?', 'correct': true},
-              {'quechua': 'Imaynallan?', 'spanish': '¿Cómo estás?', 'correct': false},
-              {'quechua': 'Pitaq qam?', 'spanish': '¿Quién eres tú?', 'correct': false},
+              {
+                'quechua': 'Karuchu?',
+                'spanish': '¿Está lejos?',
+                'correct': true
+              },
+              {
+                'quechua': 'Imaynallan?',
+                'spanish': '¿Cómo estás?',
+                'correct': false
+              },
+              {
+                'quechua': 'Pitaq qam?',
+                'spanish': '¿Quién eres tú?',
+                'correct': false
+              },
             ],
           },
           {
@@ -265,7 +352,11 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Agradece:',
             'options': [
-              {'quechua': 'Anchatapuni añay!', 'spanish': '¡Muchas gracias!', 'correct': true},
+              {
+                'quechua': 'Anchatapuni añay!',
+                'spanish': '¡Muchas gracias!',
+                'correct': true
+              },
               {'quechua': 'Ari', 'spanish': 'Sí', 'correct': false},
               {'quechua': 'Mana', 'spanish': 'No', 'correct': false},
             ],
@@ -295,9 +386,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pregunta qué tienen:',
             'options': [
-              {'quechua': 'Imataq tiyan mikhunapaq?', 'spanish': '¿Qué hay para comer?', 'correct': true},
-              {'quechua': 'Hayk\'ataq?', 'spanish': '¿Cuánto es?', 'correct': false},
-              {'quechua': 'Mana munanichu', 'spanish': 'No quiero', 'correct': false},
+              {
+                'quechua': 'Imataq tiyan mikhunapaq?',
+                'spanish': '¿Qué hay para comer?',
+                'correct': true
+              },
+              {
+                'quechua': 'Hayk\'ataq?',
+                'spanish': '¿Cuánto es?',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana munanichu',
+                'spanish': 'No quiero',
+                'correct': false
+              },
             ],
           },
           {
@@ -311,9 +414,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pide sopa y carne:',
             'options': [
-              {'quechua': 'Chupi aycha kankawan, ama hina kaspa', 'spanish': 'Sopa con carne asada, por favor', 'correct': true},
-              {'quechua': 'Yakuta qoway', 'spanish': 'Dame agua', 'correct': false},
-              {'quechua': 'Mana yacharinichu', 'spanish': 'No sé', 'correct': false},
+              {
+                'quechua': 'Chupi aycha kankawan, ama hina kaspa',
+                'spanish': 'Sopa con carne asada, por favor',
+                'correct': true
+              },
+              {
+                'quechua': 'Yakuta qoway',
+                'spanish': 'Dame agua',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana yacharinichu',
+                'spanish': 'No sé',
+                'correct': false
+              },
             ],
           },
           {
@@ -327,7 +442,11 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pide chicha:',
             'options': [
-              {'quechua': 'Chichata, ama hina kaspa', 'spanish': 'Chicha, por favor', 'correct': true},
+              {
+                'quechua': 'Chichata, ama hina kaspa',
+                'spanish': 'Chicha, por favor',
+                'correct': true
+              },
               {'quechua': 'Mikhunata', 'spanish': 'Comida', 'correct': false},
               {'quechua': 'Mana imata', 'spanish': 'Nada', 'correct': false},
             ],
@@ -348,9 +467,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Di que está delicioso:',
             'options': [
-              {'quechua': 'Mishkitapuni! Anchata gustawan', 'spanish': '¡Muy rico! Me gusta mucho', 'correct': true},
-              {'quechua': 'Allinllanmi', 'spanish': 'Estoy bien', 'correct': false},
-              {'quechua': 'Mana allinchu', 'spanish': 'No está bien', 'correct': false},
+              {
+                'quechua': 'Mishkitapuni! Anchata gustawan',
+                'spanish': '¡Muy rico! Me gusta mucho',
+                'correct': true
+              },
+              {
+                'quechua': 'Allinllanmi',
+                'spanish': 'Estoy bien',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana allinchu',
+                'spanish': 'No está bien',
+                'correct': false
+              },
             ],
           },
           {
@@ -378,9 +509,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Di tu nombre (elige una respuesta):',
             'options': [
-              {'quechua': 'Sutiyqa [Tu nombre]. Qamrí?', 'spanish': 'Mi nombre es [Tu nombre]. ¿Y tú?', 'correct': true},
-              {'quechua': 'Mana yachanichu', 'spanish': 'No sé', 'correct': false},
-              {'quechua': 'Imaynallan?', 'spanish': '¿Cómo estás?', 'correct': false},
+              {
+                'quechua': 'Sutiyqa [Tu nombre]. Qamrí?',
+                'spanish': 'Mi nombre es [Tu nombre]. ¿Y tú?',
+                'correct': true
+              },
+              {
+                'quechua': 'Mana yachanichu',
+                'spanish': 'No sé',
+                'correct': false
+              },
+              {
+                'quechua': 'Imaynallan?',
+                'spanish': '¿Cómo estás?',
+                'correct': false
+              },
             ],
           },
           {
@@ -394,7 +537,11 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Responde que también te alegra:',
             'options': [
-              {'quechua': 'Ñuqapas kusikunim', 'spanish': 'Yo también me alegro', 'correct': true},
+              {
+                'quechua': 'Ñuqapas kusikunim',
+                'spanish': 'Yo también me alegro',
+                'correct': true
+              },
               {'quechua': 'Añay', 'spanish': 'Gracias', 'correct': false},
               {'quechua': 'Ari', 'spanish': 'Sí', 'correct': false},
             ],
@@ -410,9 +557,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Di de dónde eres:',
             'options': [
-              {'quechua': 'Limamanta kani', 'spanish': 'Soy de Lima', 'correct': true},
-              {'quechua': 'Qusquman rishani', 'spanish': 'Voy a Cusco', 'correct': false},
-              {'quechua': 'Wasiypi kashani', 'spanish': 'Estoy en mi casa', 'correct': false},
+              {
+                'quechua': 'Limamanta kani',
+                'spanish': 'Soy de Lima',
+                'correct': true
+              },
+              {
+                'quechua': 'Qusquman rishani',
+                'spanish': 'Voy a Cusco',
+                'correct': false
+              },
+              {
+                'quechua': 'Wasiypi kashani',
+                'spanish': 'Estoy en mi casa',
+                'correct': false
+              },
             ],
           },
           {
@@ -426,9 +585,17 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Despídete:',
             'options': [
-              {'quechua': 'Huq kutikama, Pedro!', 'spanish': '¡Hasta otra vez, Pedro!', 'correct': true},
+              {
+                'quechua': 'Huq kutikama, Pedro!',
+                'spanish': '¡Hasta otra vez, Pedro!',
+                'correct': true
+              },
               {'quechua': 'Mana', 'spanish': 'No', 'correct': false},
-              {'quechua': 'Imaynallan?', 'spanish': '¿Cómo estás?', 'correct': false},
+              {
+                'quechua': 'Imaynallan?',
+                'spanish': '¿Cómo estás?',
+                'correct': false
+              },
             ],
           },
           {
@@ -449,9 +616,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pregunta si va a Pisaq:',
             'options': [
-              {'quechua': 'Pisaqmanchu rinki?', 'spanish': '¿Vas a Pisaq?', 'correct': true},
-              {'quechua': 'Hayk\'ataq?', 'spanish': '¿Cuánto es?', 'correct': false},
-              {'quechua': 'Imaynallan?', 'spanish': '¿Cómo estás?', 'correct': false},
+              {
+                'quechua': 'Pisaqmanchu rinki?',
+                'spanish': '¿Vas a Pisaq?',
+                'correct': true
+              },
+              {
+                'quechua': 'Hayk\'ataq?',
+                'spanish': '¿Cuánto es?',
+                'correct': false
+              },
+              {
+                'quechua': 'Imaynallan?',
+                'spanish': '¿Cómo estás?',
+                'correct': false
+              },
             ],
           },
           {
@@ -465,9 +644,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pregunta cuánto cuesta:',
             'options': [
-              {'quechua': 'Hayk\'ataq chaninqa?', 'spanish': '¿Cuánto cuesta?', 'correct': true},
-              {'quechua': 'Maypitaq?', 'spanish': '¿Dónde está?', 'correct': false},
-              {'quechua': 'Pitaq qamqa?', 'spanish': '¿Quién eres?', 'correct': false},
+              {
+                'quechua': 'Hayk\'ataq chaninqa?',
+                'spanish': '¿Cuánto cuesta?',
+                'correct': true
+              },
+              {
+                'quechua': 'Maypitaq?',
+                'spanish': '¿Dónde está?',
+                'correct': false
+              },
+              {
+                'quechua': 'Pitaq qamqa?',
+                'spanish': '¿Quién eres?',
+                'correct': false
+              },
             ],
           },
           {
@@ -486,9 +677,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Di que quieres bajar:',
             'options': [
-              {'quechua': 'Kaypi uraykuyta munani!', 'spanish': '¡Quiero bajar aquí!', 'correct': true},
-              {'quechua': 'Puriyta munani', 'spanish': 'Quiero caminar', 'correct': false},
-              {'quechua': 'Mikhuy munani', 'spanish': 'Quiero comer', 'correct': false},
+              {
+                'quechua': 'Kaypi uraykuyta munani!',
+                'spanish': '¡Quiero bajar aquí!',
+                'correct': true
+              },
+              {
+                'quechua': 'Puriyta munani',
+                'spanish': 'Quiero caminar',
+                'correct': false
+              },
+              {
+                'quechua': 'Mikhuy munani',
+                'spanish': 'Quiero comer',
+                'correct': false
+              },
             ],
           },
           {
@@ -502,9 +705,17 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Agradece y despídete:',
             'options': [
-              {'quechua': 'Añayki! Tupananchikkama!', 'spanish': '¡Gracias! ¡Hasta pronto!', 'correct': true},
+              {
+                'quechua': 'Añayki! Tupananchikkama!',
+                'spanish': '¡Gracias! ¡Hasta pronto!',
+                'correct': true
+              },
               {'quechua': 'Mana', 'spanish': 'No', 'correct': false},
-              {'quechua': 'Allinllanmi', 'spanish': 'Estoy bien', 'correct': false},
+              {
+                'quechua': 'Allinllanmi',
+                'spanish': 'Estoy bien',
+                'correct': false
+              },
             ],
           },
           {
@@ -532,9 +743,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Explica que te sientes mal:',
             'options': [
-              {'quechua': 'Mana allinchu kashani. Unquq kashani', 'spanish': 'No estoy bien. Estoy enfermo', 'correct': true},
-              {'quechua': 'Allinllanmi', 'spanish': 'Estoy bien', 'correct': false},
-              {'quechua': 'Yarqasqa kashani', 'spanish': 'Tengo hambre', 'correct': false},
+              {
+                'quechua': 'Mana allinchu kashani. Unquq kashani',
+                'spanish': 'No estoy bien. Estoy enfermo',
+                'correct': true
+              },
+              {
+                'quechua': 'Allinllanmi',
+                'spanish': 'Estoy bien',
+                'correct': false
+              },
+              {
+                'quechua': 'Yarqasqa kashani',
+                'spanish': 'Tengo hambre',
+                'correct': false
+              },
             ],
           },
           {
@@ -548,9 +771,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Di que te duele la cabeza:',
             'options': [
-              {'quechua': 'Umay nanawan. Rupaywantaq kashani', 'spanish': 'Me duele la cabeza. Tengo fiebre', 'correct': true},
-              {'quechua': 'Chakiy nanawan', 'spanish': 'Me duele el pie', 'correct': false},
-              {'quechua': 'Mana nanawanchu', 'spanish': 'No me duele nada', 'correct': false},
+              {
+                'quechua': 'Umay nanawan. Rupaywantaq kashani',
+                'spanish': 'Me duele la cabeza. Tengo fiebre',
+                'correct': true
+              },
+              {
+                'quechua': 'Chakiy nanawan',
+                'spanish': 'Me duele el pie',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana nanawanchu',
+                'spanish': 'No me duele nada',
+                'correct': false
+              },
             ],
           },
           {
@@ -564,23 +799,40 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Pregunta cómo tomar la medicina:',
             'options': [
-              {'quechua': 'Imaynatataq tumana kay hampita?', 'spanish': '¿Cómo debo tomar esta medicina?', 'correct': true},
-              {'quechua': 'Hayk\'ataq?', 'spanish': '¿Cuánto cuesta?', 'correct': false},
-              {'quechua': 'Mana munanichu', 'spanish': 'No quiero', 'correct': false},
+              {
+                'quechua': 'Imaynatataq tumana kay hampita?',
+                'spanish': '¿Cómo debo tomar esta medicina?',
+                'correct': true
+              },
+              {
+                'quechua': 'Hayk\'ataq?',
+                'spanish': '¿Cuánto cuesta?',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana munanichu',
+                'spanish': 'No quiero',
+                'correct': false
+              },
             ],
           },
           {
             'type': 'npc_speaks',
             'speaker': 'Doctor',
             'avatar': '👨‍⚕️',
-            'quechua': 'Kimsa kutita p\'unchawpi. Samakuy allin. Usqhaylla allin kanki.',
+            'quechua':
+                'Kimsa kutita p\'unchawpi. Samakuy allin. Usqhaylla allin kanki.',
             'spanish': 'Tres veces al día. Descansa bien. Pronto estarás bien.',
           },
           {
             'type': 'user_choice',
             'prompt': 'Agradece al doctor:',
             'options': [
-              {'quechua': 'Anchatapuni añayki, doctor!', 'spanish': '¡Muchas gracias, doctor!', 'correct': true},
+              {
+                'quechua': 'Anchatapuni añayki, doctor!',
+                'spanish': '¡Muchas gracias, doctor!',
+                'correct': true
+              },
               {'quechua': 'Ari', 'spanish': 'Sí', 'correct': false},
               {'quechua': 'Mana', 'spanish': 'No', 'correct': false},
             ],
@@ -610,9 +862,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Di que estás muy feliz:',
             'options': [
-              {'quechua': 'Arí, anchata kusisqa kashani!', 'spanish': '¡Sí, estoy muy feliz!', 'correct': true},
-              {'quechua': 'Mana kusisqachu', 'spanish': 'No estoy feliz', 'correct': false},
-              {'quechua': 'Mana yachanichu', 'spanish': 'No sé', 'correct': false},
+              {
+                'quechua': 'Arí, anchata kusisqa kashani!',
+                'spanish': '¡Sí, estoy muy feliz!',
+                'correct': true
+              },
+              {
+                'quechua': 'Mana kusisqachu',
+                'spanish': 'No estoy feliz',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana yachanichu',
+                'spanish': 'No sé',
+                'correct': false
+              },
             ],
           },
           {
@@ -626,9 +890,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Di que sí quieres bailar:',
             'options': [
-              {'quechua': 'Arí, tusuy munani!', 'spanish': '¡Sí, quiero bailar!', 'correct': true},
-              {'quechua': 'Mana tusunichu', 'spanish': 'No bailo', 'correct': false},
-              {'quechua': 'Sayk\'usqa kashani', 'spanish': 'Estoy cansado', 'correct': false},
+              {
+                'quechua': 'Arí, tusuy munani!',
+                'spanish': '¡Sí, quiero bailar!',
+                'correct': true
+              },
+              {
+                'quechua': 'Mana tusunichu',
+                'spanish': 'No bailo',
+                'correct': false
+              },
+              {
+                'quechua': 'Sayk\'usqa kashani',
+                'spanish': 'Estoy cansado',
+                'correct': false
+              },
             ],
           },
           {
@@ -647,9 +923,21 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Únete al canto:',
             'options': [
-              {'quechua': 'Intillay, intillay, k\'ancharimuway!', 'spanish': '¡Sol mío, sol mío, ilumíname!', 'correct': true},
-              {'quechua': 'Mana takiymanchu', 'spanish': 'No puedo cantar', 'correct': false},
-              {'quechua': 'Mana uyarinichu', 'spanish': 'No escucho', 'correct': false},
+              {
+                'quechua': 'Intillay, intillay, k\'ancharimuway!',
+                'spanish': '¡Sol mío, sol mío, ilumíname!',
+                'correct': true
+              },
+              {
+                'quechua': 'Mana takiymanchu',
+                'spanish': 'No puedo cantar',
+                'correct': false
+              },
+              {
+                'quechua': 'Mana uyarinichu',
+                'spanish': 'No escucho',
+                'correct': false
+              },
             ],
           },
           {
@@ -663,14 +951,19 @@ class DialogueData {
             'type': 'user_choice',
             'prompt': 'Agradece el cumplido:',
             'options': [
-              {'quechua': 'Añay mama! Yachachkani', 'spanish': '¡Gracias señora! Estoy aprendiendo', 'correct': true},
+              {
+                'quechua': 'Añay mama! Yachachkani',
+                'spanish': '¡Gracias señora! Estoy aprendiendo',
+                'correct': true
+              },
               {'quechua': 'Arí', 'spanish': 'Sí', 'correct': false},
               {'quechua': 'Mana', 'spanish': 'No', 'correct': false},
             ],
           },
           {
             'type': 'narration',
-            'text': '¡Felicidades! Participaste en una celebración tradicional.',
+            'text':
+                '¡Felicidades! Participaste en una celebración tradicional.',
             'image': '🎉',
           },
         ];

@@ -6,8 +6,12 @@ typedef _Write = Future<PilotJson> Function(
 class TeachingWorkspace extends StatefulWidget {
   final TeachingAccess access;
   final BackendSession session;
+  final bool synthetic;
   const TeachingWorkspace(
-      {super.key, required this.access, required this.session});
+      {super.key,
+      required this.access,
+      required this.session,
+      this.synthetic = true});
 
   @override
   State<TeachingWorkspace> createState() => _TeachingWorkspaceState();
@@ -171,78 +175,125 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
       'student' => 'Mis evaluaciones',
       _ => 'Piloto docente',
     };
+    final firstOpen = _busy && _role == null && _error == null;
     return Scaffold(
-      appBar: AppBar(title: const Text('ApuGO · Piloto docente'), actions: [
-        TextButton(onPressed: _signOut, child: const Text('Cerrar sesión')),
-      ]),
+      backgroundColor: context.scaffoldBg,
+      appBar: AppBar(
+        backgroundColor: context.surfaceColor,
+        elevation: 0,
+        title: Text(
+            widget.synthetic ? 'ApuGO · Piloto docente' : 'ApuGO · Docente',
+            style: TextStyle(color: context.textPrimary)),
+        actions: [
+          TextButton(
+              onPressed: _signOut,
+              child: Text('Cerrar sesión',
+                  style: TextStyle(color: context.textSecondary))),
+        ],
+      ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
-            child: ListView(padding: const EdgeInsets.all(20), children: [
-              Text(heading, style: Theme.of(context).textTheme.headlineMedium),
-              const Text('Entorno local · datos sintéticos'),
-              const SizedBox(height: 16),
-              if (_sections.isNotEmpty)
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final entry in _sections.entries)
-                    ChoiceChip(
-                        label: Text(entry.key),
-                        selected: _path == entry.value,
-                        onSelected: (_) {
-                          _notice = null;
-                          unawaited(_load(entry.value));
-                        }),
-                ]),
-              const SizedBox(height: 12),
-              if (_notice != null)
-                Semantics(liveRegion: true, child: Text(_notice!)),
-              if (_busy)
-                const LinearProgressIndicator(semanticsLabel: 'Cargando'),
-              if (_error != null) ...[
-                Semantics(liveRegion: true, child: Text(_message(_error!))),
-                OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _path == null ? _open() : _load(_path!),
-                    child: const Text('Reintentar')),
-              ],
-              if (_editor != null) ...[
-                TextButton(
-                    onPressed: () => _load(_path!),
-                    child: const Text('Volver a la lista')),
-                Builder(builder: _editor!),
-              ] else if (_path != null && !_busy && _error == null) ...[
-                if (_path == '/admin/groups')
-                  FilledButton(
-                      onPressed: () => _edit((_) => _GroupEditor(
-                          write: _write, saved: _saved, request: _request)),
-                      child: const Text('Nuevo grupo')),
-                if (_path == '/teacher/content')
-                  FilledButton(
-                      onPressed: () => _edit((_) => _ContentEditor(
-                          write: _write, saved: _saved, request: _request)),
-                      child: const Text('Nuevo contenido')),
-                if (_rows.isEmpty)
-                  const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Text('No hay registros para mostrar.')),
-                for (final row in _rows) _row(row),
-                if (_cursor != null)
-                  OutlinedButton(
-                      onPressed: () => _load(_path!, more: true),
-                      child: const Text('Cargar más')),
-              ],
-            ]),
-          ),
-        ),
+        child: firstOpen
+            ? const LoadingMascot(message: 'Preparando el panel...')
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 820),
+                  child: ListView(padding: const EdgeInsets.all(20), children: [
+                    Text(heading,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium
+                            ?.copyWith(color: context.textPrimary)),
+                    Text(
+                        widget.synthetic
+                            ? 'Entorno local · datos sintéticos'
+                            : 'Tu cuenta real de ApuGO',
+                        style: TextStyle(color: context.textSecondary)),
+                    const SizedBox(height: 16),
+                    if (_sections.isNotEmpty)
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final entry in _sections.entries)
+                          ChoiceChip(
+                              label: Text(entry.key),
+                              selected: _path == entry.value,
+                              selectedColor: AppColors.primary,
+                              labelStyle: TextStyle(
+                                  color: _path == entry.value
+                                      ? Colors.white
+                                      : context.textPrimary,
+                                  fontWeight: FontWeight.w600),
+                              backgroundColor: context.subtleBg,
+                              side: BorderSide.none,
+                              onSelected: (_) {
+                                _notice = null;
+                                unawaited(_load(entry.value));
+                              }),
+                      ]),
+                    const SizedBox(height: 12),
+                    if (_notice != null)
+                      Semantics(
+                          liveRegion: true,
+                          child: Text(_notice!,
+                              style:
+                                  const TextStyle(color: AppColors.primary))),
+                    if (_busy)
+                      const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: LinearProgressIndicator(
+                              semanticsLabel: 'Cargando')),
+                    if (_error != null)
+                      ErrorState(
+                          message: _message(_error!),
+                          onRetry: _busy
+                              ? null
+                              : () => _path == null ? _open() : _load(_path!)),
+                    if (_editor != null) ...[
+                      TextButton(
+                          onPressed: () => _load(_path!),
+                          child: const Text('Volver a la lista')),
+                      Builder(builder: _editor!),
+                    ] else if (_path != null && !_busy && _error == null) ...[
+                      if (_path == '/admin/groups')
+                        FilledButton(
+                            onPressed: () => _edit((_) => _GroupEditor(
+                                write: _write,
+                                saved: _saved,
+                                request: _request)),
+                            child: const Text('Nuevo grupo')),
+                      if (_path == '/teacher/content')
+                        FilledButton(
+                            onPressed: () => _edit((_) => _ContentEditor(
+                                write: _write,
+                                saved: _saved,
+                                request: _request)),
+                            child: const Text('Nuevo contenido')),
+                      if (_rows.isEmpty)
+                        const EmptyState(
+                            title: 'Sin registros',
+                            subtitle: 'No hay nada para mostrar todavía.',
+                            icon: Icons.inbox_outlined),
+                      for (final row in _rows) _row(row, context),
+                      if (_cursor != null)
+                        OutlinedButton(
+                            onPressed: () => _load(_path!, more: true),
+                            child: const Text('Cargar más')),
+                    ],
+                  ]),
+                ),
+              ),
       ),
     );
   }
 
-  Widget _row(PilotJson row) {
+  Widget _row(PilotJson row, BuildContext context) {
     final id = row['id'] as String? ?? row['studentId'] as String? ?? '';
     return Card(
+        color: context.cardColor,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: context.borderColor.withValues(alpha: 0.45)),
+        ),
+        margin: const EdgeInsets.only(bottom: 10),
         child: switch (_path) {
       '/admin/accounts' => ListTile(
           title: Text('${row['role']} · ${row['status']}'),

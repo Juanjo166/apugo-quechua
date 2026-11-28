@@ -19,7 +19,8 @@
     "migrate": "node dist/migrate.js",
     "progress:import:local": "node dist/import-lesson-progress.js",
     "rewards:seed:flutter": "node test/flutter-rewards-trial-seed.manual.mjs",
-    "teaching:seed": "node test/teaching-pilot-seed.manual.mjs"
+    "teaching:seed": "node test/teaching-pilot-seed.manual.mjs",
+    "teacher:promote": "node dist/promote-teacher-admin.js"
   },
   "dependencies": {
     "@nestjs/common": "12.4.0",

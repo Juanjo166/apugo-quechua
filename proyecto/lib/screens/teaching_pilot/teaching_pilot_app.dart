@@ -4,22 +4,14 @@ import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../services/backend/backend_failure.dart';
 import '../../services/backend/firebase_session_token_provider.dart';
 import '../../services/backend/session_token_provider.dart';
 import '../../services/backend/teaching_pilot_api.dart';
+import '../../widgets/loading_states.dart';
 part 'teaching_pilot_views.dart';
 part 'teaching_pilot_editors.dart';
-
-abstract interface class TeachingAccess {
-  Stream<BackendSession?> get sessions;
-  Future<String> role(BackendSession session);
-  Future<PilotJson> request(BackendSession session, String path,
-      {String method, PilotJson? body, String? cursor});
-  Future<void> signIn(String account, String password);
-  Future<void> signOut();
-  Future<void> dispose();
-}
 
 const _accounts = {
   'admina': 'Administración A',

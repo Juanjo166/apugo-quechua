@@ -20,6 +20,10 @@ export class PostgresAdministration extends TeachingTransactions {
     return { data, nextCursor: rows.length > pageSize ? this.cursors.encode(key(data[data.length - 1]), scope) : null };
   }
 
+  whoAmI(uid: string) {
+    return this.identify(uid).then(role => ({ role }));
+  }
+
   listAccounts(uid: string, cursor?: string) {
     return this.run(uid, 'admin', false, async (db, actor) => {
       const scope = 'accounts:' + actor;

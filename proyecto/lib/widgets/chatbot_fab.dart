@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../models/user_progress.dart';
 import '../screens/chatbot/chatbot_screen.dart';
 
 /// Botón flotante que abre el tutor de quechua.
@@ -9,7 +10,9 @@ import '../screens/chatbot/chatbot_screen.dart';
 /// lo eleva por encima de la barra de navegación inferior sin tener que
 /// replicar a mano su altura, el SafeArea y los márgenes compactos.
 class ChatbotFab extends StatelessWidget {
-  const ChatbotFab({super.key});
+  const ChatbotFab({super.key, this.loadProgress});
+
+  final Future<UserProgress?> Function()? loadProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,7 @@ class ChatbotFab extends StatelessWidget {
         Navigator.of(context).push(
           MaterialPageRoute(
             fullscreenDialog: true,
-            builder: (_) => const ChatbotScreen(),
+            builder: (_) => ChatbotScreen(loadProgress: loadProgress),
           ),
         );
       },
