@@ -88,7 +88,7 @@ Android/iOS/desktop compilan pero no se distribuyen.
 
 | Recurso | Regla |
 |---|---|
-| **Corazones** | Máximo 5. Se pierde 1 por fallo. Regenera 1 cada 30 min desde `lastHeartLostAt`, calculado en lectura |
+| **Corazones** | Máximo 5. Se pierde 1 por fallo. Regenera 1 cada 30 min; `lastHeartLostAt` guarda el inicio del ciclo pendiente y avanza al conceder corazones |
 | **XP primera vez** | Íntegro |
 | **XP repetición** | `repeatXpMultiplier = 0.33`, mínimo 1 si se ganó algo |
 | **XP de práctica** | Tope de `dailyPracticeXpCap = 200` por día natural |
@@ -99,6 +99,11 @@ Android/iOS/desktop compilan pero no se distribuyen.
 El tope de práctica existe porque los modos de práctica no tienen "primera vez"
 —son sesiones aleatorias— y una sesión de repaso puede rendir hasta 225 XP,
 más que una lección nueva (160 máx.).
+
+Las operaciones que suman XP se ejecutan en transacciones de Firestore. El XP
+semanal, el tope diario de práctica y los logros se recalculan con el documento
+más reciente si hay escrituras simultáneas. Las pantallas de finalización
+muestran el XP que devuelve la transacción, no el puntaje bruto de la sesión.
 
 ### 2.4 Modos de práctica
 
@@ -195,11 +200,13 @@ localhost en cualquier puerto. Comparar solo contra `PUBLIC_ORIGIN` devuelve
 403 en **todos los previews de Vercel**, porque cada deployment recibe un host
 propio; hay un test de regresión para esto.
 
-**Configuración del endpoint:** `ChatbotService._apiBase` sale de
-`String.fromEnvironment('CHATBOT_API_BASE')`. Vacío y en web usa la ruta
-relativa `/api/chatbot`, así que **producción web no necesita configuración**.
-Para móvil, escritorio o `flutter run -d chrome` hay que pasar
-`--dart-define=CHATBOT_API_BASE=https://tu-dominio.vercel.app`.
+**Configuración del endpoint:** en producción web se usa la ruta relativa
+`/api/chatbot`. En móvil y escritorio se usa por defecto
+`https://apugo-quechua.vercel.app/api/chatbot`. La variable de compilación
+`CHATBOT_API_BASE` reemplaza ese dominio cuando se necesita otro entorno;
+para `flutter run -d chrome` local se debe pasar
+`--dart-define=CHATBOT_API_BASE=https://tu-dominio.vercel.app`, porque el
+servidor local de Flutter no ejecuta la función de Vercel.
 
 **Variables de entorno en Vercel:** `GROQ_API_KEY` (obligatoria),
 `PUBLIC_ORIGIN` (CORS), `GROQ_MODEL` (opcional; Groq deprecia identificadores

@@ -48,6 +48,9 @@ contrasenas. El ADR local de SDD-001 registra esta decision.
 
 ## Seguimiento de la rubrica
 
+Consultar el [paquete de entrega del Sprint 2](SPRINT-02-ENTREGA.md)
+para la trazabilidad especifica con el PDF de esa entrega.
+
 | Criterios | Evidencia prevista |
 |---|---|
 | 1-2: problema, requisitos, analisis y diseno | Especificaciones, escenarios y decisiones vinculados |

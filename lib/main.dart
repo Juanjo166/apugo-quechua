@@ -11,12 +11,12 @@ final themeService = ThemeService();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Inicializar Firebase con opciones de plataforma
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  
+
   // Inicializar servicios de audio (con manejo para web)
   try {
     await AudioService().init();
@@ -25,7 +25,7 @@ void main() async {
     debugPrint('Error inicializando servicios de audio: $e');
     // En web, algunos servicios de audio pueden no estar disponibles
   }
-  
+
   runApp(const ApuGoApp());
 }
 

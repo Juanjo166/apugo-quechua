@@ -21,6 +21,7 @@
 const { buildSystemPrompt } = require('./_prompt');
 const { isAllowedOrigin, resolveAllowOrigin } = require('./_cors');
 const { classifyUpstreamError } = require('./_upstream_error');
+const { redactPersonalData } = require('./_tutor_privacy');
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -103,7 +104,7 @@ function sanitizeHistory(history) {
     .slice(-MAX_HISTORY_MESSAGES)
     .map((m) => ({
       role: m.role,
-      content: m.content.trim().slice(0, MAX_MESSAGE_CHARS),
+      content: redactPersonalData(m.content.trim()).slice(0, MAX_MESSAGE_CHARS),
     }));
 }
 
@@ -163,9 +164,9 @@ module.exports = async function handler(req, res) {
   }
 
   const messages = [
-    { role: 'system', content: buildSystemPrompt(body.context) },
+    { role: 'system', content: redactPersonalData(buildSystemPrompt(body.context)) },
     ...sanitizeHistory(body.history),
-    { role: 'user', content: message },
+    { role: 'user', content: redactPersonalData(message) },
   ];
 
   try {
@@ -186,9 +187,8 @@ module.exports = async function handler(req, res) {
 
     if (!upstream.ok) {
       const detail = await upstream.text().catch(() => '');
-      console.error('Groq respondio', upstream.status, detail.slice(0, 500));
-
       const { code, error } = classifyUpstreamError(upstream.status, detail);
+      console.error('Groq respondio', upstream.status, code);
       fail(res, code === 'rate_limited' ? 429 : 502, code, error);
       return;
     }
@@ -208,10 +208,10 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    res.status(200).json({ reply });
+    res.status(200).json({ reply: redactPersonalData(reply) });
   } catch (err) {
     const timedOut = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
-    console.error('Fallo llamando a Groq:', err && err.message);
+    console.error('Fallo llamando a Groq:', timedOut ? 'timeout' : 'upstream_error');
 
     if (timedOut) {
       fail(res, 504, 'timeout', 'El tutor tardo demasiado en responder.');

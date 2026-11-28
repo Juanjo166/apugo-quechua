@@ -15,6 +15,46 @@
     }
   ],
   "paths": {
+    "/me": {
+      "get": {
+        "operationId": "whoAmI",
+        "description": "Rol propio en el piloto, o null si la cuenta no esta inscrita.",
+        "responses": {
+          "200": {
+            "description": "Rol resuelto para la cuenta autenticada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "role": {
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/Role"
+                            }
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/admin/accounts": {
       "get": {
         "operationId": "listPilotAccounts",
@@ -526,26 +566,15 @@
         "bearerFormat": "Firebase ID token"
       }
     },
-    "parameters": {
-      "Cursor": {
-        "name": "cursor",
-        "in": "query",
-        "schema": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512
-        }
-      },
-      "Id": {
-        "name": "id",
-        "in": "path",
-        "required": true,
-        "schema": {
-          "$ref": "#/components/schemas/Uuid"
-        }
-      }
-    },
     "schemas": {
+      "Role": {
+        "type": "string",
+        "enum": [
+          "student",
+          "teacher",
+          "admin"
+        ]
+      },
       "Account": {
         "required": [
           "id",
@@ -575,14 +604,6 @@
       "Uuid": {
         "type": "string",
         "format": "uuid"
-      },
-      "Role": {
-        "type": "string",
-        "enum": [
-          "student",
-          "teacher",
-          "admin"
-        ]
       },
       "Version": {
         "type": "integer",
@@ -1237,6 +1258,25 @@
               }
             }
           }
+        }
+      }
+    },
+    "parameters": {
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Uuid"
         }
       }
     },

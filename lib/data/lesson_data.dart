@@ -1,4 +1,5 @@
 /// Modelo y datos de las lecciones de Quechua
+library;
 
 import 'dart:math';
 
@@ -6,39 +7,171 @@ class LessonData {
   /// Lista de metadatos de todas las lecciones
   static final List<Map<String, dynamic>> lessons = [
     // UNIDAD 1 - Básico
-    {'id': 1, 'title': 'Saludos', 'subtitle': 'Napaykuna', 'icon': '👋', 'unit': 1},
-    {'id': 2, 'title': 'Familia', 'subtitle': 'Ayllu', 'icon': '👨‍👩‍👧‍👦', 'unit': 1},
+    {
+      'id': 1,
+      'title': 'Saludos',
+      'subtitle': 'Napaykuna',
+      'icon': '👋',
+      'unit': 1
+    },
+    {
+      'id': 2,
+      'title': 'Familia',
+      'subtitle': 'Ayllu',
+      'icon': '👨‍👩‍👧‍👦',
+      'unit': 1
+    },
     {'id': 3, 'title': 'Números', 'subtitle': 'Yupay', 'icon': '🔢', 'unit': 1},
-    {'id': 4, 'title': 'Colores', 'subtitle': "Llimpi", 'icon': '🎨', 'unit': 1},
-    {'id': 5, 'title': 'Animales', 'subtitle': 'Uywakuna', 'icon': '🦙', 'unit': 1},
-    {'id': 6, 'title': 'Comida', 'subtitle': 'Mikhuna', 'icon': '🍲', 'unit': 1},
-    {'id': 7, 'title': 'Naturaleza', 'subtitle': 'Pachamama', 'icon': '🌿', 'unit': 1},
-    {'id': 8, 'title': 'Cuerpo', 'subtitle': 'Ukhunchik', 'icon': '🫀', 'unit': 1},
+    {
+      'id': 4,
+      'title': 'Colores',
+      'subtitle': "Llimpi",
+      'icon': '🎨',
+      'unit': 1
+    },
+    {
+      'id': 5,
+      'title': 'Animales',
+      'subtitle': 'Uywakuna',
+      'icon': '🦙',
+      'unit': 1
+    },
+    {
+      'id': 6,
+      'title': 'Comida',
+      'subtitle': 'Mikhuna',
+      'icon': '🍲',
+      'unit': 1
+    },
+    {
+      'id': 7,
+      'title': 'Naturaleza',
+      'subtitle': 'Pachamama',
+      'icon': '🌿',
+      'unit': 1
+    },
+    {
+      'id': 8,
+      'title': 'Cuerpo',
+      'subtitle': 'Ukhunchik',
+      'icon': '🫀',
+      'unit': 1
+    },
     {'id': 9, 'title': 'Casa', 'subtitle': 'Wasi', 'icon': '🏠', 'unit': 1},
     {'id': 10, 'title': 'Verbos', 'subtitle': 'Ruray', 'icon': '🏃', 'unit': 1},
     {'id': 11, 'title': 'Tiempo', 'subtitle': 'Pacha', 'icon': '⏰', 'unit': 1},
-    {'id': 12, 'title': 'Lugares', 'subtitle': 'Llaqta', 'icon': '📍', 'unit': 1},
+    {
+      'id': 12,
+      'title': 'Lugares',
+      'subtitle': 'Llaqta',
+      'icon': '📍',
+      'unit': 1
+    },
     // UNIDAD 2 - Intermedio
-    {'id': 13, 'title': 'Pronombres', 'subtitle': 'Sutikuna', 'icon': '👤', 'unit': 2},
-    {'id': 14, 'title': 'Adjetivos', 'subtitle': 'Imayna', 'icon': '✨', 'unit': 2},
-    {'id': 15, 'title': 'Preguntas', 'subtitle': 'Tapuykuna', 'icon': '❓', 'unit': 2},
-    {'id': 16, 'title': 'Emociones', 'subtitle': 'Sunqu', 'icon': '😊', 'unit': 2},
+    {
+      'id': 13,
+      'title': 'Pronombres',
+      'subtitle': 'Sutikuna',
+      'icon': '👤',
+      'unit': 2
+    },
+    {
+      'id': 14,
+      'title': 'Adjetivos',
+      'subtitle': 'Imayna',
+      'icon': '✨',
+      'unit': 2
+    },
+    {
+      'id': 15,
+      'title': 'Preguntas',
+      'subtitle': 'Tapuykuna',
+      'icon': '❓',
+      'unit': 2
+    },
+    {
+      'id': 16,
+      'title': 'Emociones',
+      'subtitle': 'Sunqu',
+      'icon': '😊',
+      'unit': 2
+    },
     {'id': 17, 'title': 'Clima', 'subtitle': 'Pacha', 'icon': '🌤️', 'unit': 2},
     {'id': 18, 'title': 'Ropa', 'subtitle': "P'acha", 'icon': '👕', 'unit': 2},
-    {'id': 19, 'title': 'Trabajo', 'subtitle': 'Llank\'ay', 'icon': '💼', 'unit': 2},
+    {
+      'id': 19,
+      'title': 'Trabajo',
+      'subtitle': 'Llank\'ay',
+      'icon': '💼',
+      'unit': 2
+    },
     {'id': 20, 'title': 'Viajes', 'subtitle': 'Puriy', 'icon': '🧳', 'unit': 2},
     // UNIDAD 3 - Avanzado
-    {'id': 21, 'title': 'Mercado', 'subtitle': 'Qhatu', 'icon': '🛒', 'unit': 3},
-    {'id': 22, 'title': 'Salud', 'subtitle': 'Qhali kay', 'icon': '🏥', 'unit': 3},
-    {'id': 23, 'title': 'Fiestas', 'subtitle': 'Raymi', 'icon': '🎉', 'unit': 3},
-    {'id': 24, 'title': 'Direcciones', 'subtitle': 'Ñan', 'icon': '🧭', 'unit': 3},
-    {'id': 25, 'title': 'Agricultura', 'subtitle': 'Tarpuy', 'icon': '🌾', 'unit': 3},
+    {
+      'id': 21,
+      'title': 'Mercado',
+      'subtitle': 'Qhatu',
+      'icon': '🛒',
+      'unit': 3
+    },
+    {
+      'id': 22,
+      'title': 'Salud',
+      'subtitle': 'Qhali kay',
+      'icon': '🏥',
+      'unit': 3
+    },
+    {
+      'id': 23,
+      'title': 'Fiestas',
+      'subtitle': 'Raymi',
+      'icon': '🎉',
+      'unit': 3
+    },
+    {
+      'id': 24,
+      'title': 'Direcciones',
+      'subtitle': 'Ñan',
+      'icon': '🧭',
+      'unit': 3
+    },
+    {
+      'id': 25,
+      'title': 'Agricultura',
+      'subtitle': 'Tarpuy',
+      'icon': '🌾',
+      'unit': 3
+    },
     {'id': 26, 'title': 'Música', 'subtitle': 'Takiy', 'icon': '🎵', 'unit': 3},
-    {'id': 27, 'title': 'Historias', 'subtitle': 'Willakuy', 'icon': '📖', 'unit': 3},
-    {'id': 28, 'title': 'Cosmos', 'subtitle': 'Hanan Pacha', 'icon': '🌟', 'unit': 3},
+    {
+      'id': 27,
+      'title': 'Historias',
+      'subtitle': 'Willakuy',
+      'icon': '📖',
+      'unit': 3
+    },
+    {
+      'id': 28,
+      'title': 'Cosmos',
+      'subtitle': 'Hanan Pacha',
+      'icon': '🌟',
+      'unit': 3
+    },
     // UNIDAD 4 - Conversacional
-    {'id': 29, 'title': 'En el Bus', 'subtitle': 'Antawa', 'icon': '🚌', 'unit': 4},
-    {'id': 30, 'title': 'Restaurante', 'subtitle': 'Mikhuy wasi', 'icon': '🍽️', 'unit': 4},
+    {
+      'id': 29,
+      'title': 'En el Bus',
+      'subtitle': 'Antawa',
+      'icon': '🚌',
+      'unit': 4
+    },
+    {
+      'id': 30,
+      'title': 'Restaurante',
+      'subtitle': 'Mikhuy wasi',
+      'icon': '🍽️',
+      'unit': 4
+    },
   ];
 
   /// Obtiene el título de una lección por su número
@@ -55,7 +188,8 @@ class LessonData {
   }
 
   /// Mezcla las opciones de cada pregunta para que la respuesta correcta no siempre esté en la misma posición
-  static List<Map<String, dynamic>> _shuffleOptions(List<Map<String, dynamic>> questions) {
+  static List<Map<String, dynamic>> _shuffleOptions(
+      List<Map<String, dynamic>> questions) {
     final random = Random();
     return questions.map((q) {
       final newQ = Map<String, dynamic>.from(q);
@@ -1450,7 +1584,11 @@ class LessonData {
           {
             'type': 'match',
             'question': 'Traduce "Killa Raymi"',
-            'options': ['Fiesta de la Luna', 'Fiesta del Sol', 'Fiesta del Agua'],
+            'options': [
+              'Fiesta de la Luna',
+              'Fiesta del Sol',
+              'Fiesta del Agua'
+            ],
             'correct': 'Fiesta de la Luna',
             'image': '🌙'
           },
@@ -1464,14 +1602,22 @@ class LessonData {
           {
             'type': 'match',
             'question': 'Traduce "Chicha"',
-            'options': ['Bebida de maíz fermentado', 'Comida tradicional', 'Postre'],
+            'options': [
+              'Bebida de maíz fermentado',
+              'Comida tradicional',
+              'Postre'
+            ],
             'correct': 'Bebida de maíz fermentado',
             'image': '🍺'
           },
           {
             'type': 'multiple',
             'question': '¿Qué es "Pachamama Raymi"?',
-            'options': ['Fiesta de la Madre Tierra', 'Fiesta del Agua', 'Fiesta del Fuego'],
+            'options': [
+              'Fiesta de la Madre Tierra',
+              'Fiesta del Agua',
+              'Fiesta del Fuego'
+            ],
             'correct': 'Fiesta de la Madre Tierra',
             'image': '🌍'
           },
@@ -1690,7 +1836,11 @@ class LessonData {
           {
             'type': 'match',
             'question': 'Traduce "Apukunamanta"',
-            'options': ['Sobre los Apus/Montañas', 'Sobre los ríos', 'Sobre el sol'],
+            'options': [
+              'Sobre los Apus/Montañas',
+              'Sobre los ríos',
+              'Sobre el sol'
+            ],
             'correct': 'Sobre los Apus/Montañas',
             'image': '🏔️'
           },
@@ -1750,7 +1900,11 @@ class LessonData {
           {
             'type': 'match',
             'question': 'Traduce "Kay Pacha"',
-            'options': ['Este mundo/Tierra', 'Mundo de arriba', 'Mundo de abajo'],
+            'options': [
+              'Este mundo/Tierra',
+              'Mundo de arriba',
+              'Mundo de abajo'
+            ],
             'correct': 'Este mundo/Tierra',
             'image': '🌍'
           },
@@ -1771,7 +1925,11 @@ class LessonData {
           {
             'type': 'multiple',
             'question': '¿Qué es "Ukhu Pacha"?',
-            'options': ['Mundo de abajo/Interior', 'Mundo de arriba', 'Este mundo'],
+            'options': [
+              'Mundo de abajo/Interior',
+              'Mundo de arriba',
+              'Este mundo'
+            ],
             'correct': 'Mundo de abajo/Interior',
             'image': '🌋'
           },
@@ -1931,7 +2089,8 @@ class LessonData {
           },
           {
             'type': 'multiple',
-            'question': '"-y" al final indica posesión. ¿Qué significa "Mamay"?',
+            'question':
+                '"-y" al final indica posesión. ¿Qué significa "Mamay"?',
             'options': ['Mi madre', 'Tu madre', 'La madre'],
             'correct': 'Mi madre',
             'image': '👩'
@@ -1939,7 +2098,11 @@ class LessonData {
           {
             'type': 'match',
             'question': 'En Quechua el adjetivo va ANTES del sustantivo',
-            'options': ['Puka t\'ika (Flor roja)', 'T\'ika puka', 'Ambas son correctas'],
+            'options': [
+              'Puka t\'ika (Flor roja)',
+              'T\'ika puka',
+              'Ambas son correctas'
+            ],
             'correct': 'Puka t\'ika (Flor roja)',
             'image': '🌹'
           },

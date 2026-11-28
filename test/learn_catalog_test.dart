@@ -150,8 +150,8 @@ void main() {
     await tester.pumpWidget(app(remote, Stream.value(progress())));
     await tester.pumpAndSettle();
     expect(find.textContaining('detalle privado'), findsNothing);
-    final retry = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Reintentar'),
+    final retry = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Reintentar'),
     );
     retry.onPressed!();
     retry.onPressed!();

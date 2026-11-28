@@ -50,6 +50,12 @@ function group(body: unknown, creating: boolean): GroupInput {
 export class TeachingAdministrationController {
   constructor(@Inject(PostgresAdministration) private readonly admin: PostgresAdministration) {}
 
+  @Get('me')
+  @Header('Cache-Control', 'no-store')
+  async whoAmI(@Req() req: AuthenticatedRequest) {
+    return { data: await this.admin.whoAmI(req.identity!.uid) };
+  }
+
   @Get('admin/accounts')
   @Header('Cache-Control', 'no-store')
   accounts(@Req() req: AuthenticatedRequest, @Query() query: Record<string, unknown>) {

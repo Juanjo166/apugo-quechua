@@ -20,7 +20,7 @@ class _PracticeScreenState extends State<PracticeScreen>
   late AnimationController _animController;
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
-  
+
   // Cache de streams para evitar recrearlos
   late final Stream<UserProgress?> _userProgressStream;
   late final Stream<int> _missedQuestionsStream;
@@ -32,7 +32,7 @@ class _PracticeScreenState extends State<PracticeScreen>
     // Cachear streams
     _userProgressStream = _firestoreService.userProgressStream();
     _missedQuestionsStream = _firestoreService.missedQuestionsCountStream();
-    
+
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
@@ -163,22 +163,26 @@ class _PracticeScreenState extends State<PracticeScreen>
                           return _buildPracticeCardNew(
                             icon: Icons.replay_rounded,
                             title: 'Repasar Errores',
-                            subtitle: errorCount > 0 
+                            subtitle: errorCount > 0
                                 ? '$errorCount ${errorCount == 1 ? 'pregunta' : 'preguntas'} pendientes'
                                 : 'Sin errores pendientes',
                             description: 'Practica las preguntas que fallaste',
                             gradientColors: errorCount > 0
-                                ? [const Color(0xFFf5576c), const Color(0xFFf093fb)]
+                                ? [
+                                    const Color(0xFFf5576c),
+                                    const Color(0xFFf093fb)
+                                  ]
                                 : [Colors.grey.shade400, Colors.grey.shade500],
-                            iconBg: errorCount > 0 
-                                ? const Color(0xFFf5576c) 
+                            iconBg: errorCount > 0
+                                ? const Color(0xFFf5576c)
                                 : Colors.grey.shade400,
-                            stats: errorCount > 0 
-                                ? '🔥 Corrige tus errores' 
+                            stats: errorCount > 0
+                                ? '🔥 Corrige tus errores'
                                 : '✅ ¡Todo bien!',
                             isLocked: errorCount == 0,
-                            onTap: errorCount > 0 
-                                ? () => _navigateTo(const MistakesPracticeScreen())
+                            onTap: errorCount > 0
+                                ? () =>
+                                    _navigateTo(const MistakesPracticeScreen())
                                 : null,
                           );
                         },
@@ -275,7 +279,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: const Icon(
@@ -304,7 +308,9 @@ class _PracticeScreenState extends State<PracticeScreen>
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(context.isDark ? 0.2 : 0.08),
+              color: Colors.black.withValues(
+                alpha: context.isDark ? 0.2 : 0.08,
+              ),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -354,7 +360,7 @@ class _PracticeScreenState extends State<PracticeScreen>
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: 24),
@@ -388,7 +394,7 @@ class _PracticeScreenState extends State<PracticeScreen>
         child: child,
       );
     }
-    
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: 400 + delay),
@@ -437,8 +443,8 @@ class _PracticeScreenState extends State<PracticeScreen>
               boxShadow: [
                 BoxShadow(
                   color: isLocked
-                      ? Colors.grey.withOpacity(0.1)
-                      : gradientColors[0].withOpacity(0.2),
+                      ? Colors.grey.withValues(alpha: 0.1)
+                      : gradientColors[0].withValues(alpha: 0.2),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -463,7 +469,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                         ? null
                         : [
                             BoxShadow(
-                              color: gradientColors[0].withOpacity(0.4),
+                              color: gradientColors[0].withValues(alpha: 0.4),
                               blurRadius: 12,
                               offset: const Offset(0, 6),
                             ),
@@ -510,7 +516,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                         decoration: BoxDecoration(
                           color: isLocked
                               ? context.subtleBg
-                              : gradientColors[0].withOpacity(0.1),
+                              : gradientColors[0].withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -533,7 +539,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                   decoration: BoxDecoration(
                     color: isLocked
                         ? context.subtleBg
-                        : gradientColors[0].withOpacity(0.1),
+                        : gradientColors[0].withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -650,7 +656,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                   child: ElevatedButton.icon(
                     onPressed: () async {
                       await _firestoreService.refillHearts();
-                      if (mounted) Navigator.pop(context);
+                      if (context.mounted) Navigator.pop(context);
                     },
                     icon: const Icon(Icons.play_circle_filled, size: 20),
                     label: const Text(

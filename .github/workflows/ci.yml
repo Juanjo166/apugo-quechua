@@ -88,6 +88,8 @@ jobs:
         run: npm run build
       - name: Unit and OpenAPI tests
         run: npm test
+      - name: Tutor proxy privacy and provider failure tests
+        run: node --test ../api/_chatbot_handler.test.js ../api/_cors.test.js ../api/_prompt.test.js ../api/_upstream_error.test.js
       - name: Jest and Sprint 2 coverage
         run: npm run test:coverage
       - name: Upload Sprint 2 coverage report

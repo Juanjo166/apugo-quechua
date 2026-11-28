@@ -5,7 +5,9 @@ import '../../services/firestore_service.dart';
 import '../../widgets/loading_states.dart';
 
 class LeaderboardScreen extends StatefulWidget {
-  const LeaderboardScreen({super.key});
+  final bool isActive;
+
+  const LeaderboardScreen({super.key, this.isActive = true});
 
   @override
   State<LeaderboardScreen> createState() => _LeaderboardScreenState();
@@ -27,6 +29,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _loadLeaderboards();
+  }
+
+  @override
+  void didUpdateWidget(covariant LeaderboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive) {
+      _loadLeaderboards();
+    }
   }
 
   void _loadLeaderboards() {
@@ -110,27 +120,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         }
 
         if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error, color: Colors.red, size: 60),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Error: ${snapshot.error}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _refresh,
-                    child: const Text('Reintentar'),
-                  ),
-                ],
-              ),
-            ),
+          return ErrorState(
+            message: 'No se pudo cargar el ranking: ${snapshot.error}',
+            onRetry: _refresh,
           );
         }
 
