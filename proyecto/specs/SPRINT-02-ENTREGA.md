@@ -8,8 +8,8 @@ No corresponde a la entrega de despliegue del Sprint 3.
 
 | Entregable del PDF | Evidencia | Alcance |
 |---|---|---|
-| Codigo organizado segun la arquitectura | [Version fija y CI](SPRINT-02.md), [diseno del piloto](007-teacher-administration/design.md) | Monolito modular en NestJS. En el modulo docente se distinguen aplicacion, infraestructura PostgreSQL y controladores REST. Las migraciones SQL `001` a `009` estan en la version fija; no se entrega una copia de datos reales. |
-| Primera version funcional | [Piloto local](007-teacher-administration/local-pilot.md), [ensayo T06](007-teacher-administration/evidence-t06.md) y [demo](SPRINT-02-DEMO.md) | Flutter Web y Android con Firebase Auth emulado para el piloto. En Chrome se completo el recorrido de los tres roles desde la interfaz de la version fija. |
+| Codigo organizado segun la arquitectura | [Version de entrega y CI](SPRINT-02.md), [diseno del piloto](007-teacher-administration/design.md), [SOLID y patrones](SPRINT-02-SOLID.md) | Monolito modular en NestJS. En el modulo docente se distinguen aplicacion, infraestructura PostgreSQL y controladores REST. Las migraciones SQL `001` a `009` estan en `main`; no se entrega una copia de datos reales. |
+| Primera version funcional | [Piloto local](007-teacher-administration/local-pilot.md), [ensayo T06](007-teacher-administration/evidence-t06.md), [T07 con cuentas reales](007-teacher-administration/tasks.md) y [demo](SPRINT-02-DEMO.md) | Flutter Web y Android. El modulo docente funciona dentro de la app (Perfil -> Panel docente) con cuentas reales de Firebase; el piloto aislado con Auth emulado sigue disponible para ensayos. |
 | Documentacion REST | [Contrato general OpenAPI](../backend/openapi.json) y [contrato del piloto](007-teacher-administration/openapi.yaml) | Colecciones separadas. El contrato JSON del piloto se sirve en `/api/v1/teaching-pilot/openapi.json` con el piloto activo. Visor Swagger UI local: `node tools/swagger/serve.mjs` y abrir `http://127.0.0.1:8090` (requiere internet para cargar Swagger UI; solo lectura). |
 | Jest y cobertura | [Comando, cobertura y artefacto de CI](SPRINT-02.md#pruebas-jest-y-cobertura) | 20 pruebas; 254/268 lineas (94.77 %) y 107/133 ramas (80.45 %) de cuatro archivos, no de todo el sistema. |
 | Validacion de atributos de calidad | [Matriz y resultados k6](SPRINT-02-CALIDAD.md), [PostgreSQL y estrategia de cache](SPRINT-02-DATOS.md) | k6 progresivo hasta 2 000 VU, solo lectura del catalogo en laboratorio local. Sin Redis. No hay evidencia equivalente para toda la app. |
@@ -53,15 +53,16 @@ No corresponde a la entrega de despliegue del Sprint 3.
   dejar por escrito que validar 99.5 % requiere un mes en un entorno
   publicado. Confirmar con la docente si acepta esa evidencia parcial para
   el Sprint 2; no marcar el objetivo de disponibilidad como cumplido.
-- [x] Ensayar el recorrido funcional en Chrome desde la version fija y
-  registrar duracion, resultado por rol y uso del respaldo.
-- [x] Comprobar los enlaces: sin sesion GitHub devolvio 404 para el
-  repositorio, la revision, el CI y el artefacto. El acceso autenticado
-  confirmo que el artefacto existe, no que la docente tenga permiso.
+- [x] Ensayar el recorrido funcional en Chrome desde la version fija
+  anterior (`a1468c6`) y registrar duracion, resultado por rol y uso del
+  respaldo. El recorrido con cuentas reales en `main` esta en T07.
+- [x] Comprobar los enlaces: el repositorio es publico desde el
+  2026-11-27. Sin sesion, el repositorio, las revisiones y el CI responden
+  200. Los artefactos de CI requieren iniciar sesion en GitHub para
+  descargarse.
 - [x] Preparar un respaldo local con el codigo versionado, el reporte
   HTML de cobertura y los resumenes de evidencia. No incluye datos reales.
-- [ ] Confirmar acceso desde la cuenta de la docente o entregar el ZIP
-  por el canal del curso. No cambiar la visibilidad del repositorio.
+- [x] Dar acceso a la docente: repositorio publico.
 - [ ] Compartir este indice y sus anexos con la entrega. Los reportes k6
-  originales estan bajo `build/` y no forman parte del commit fijo. Si se
+  originales estan bajo `build/` y no forman parte del repositorio. Si se
   solicitan, adjuntar los resumenes JSON antes que las series brutas.

@@ -2,9 +2,12 @@
 
 ## Antes de presentar
 
-- Usar la [version fija del Sprint 2](SPRINT-02.md), no una copia con otros
-  cambios. Arrancar [el piloto local](007-teacher-administration/local-pilot.md)
-  desde esa revision. Tener Chrome abierto en `http://127.0.0.1:8081`.
+- Usar la [version de entrega del Sprint 2](SPRINT-02.md) (`main` en
+  `1b8b119`), no una copia con otros cambios. Arrancar
+  [el piloto local](007-teacher-administration/local-pilot.md) desde esa
+  revision (carpeta `proyecto/`). Tener Chrome abierto en `http://127.0.0.1:8081`.
+- En esta version ya se puede agregar una pregunta a una evaluacion nueva
+  desde Flutter; el respaldo sigue siendo recomendable por tiempo.
 - Confirmar el acceso con Administracion A, Profesor A y Estudiante A.
   Usar solo la clave sintetica y no mostrarla al compartir pantalla.
 - Preparar una evaluacion de respaldo sin responder con `--prepare-only`
@@ -16,7 +19,7 @@
 
 | Tiempo | Que mostrar | Que explicar |
 |---|---|---|
-| 0:00–0:30 | Abrir el piloto y mostrar la version fija. | Sprint 2 es codigo verificado en entorno local, no despliegue. |
+| 0:00–0:30 | Abrir el piloto y mostrar la version de entrega. | Sprint 2 es codigo verificado en entorno local, no despliegue. |
 | 0:30–1:20 | Como Administracion A, revisar `groupA` y confirmar que Profesor A y Estudiante A esten asignados. Si ya estan, no hacer un cambio ficticio; mostrar un evento existente en Auditoria. | NestJS aplica los permisos y registra los cambios efectivos. |
 | 1:20–2:40 | Como Profesor A, abrir un borrador preparado de tipo Evaluacion, publicarlo y asignar la revision a `groupA`. | La entrega queda ligada a esa revision. Publicar en el piloto no modifica el catalogo normal. |
 | 2:40–3:40 | Como Estudiante A, abrir la evaluacion, responder y mostrar el recibo. | El servidor calcula el resultado. La evaluacion no concede XP. |
@@ -34,6 +37,9 @@
   las evaluaciones por HTTP; no sustituye el ensayo de este guion completo.
 
 ## Registro del ensayo final
+
+Ensayo hecho sobre la version fija anterior `a1468c6`; no se repitio
+cronometrado sobre `main`.
 
 Estado: recorrido funcional aprobado en Chrome (Windows), con Auth
 Emulator, NestJS y PostgreSQL locales. La compilacion web de depuracion

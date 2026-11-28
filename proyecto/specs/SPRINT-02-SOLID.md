@@ -18,9 +18,9 @@ modules/<modulo>/
 
 La prueba Jest `test/jest/domain-boundary.test.mjs` falla si un archivo de
 `domain/` importa algo fuera del dominio, asi la regla de dependencias no
-depende solo de la disciplina del equipo. **Alcance:** esta prueba y el
-ensayo `reward-rule-rehearsal.manual.mjs` existen en la copia local
-(evidencia EQ-05), no en la version fija `a1468c6`; no atribuirlos a su CI.
+depende solo de la disciplina del equipo. La prueba corre en el CI de la
+version de entrega (`main`); el ensayo `reward-rule-rehearsal.manual.mjs`
+(EQ-05) es manual y no forma parte del CI.
 
 ## Principios
 
@@ -70,6 +70,6 @@ Firebase Auth para el cliente HTTP).
 2. Mostrar `accounts.ts` (caso de uso) y `account.repository.ts` (puerto):
    la regla no importa PostgreSQL.
 3. Mostrar en `app.module.ts` donde se inyecta la implementacion.
-4. Abrir el artefacto de cobertura del CI (version fija). Si se muestra
-   `domain-boundary.test.mjs`, aclarar que es evidencia local posterior.
+4. Abrir el CI de la version de entrega y senalar la prueba
+   `domain-boundary.test.mjs` en el paso de Jest.
 5. Mencionar las dos excepciones de arriba antes de que las pregunten.
