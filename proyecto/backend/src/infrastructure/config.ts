@@ -5,6 +5,7 @@ export interface AppConfig {
   firebaseProjectId: string;
   lessonCompletionTrial?: boolean;
   teachingPilot?: boolean;
+  swaggerUi?: boolean;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -69,6 +70,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       throw new Error('TEACHING_PILOT requiere Auth Emulator y PostgreSQL dedicado en loopback.');
     }
   }
+  const swaggerUi = env.APUGO_SWAGGER_UI;
+  if (swaggerUi !== undefined && swaggerUi !== '0' &&
+      (swaggerUi !== '1' || !['development', 'test'].includes(env.NODE_ENV ?? ''))) {
+    throw new Error('APUGO_SWAGGER_UI=1 solo esta disponible en development o test.');
+  }
   return { port: Number(rawPort), databaseUrl: databaseUrl!, allowedOrigins, firebaseProjectId,
-    lessonCompletionTrial: trial !== undefined, ...(teaching !== undefined ? { teachingPilot: true } : {}) };
+    lessonCompletionTrial: trial !== undefined, ...(teaching !== undefined ? { teachingPilot: true } : {}),
+    ...(swaggerUi === '1' ? { swaggerUi: true } : {}) };
 }

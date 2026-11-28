@@ -13,6 +13,16 @@ test('configuracion valida y origenes explicitos', () => {
   assert.deepEqual(loadConfig(valid).allowedOrigins, ['http://localhost:8080']);
 });
 
+test('Swagger UI es opt-in y solo arranca en desarrollo o pruebas', () => {
+  assert.equal(loadConfig(valid).swaggerUi, undefined);
+  assert.equal(loadConfig({ ...valid, APUGO_SWAGGER_UI: '0' }).swaggerUi, undefined);
+  assert.equal(loadConfig({ ...valid, NODE_ENV: 'development', APUGO_SWAGGER_UI: '1' }).swaggerUi, true);
+  assert.equal(loadConfig({ ...valid, NODE_ENV: 'test', APUGO_SWAGGER_UI: '1' }).swaggerUi, true);
+  assert.throws(() => loadConfig({ ...valid, APUGO_SWAGGER_UI: '1' }), /APUGO_SWAGGER_UI/);
+  assert.throws(() => loadConfig({ ...valid, CORS_ALLOWED_ORIGINS: 'https://app.example',
+    NODE_ENV: 'production', APUGO_SWAGGER_UI: '1' }), /APUGO_SWAGGER_UI/);
+});
+
 test('rechaza puertos, URL SQL y origenes invalidos sin filtrar secretos', () => {
   for (const PORT of ['0', '65536', '3000x', '1.5']) {
     assert.throws(() => loadConfig({ ...valid, PORT }), /PORT/);

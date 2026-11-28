@@ -183,7 +183,29 @@ Trazabilidad: [SDD-001](../specs/001-backend-auth/spec.md).
 Contrato versionado: [openapi.json](openapi.json). Con API local arrancada,
 consultar [GET /openapi.json](http://127.0.0.1:3000/openapi.json). No requiere
 Bearer, no consulta dependencias y se distribuye dentro de la imagen Docker.
-No se incluye Swagger UI ni se envian tokens a herramientas externas.
+
+### Swagger UI local para la exposicion
+
+Desde `proyecto/backend`, con las variables locales de PostgreSQL y Firebase
+ya configuradas, habilita el visor al arrancar NestJS:
+
+```powershell
+npm ci --ignore-scripts
+$env:NODE_ENV = 'development'
+$env:APUGO_SWAGGER_UI = '1'
+npm run start:dev
+```
+
+Abre [Swagger UI](http://127.0.0.1:3000/api/docs) (ajusta el puerto si usas
+`PORT`). En **Catalogo**, abre `GET /api/v1/catalog/lessons`, selecciona
+**Try it out** y luego **Execute**. La respuesta muestra las 30 lecciones y
+la cabecera `X-Catalog-Cache`. Repite para ver `HIT` con la cache vigente.
+Las escrituras aparecen documentadas, pero no son ejecutables desde el visor.
+Los recursos se sirven localmente, no hay validador externo y no se guardan
+tokens en Swagger UI. La opcion no se permite en produccion y, cuando se
+habilita, NestJS escucha solo en `127.0.0.1`. El contrato JSON no cambia.
+
+### Alcance del contrato
 
 El documento usa [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3.html).
 Describe salud, bootstrap, perfil propio y el contrato publicado; incluye

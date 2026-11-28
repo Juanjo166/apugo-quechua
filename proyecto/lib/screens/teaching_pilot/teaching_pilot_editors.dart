@@ -694,7 +694,7 @@ class _ElementDialogState extends State<_ElementDialog> {
                         () => _options.add((_id(), TextEditingController()))),
                     child: const Text('Agregar opción')),
               KeyedSubtree(
-                  key: ValueKey(_correct),
+                  key: ValueKey(('correct-option', _correct)),
                   child: _select(
                       'Respuesta correcta',
                       _correct,

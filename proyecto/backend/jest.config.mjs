@@ -4,6 +4,7 @@ export default {
   transform: {},
   coverageProvider: 'v8',
   collectCoverageFrom: [
+    'dist/modules/catalog/infrastructure/in-memory-lesson-catalog.js',
     'dist/modules/teaching-pilot/application/content.js',
     'dist/modules/teaching-pilot/application/evaluations.js',
     'dist/modules/lesson-completion/domain/lesson-scoring.js',

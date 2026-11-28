@@ -4,6 +4,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      catalog_profile:
+        description: 'Perfil k6 del catalogo local'
+        type: choice
+        options: ['50', '2000']
+        default: '50'
 
 permissions:
   contents: read
@@ -80,7 +86,7 @@ jobs:
           cache: npm
           cache-dependency-path: proyecto/backend/package-lock.json
       - name: Install locked dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Validate teaching pilot contract and fixtures
         run: |
           node ../specs/007-teacher-administration/validate-contract.cjs
@@ -91,6 +97,8 @@ jobs:
         run: npm run build
       - name: Unit and OpenAPI tests
         run: npm test
+      - name: Tutor tests with simulated upstream failures
+        run: node --test ../api/*.test.js
       - name: Jest and Sprint 2 coverage
         run: npm run test:coverage
       - name: Upload Sprint 2 coverage report
@@ -110,3 +118,160 @@ jobs:
         run: |
           npm ci
           npm exec --yes --package=firebase-tools@14.23.0 -- npm run test:cutover
+
+  web-e2e:
+    name: Web E2E (${{ matrix.flow }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flow: learner
+            database: apugo_learner_e2e_test
+            project: demo-apugo
+            emulators: auth,firestore
+            teaching: 'false'
+          - flow: teaching
+            database: apugo_teaching_pilot_test
+            project: demo-apugo-teaching
+            emulators: auth
+            teaching: 'true'
+    defaults:
+      run:
+        working-directory: proyecto
+    env:
+      FLUTTER_VERSION: '3.41.4'
+      FLUTTER_REVISION: ff37bef603469fb030f2b72995ab929ccfc227f0
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: apugo
+          POSTGRES_PASSWORD: apugo-ci-only
+          POSTGRES_DB: ${{ matrix.database }}
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U apugo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: proyecto/backend/.nvmrc
+          cache: npm
+          cache-dependency-path: proyecto/backend/package-lock.json
+      - name: Install pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Build backend and Flutter Web
+        env:
+          APUGO_E2E_TEACHING: ${{ matrix.teaching }}
+        run: |
+          npm --prefix backend ci --ignore-scripts
+          npm --prefix backend run build
+          flutter pub get --enforce-lockfile
+          flutter build web --debug --no-pub --no-wasm-dry-run -t lib/main_emulator.dart \
+            --dart-define=API_BASE_URL=http://127.0.0.1:3002 \
+            --dart-define="APUGO_TEACHING_PILOT=$APUGO_E2E_TEACHING"
+      - name: Run end-to-end flow in Chrome
+        timeout-minutes: 8
+        env:
+          DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/${{ matrix.database }}
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8577
+          APUGO_E2E_PROJECT: ${{ matrix.project }}
+          APUGO_E2E_EMULATORS: ${{ matrix.emulators }}
+          APUGO_E2E_FLOW: ${{ matrix.flow }}
+        run: |
+          export CHROME_EXECUTABLE="$(command -v google-chrome)"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          npm exec --yes --package=firebase-tools@14.23.0 -- firebase emulators:exec \
+            --only "$APUGO_E2E_EMULATORS" --project "$APUGO_E2E_PROJECT" --config firebase.emulator.json \
+            "node tools/e2e/run-web.mjs $APUGO_E2E_FLOW"
+      - name: Upload E2E evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-e2e-${{ matrix.flow }}
+          path: proyecto/build/e2e-artifacts/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  catalog-k6:
+    name: k6 catalog load
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: proyecto
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: apugo
+          POSTGRES_PASSWORD: apugo-ci-only
+          POSTGRES_DB: apugo_catalog_load_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U apugo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: proyecto/backend/.nvmrc
+          cache: npm
+          cache-dependency-path: proyecto/backend/package-lock.json
+      - name: Prepare synthetic catalog
+        run: |
+          npm --prefix backend ci --ignore-scripts
+          npm --prefix backend run build
+      - name: Run local catalog load with k6
+        env:
+          NODE_ENV: test
+          PORT: '3002'
+          FIREBASE_PROJECT_ID: apugo-test
+          CORS_ALLOWED_ORIGINS: http://127.0.0.1:3002
+          DATABASE_URL: postgresql://apugo:apugo-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/apugo_catalog_load_test
+          APUGO_K6_PROFILE: ${{ inputs.catalog_profile }}
+        run: |
+          npm --prefix backend run migrate
+          mkdir -p build/k6-ci
+          (cd backend && exec node dist/main.js) >build/k6-ci/api.log 2>&1 &
+          api=$!
+          trap 'kill "$api" 2>/dev/null || true' EXIT
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:3002/health/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3002/health/ready >/dev/null
+          script=catalog-cache.k6.js
+          if [[ "$APUGO_K6_PROFILE" == 2000 ]]; then script=catalog-extended.k6.js; fi
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -e APUGO_CONFIRM_LOCAL_LOAD=local-catalog-cache -e K6_NO_USAGE_REPORT=true \
+            -v "$PWD/tools/load:/scripts:ro" -v "$PWD/build/k6-ci:/artifacts" \
+            grafana/k6@sha256:70949facc324f13a8903d24ee5b817ff32aca02bda3458389611e6aa4b38a097 \
+            run --summary-export=/artifacts/summary.json "/scripts/$script"
+      - name: Upload k6 report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: catalog-k6
+          path: proyecto/build/k6-ci/
+          retention-days: 14
+          if-no-files-found: ignore
