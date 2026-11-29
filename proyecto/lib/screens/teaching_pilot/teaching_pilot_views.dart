@@ -491,10 +491,12 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
                   row: row, write: _write, saved: _saved, request: _request))),
           '/teacher/groups' => ListTile(
               title: Text(row['name'] as String),
-              subtitle: Text([
-                if (row['joinCode'] != null) 'Código ${row['joinCode']}',
-                '${(row['studentIds'] as List?)?.length ?? 0} estudiantes',
-              ].join(' · ')),
+              // Solo las clases con código (SDD-011) llevan subtítulo; los
+              // grupos del administrador conservan su nombre accesible.
+              subtitle: row['joinCode'] == null
+                  ? null
+                  : Text('Código ${row['joinCode']} · '
+                      '${(row['studentIds'] as List?)?.length ?? 0} estudiantes'),
               trailing: Wrap(children: [
                 if (row['joinCode'] != null)
                   IconButton(
