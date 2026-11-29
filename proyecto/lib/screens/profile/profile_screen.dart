@@ -879,13 +879,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             if (teacherRole != null)
               _buildActionTile(
-                icon: teacherRole == 'admin'
-                    ? Icons.admin_panel_settings_outlined
-                    : Icons.school_outlined,
-                title: teacherRole == 'admin'
-                    ? 'Panel de administración'
-                    : 'Panel docente',
-                subtitle: 'Gestiona cuentas, grupos y evaluaciones',
+                icon: switch (teacherRole) {
+                  'admin' => Icons.admin_panel_settings_outlined,
+                  'teacher' => Icons.school_outlined,
+                  _ => Icons.assignment_outlined,
+                },
+                title: switch (teacherRole) {
+                  'admin' => 'Panel de administración',
+                  'teacher' => 'Panel docente',
+                  _ => 'Mis evaluaciones',
+                },
+                subtitle: switch (teacherRole) {
+                  'admin' => 'Gestiona cuentas, grupos y auditoría',
+                  'teacher' => 'Gestiona contenido, grupos y evaluaciones',
+                  _ => 'Resuelve las evaluaciones de tu docente',
+                },
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const TeacherEntryScreen()),
                 ),
