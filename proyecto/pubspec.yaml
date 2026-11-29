@@ -72,6 +72,35 @@ flutter:
      - assets/audio/
      - assets/images/logo.png
 
+  # Tipografia del sistema de diseno APUGO (Google Fonts, licencia OFL;
+  # ver assets/fonts/*-OFL.txt). Instancias estaticas por peso generadas con
+  # fontTools a partir de las fuentes variables oficiales.
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/InstrumentSans-Bold.ttf
+          weight: 700
+    - family: Spline Sans Mono
+      fonts:
+        - asset: assets/fonts/SplineSansMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SplineSansMono-SemiBold.ttf
+          weight: 600
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
