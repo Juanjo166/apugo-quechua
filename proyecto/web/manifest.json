@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#00677D",
+    "theme_color": "#0096C7",
     "description": "Aprende Quechua de forma divertida e interactiva con lecciones, diálogos y más.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
