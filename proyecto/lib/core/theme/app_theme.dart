@@ -8,11 +8,15 @@ import 'package:flutter/material.dart';
 /// que toda la app tome la paleta nueva sin cambiar cada pantalla.
 class AppColors {
   // ── Marca y roles (iguales en ambos modos) ──────────────────────────────
-  /// Turquesa profundo: botones principales, nodos activos y progreso.
-  static const Color primary = Color(0xFF00677D);
+  /// Celeste principal (cercano al logo): botones, cabeceras y nodos activos.
+  static const Color primary = Color(0xFF0096C7);
 
   /// Borde inferior "táctil" de botones y nodos primarios.
-  static const Color primaryDark = Color(0xFF002B36);
+  static const Color primaryDark = Color(0xFF006A8E);
+
+  /// Celeste profundo para texto e íconos pequeños de acento sobre blanco
+  /// (contraste AA); los fondos grandes usan [primary] o [brand].
+  static const Color primaryText = Color(0xFF00779E);
 
   /// Celeste turquesa de marca: insignias, barras de progreso, ilustraciones.
   static const Color brand = Color(0xFF00B4D8);
@@ -218,7 +222,7 @@ class AppFonts {
 class AppTheme {
   static const ColorScheme _lightScheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.primary,
+    primary: AppColors.primaryText,
     onPrimary: Colors.white,
     primaryContainer: AppColors.brand,
     onPrimaryContainer: AppColors.primaryDark,
@@ -477,7 +481,8 @@ extension ThemeColors on BuildContext {
       isDark ? AppColors.darkSurfaceContainer : AppColors.lightSurfaceContainer;
 
   /// Color de acción primaria legible en el modo actual.
-  Color get primaryAction => isDark ? AppColors.darkPrimary : AppColors.primary;
+  Color get primaryAction =>
+      isDark ? AppColors.darkPrimary : AppColors.primaryText;
 
   /// Fondo de selección (tinte de marca).
   Color get selectedBg =>

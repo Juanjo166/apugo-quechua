@@ -78,9 +78,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      isDark ? AppColors.darkBackground : AppColors.primaryDark,
-                      AppColors.primary,
-                      isDark ? const Color(0xFF1E4C5A) : AppColors.brand,
+                      isDark ? const Color(0xFF0B4F66) : AppColors.primary,
+                      isDark ? AppColors.primaryDark : AppColors.brand,
+                      isDark ? AppColors.primary : const Color(0xFF7DD8EE),
                     ],
                   ),
                 ),

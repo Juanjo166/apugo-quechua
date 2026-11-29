@@ -240,8 +240,8 @@ class _PracticeScreenState extends State<PracticeScreen>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
+            AppColors.brand,
             AppColors.primary,
-            Color(0xFF004B5B),
           ],
         ),
       ),

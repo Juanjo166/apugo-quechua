@@ -285,7 +285,7 @@ class _LearnScreenState extends State<LearnScreen>
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.primary, Color(0xFF004B5B)],
+          colors: [AppColors.brand, AppColors.primary],
         ),
         borderRadius: BorderRadius.circular(isCompact ? 28 : 32),
         boxShadow: [

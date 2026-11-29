@@ -230,8 +230,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
     final lessonInfo = _getLessonInfo(q);
 
     return Scaffold(
-      backgroundColor:
-          context.scaffoldBg,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close, color: Colors.white),
