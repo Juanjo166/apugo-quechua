@@ -28,5 +28,5 @@ Compose desde `proyecto/`; ejecutar NestJS desde `proyecto/backend/`.
 https://api.apugo.lat (Cloudflare + Railway + Supabase).
 Ver el [indice del Sprint 3](docs/06-sprint-3/README.md): plataformas,
 configuracion, procedimiento, C4 de despliegue y evidencia de carga.
-Vercel se publica con `vercel deploy --prod` desde una copia de `proyecto/`;
-el `vercel.json` de la raiz impide despliegues automaticos desde la raiz.
+CD: Railway publica la API al cambiar `main`; el workflow `deploy-web.yml`
+publica la web en Vercel cuando la CI de `main` termina en verde.

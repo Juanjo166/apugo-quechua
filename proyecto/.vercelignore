@@ -1,0 +1,12 @@
+# Vercel solo compila Flutter Web y la funcion api/chatbot.js.
+backend/
+tools/
+build/
+.dart_tool/
+android/
+ios/
+linux/
+macos/
+windows/
+specs/
+*.log
