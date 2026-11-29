@@ -1,0 +1,108 @@
+
+
+  █ THRESHOLDS 
+
+    catalog_invalid
+    ✓ 'rate<0.05' rate=0.00%
+
+      {plateau:1000}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:1500}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:200}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:2000}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:300}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:500}
+      ✓ 'rate<0.01' rate=0.00%
+
+    final_plateau_vus
+    ✓ 'max>=2000' max=
+
+    http_req_duration{plateau:1000}
+    ✓ 'p(95)<=2000' p(95)=246.46ms
+
+    http_req_duration{plateau:1500}
+    ✓ 'p(95)<=2000' p(95)=238.3ms
+
+    http_req_duration{plateau:200}
+    ✓ 'p(95)<=2000' p(95)=223.45ms
+
+    http_req_duration{plateau:2000}
+    ✓ 'p(95)<=2000' p(95)=231.07ms
+
+    http_req_duration{plateau:300}
+    ✓ 'p(95)<=2000' p(95)=226.79ms
+
+    http_req_duration{plateau:500}
+    ✓ 'p(95)<=2000' p(95)=225.84ms
+
+    http_reqs{plateau:1000}
+    ✓ 'count>0' count=48921
+
+    http_reqs{plateau:1500}
+    ✓ 'count>0' count=74469
+
+    http_reqs{plateau:200}
+    ✓ 'count>0' count=9881
+
+    http_reqs{plateau:2000}
+    ✓ 'count>0' count=98163
+
+    http_reqs{plateau:300}
+    ✓ 'count>0' count=14682
+
+    http_reqs{plateau:500}
+    ✓ 'count>0' count=24935
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    catalog_invalid................: 0.00%  0 out of 495181
+      { plateau:1000 }.............: 0.00%  0 out of 48921
+      { plateau:1500 }.............: 0.00%  0 out of 74469
+      { plateau:200 }..............: 0.00%  0 out of 9881
+      { plateau:2000 }.............: 0.00%  0 out of 98163
+      { plateau:300 }..............: 0.00%  0 out of 14682
+      { plateau:500 }..............: 0.00%  0 out of 24935
+    final_plateau_vus..............: avg=2000     p(95)=2000     p(99)=2000    
+
+    HTTP
+    http_req_duration..............: avg=222.55ms p(95)=244.27ms p(99)=464.68ms
+      { expected_response:true }...: avg=222.55ms p(95)=244.27ms p(99)=464.68ms
+      { plateau:1000 }.............: avg=219.59ms p(95)=246.46ms p(99)=388.69ms
+      { plateau:1500 }.............: avg=222.17ms p(95)=238.3ms  p(99)=455.83ms
+      { plateau:200 }..............: avg=219.02ms p(95)=223.45ms p(99)=397.93ms
+      { plateau:2000 }.............: avg=220.17ms p(95)=231.07ms p(99)=403.81ms
+      { plateau:300 }..............: avg=218.9ms  p(95)=226.79ms p(99)=401.48ms
+      { plateau:500 }..............: avg=219.67ms p(95)=225.84ms p(99)=430.02ms
+    http_req_failed................: 0.00%  0 out of 495181
+    http_reqs......................: 495181 682.543834/s
+      { plateau:1000 }.............: 48921  67.431357/s
+      { plateau:1500 }.............: 74469  102.646016/s
+      { plateau:200 }..............: 9881   13.619698/s
+      { plateau:2000 }.............: 98163  135.305172/s
+      { plateau:300 }..............: 14682  20.237264/s
+      { plateau:500 }..............: 24935  34.369716/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.22s    p(95)=1.25s    p(99)=1.46s   
+    iterations.....................: 495181 682.543834/s
+    vus............................: 436    min=3           max=2000
+    vus_max........................: 2000   min=2000        max=2000
+
+    NETWORK
+    data_received..................: 963 MB 1.3 MB/s
+    data_sent......................: 27 MB  38 kB/s
+
+
+
+exit 0

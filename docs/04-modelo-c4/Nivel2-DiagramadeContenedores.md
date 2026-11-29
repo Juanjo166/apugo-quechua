@@ -84,3 +84,16 @@ Los clientes no acceden directamente a PostgreSQL ni a Redis.
 - Documentar balanceador, réplicas, respaldos y monitoreo en una vista de despliegue.
 
 Las réplicas del backend representan instancias del mismo contenedor; no se dibujan como módulos independientes en esta vista lógica.
+
+## 7. Implementación desplegada (Sprint 3)
+
+| Contenedor | Implementación real |
+|---|---|
+| Aplicación Web | Flutter Web en Vercel (`apugo-quechua.vercel.app`). |
+| Backend modular | NestJS 12 en Docker sobre Railway. |
+| Base de datos | PostgreSQL 17 en Supabase (São Paulo), con RLS activo. |
+| Autenticación | Firebase Auth (se conservan las cuentas existentes). |
+| Groq | Función serverless de Vercel (`api/chatbot.js`). |
+| Redis, almacenamiento de objetos y CDN multimedia | No implementados; las mediciones de carga no lo justificaron. |
+
+Diagramas actualizados y flujo integrado: [C4 de despliegue](../06-sprint-3/c4-despliegue.md).
