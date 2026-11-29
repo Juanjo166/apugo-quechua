@@ -100,8 +100,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const production = env.NODE_ENV === 'production';
   const completion = env.LESSON_COMPLETION;
   if (completion !== undefined && (completion !== 'reported' || trial !== undefined ||
-      !['production', 'development'].includes(env.NODE_ENV ?? ''))) {
-    throw new Error('LESSON_COMPLETION solo admite "reported" en production o development, sin LESSON_COMPLETION_TRIAL.');
+      !['production', 'development', 'test'].includes(env.NODE_ENV ?? ''))) {
+    throw new Error('LESSON_COMPLETION solo admite "reported" en production, development o test, sin LESSON_COMPLETION_TRIAL.');
   }
   const databaseSslCa = decodeBase64Setting(env.DATABASE_SSL_CA_BASE64, 'DATABASE_SSL_CA_BASE64');
   if (databaseSslCa !== undefined && !databaseSslCa.includes('-----BEGIN CERTIFICATE-----')) {

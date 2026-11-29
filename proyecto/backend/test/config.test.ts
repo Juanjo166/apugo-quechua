@@ -72,6 +72,8 @@ test('el despliegue habilita el registro informado, el modulo docente y TLS', ()
   assert.equal(config.teachingPilot, true);
   assert.equal(config.teachingPilotSynthetic, false);
   assert.throws(() => loadConfig({ ...valid, LESSON_COMPLETION: 'reported' }), /LESSON_COMPLETION/);
+  // El E2E Web corre con NODE_ENV=test y el mismo modo que produccion.
+  assert.equal(loadConfig({ ...valid, NODE_ENV: 'test', LESSON_COMPLETION: 'reported' }).lessonCompletionReported, true);
   assert.throws(() => loadConfig({ ...production, LESSON_COMPLETION: 'trusted' }), /LESSON_COMPLETION/);
   assert.throws(() => loadConfig({ ...valid, NODE_ENV: 'development', TEACHING_PILOT: 'production' }), /TEACHING_PILOT/);
   const ca = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n';

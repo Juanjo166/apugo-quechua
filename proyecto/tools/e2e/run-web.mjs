@@ -33,7 +33,9 @@ const email = `learner-${runId}@example.invalid`;
 const title = `Evaluacion E2E ${runId}`;
 const env = { ...process.env, NODE_ENV: 'test', PORT: '3002', FIREBASE_PROJECT_ID: project,
   CORS_ALLOWED_ORIGINS: origin.slice(0, -1) };
-for (const key of ['GOOGLE_APPLICATION_CREDENTIALS', 'FIREBASE_CONFIG', 'APUGO_SWAGGER_UI', 'LESSON_COMPLETION_TRIAL', 'TEACHING_PILOT']) delete env[key];
+for (const key of ['GOOGLE_APPLICATION_CREDENTIALS', 'FIREBASE_CONFIG', 'APUGO_SWAGGER_UI', 'LESSON_COMPLETION_TRIAL', 'LESSON_COMPLETION', 'TEACHING_PILOT']) delete env[key];
+// El estudiante usa el mismo registro de lecciones y ranking que produccion (SDD-009).
+if (!teaching) env.LESSON_COMPLETION = 'reported';
 if (teaching) Object.assign(env, { TEACHING_PILOT: 'local-synthetic', CONFIRM_TEACHING_PILOT: project,
   TEACHING_PILOT_PASSWORD: password, TEACHING_E2E_NAME: `API E2E ${runId}` });
 
@@ -106,7 +108,8 @@ async function learner(ui) {
   await expect(/Siguiente leccion Familia/u);
   await click(/^LIGAS$/u);
   await click(/^Todos$/u);
-  await expect(/\(Tu\).*210 XP/u);
+  // El ranking viene de PostgreSQL: solo XP de lecciones (160), sin el bono de logros de Firestore.
+  await expect(/\(Tu\).*160 XP/u);
   await click(/^PERFIL$/u);
   await expect(/210 XP/u);
   for (let i = 0; i < 3; i++) await ui.scrollDown();
@@ -117,7 +120,7 @@ async function learner(ui) {
   await expect(/1 de 30 lecciones completadas/u);
   await expect(/Siguiente leccion Familia/u);
   await verifyLearnerStorage();
-  console.info('Estudiante E2E: registro, Saludos 8/8, perfil, ranking, cierre y reingreso con 210 XP en Firestore.');
+  console.info('Estudiante E2E: registro, Saludos 8/8, perfil, ranking con 160 XP en PostgreSQL, cierre y reingreso con 210 XP en Firestore.');
 }
 
 async function teacher(ui) {
