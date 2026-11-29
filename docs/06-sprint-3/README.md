@@ -11,6 +11,7 @@ ApuGO esta desplegado y operativo:
 | Plataforma de despliegue documentada | [Plataformas y procedimiento](despliegue.md) |
 | Arquitectura implementada y diagramas C4 | [C4 de despliegue y flujo integrado](c4-despliegue.md); niveles 1-4 en [modelo C4](../04-modelo-c4/) |
 | Dominio, DNS y CDN | [apugo.lat con Cloudflare y Vercel](dominio-dns-cdn.md) |
+| Escalabilidad (frontend, backend y base de datos) | [Replicas, integridad e indices](escalabilidad.md) |
 | Cache (Redis) | [Niveles de cache y SDD-010](cache-redis.md) |
 | Configuracion | [Variables de entorno](despliegue.md#variables-de-entorno-de-la-api-railway) |
 | Procedimiento de integracion y despliegue | [Procedimiento](despliegue.md#procedimiento) |
