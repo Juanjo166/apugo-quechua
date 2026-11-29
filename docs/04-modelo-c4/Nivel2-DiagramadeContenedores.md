@@ -89,11 +89,12 @@ Las réplicas del backend representan instancias del mismo contenedor; no se dib
 
 | Contenedor | Implementación real |
 |---|---|
-| Aplicación Web | Flutter Web en Vercel (`apugo-quechua.vercel.app`). |
+| Aplicación Web | Flutter Web en Vercel (`apugo.lat`, CDN de Vercel). |
 | Backend modular | NestJS 12 en Docker sobre Railway. |
 | Base de datos | PostgreSQL 17 en Supabase (São Paulo), con RLS activo. |
 | Autenticación | Firebase Auth (se conservan las cuentas existentes). |
 | Groq | Función serverless de Vercel (`api/chatbot.js`). |
-| Redis, almacenamiento de objetos y CDN multimedia | No implementados; las mediciones de carga no lo justificaron. |
+| DNS y CDN | Cloudflare (DNS de `apugo.lat` y proxy de `api.apugo.lat`); Vercel Edge para la app. |
+| Redis y almacenamiento de objetos | No implementados en este sprint. |
 
 Diagramas actualizados y flujo integrado: [C4 de despliegue](../06-sprint-3/c4-despliegue.md).

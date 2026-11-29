@@ -4,8 +4,8 @@
 
 | Componente | URL |
 |---|---|
-| App web | https://apugo-quechua.vercel.app |
-| API | https://apugo-quechua-production.up.railway.app |
+| App web | https://apugo.lat (y https://apugo-quechua.vercel.app) |
+| API | https://api.apugo.lat (origen Railway: https://apugo-quechua-production.up.railway.app) |
 | Salud | https://apugo-quechua-production.up.railway.app/health/ready |
 | Catalogo publico | https://apugo-quechua-production.up.railway.app/api/v1/catalog/lessons |
 | OpenAPI | https://apugo-quechua-production.up.railway.app/openapi.json |
@@ -34,11 +34,11 @@ Los valores secretos se cargan solo en Railway, nunca en el repositorio.
 | `DATABASE_SSL_CA_BASE64` | Certificado `prod-ca-2021.crt` de Supabase en base64 |
 | `FIREBASE_PROJECT_ID` | `apugo-a6a3e` |
 | `FIREBASE_SERVICE_ACCOUNT_BASE64` | JSON de cuenta de servicio de Firebase en base64 |
-| `CORS_ALLOWED_ORIGINS` | `https://apugo-quechua.vercel.app` |
+| `CORS_ALLOWED_ORIGINS` | `https://apugo.lat,https://www.apugo.lat,https://apugo-quechua.vercel.app` |
 | `LESSON_COMPLETION` | `reported` |
 | `TEACHING_PILOT` | `production` |
 
-Vercel: `API_BASE_URL` (Production) = URL de la API; `GROQ_API_KEY` ya existente.
+Vercel: `API_BASE_URL` (Production) = `https://api.apugo.lat`; `GROQ_API_KEY` ya existente.
 
 ## Procedimiento
 
