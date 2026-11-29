@@ -25,6 +25,10 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
   bool _busy = false;
   int _generation = 0;
 
+  /// SDD-011: en la app real, quien no tiene rol (o pide cambiarlo) elige
+  /// entre profesor y estudiante.
+  bool _choosingRole = false;
+
   Map<String, String> get _sections => switch (_role) {
         'admin' => {
             'Cuentas': '/admin/accounts',
@@ -33,9 +37,12 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
           },
         'teacher' => {
             'Contenido': '/teacher/content',
-            'Mis grupos': '/teacher/groups'
+            widget.synthetic ? 'Mis grupos' : 'Mis clases': '/teacher/groups'
           },
-        'student' => {'Evaluaciones': '/student/assignments'},
+        'student' => {
+            'Evaluaciones': '/student/assignments',
+            if (!widget.synthetic) 'Mis clases': '/student/groups'
+          },
         _ => {},
       };
 
@@ -64,7 +71,20 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
       final role = await widget.access.role(widget.session);
       if (!mounted || generation != _generation) return;
       _role = role;
+      _choosingRole = false;
       await _load(_sections.values.first);
+    } on BackendFailure catch (error) {
+      if (!mounted || generation != _generation) return;
+      // Cuenta sin inscribir: en la app real se ofrece elegir rol.
+      setState(() {
+        if (!widget.synthetic &&
+            error.kind == BackendFailureKind.accountInactive) {
+          _choosingRole = true;
+        } else {
+          _error = error;
+        }
+        _busy = false;
+      });
     } catch (error) {
       if (mounted && generation == _generation) {
         setState(() {
@@ -162,6 +182,123 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
     }
   }
 
+  Future<void> _chooseRole(String role) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await _request('/me/role', method: 'POST', body: {'role': role});
+      TeacherAccess().role = role;
+      if (!mounted) return;
+      _notice = role == 'teacher'
+          ? 'Ahora eres profesor. Crea una clase y comparte su código.'
+          : 'Ahora eres estudiante. Únete a una clase con el código de tu profesor.';
+      await _open();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = error;
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  Future<String?> _ask(String title, String label, String action,
+      {int maxLength = 80, bool code = false}) async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+        context: context,
+        useRootNavigator: false,
+        builder: (context) => AlertDialog(
+              title: Text(title),
+              content: TextField(
+                  controller: controller,
+                  autofocus: true,
+                  maxLength: maxLength,
+                  textCapitalization: code
+                      ? TextCapitalization.characters
+                      : TextCapitalization.sentences,
+                  decoration: InputDecoration(labelText: label),
+                  onSubmitted: (v) => Navigator.pop(context, v)),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancelar')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(context, controller.text),
+                    child: Text(action)),
+              ],
+            ));
+    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  Future<void> _createClass() async {
+    final name = await _ask('Nueva clase', 'Nombre de la clase', 'Crear');
+    if (name == null || !mounted) return;
+    try {
+      final created =
+          (await _write('/teacher/groups', 'POST', {'name': name}))['data']
+              as PilotJson;
+      if (!mounted) return;
+      await _showCode(created['name'] as String, created['joinCode'] as String);
+      _saved();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    }
+  }
+
+  Future<void> _showCode(String name, String code) => showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      builder: (context) => AlertDialog(
+            title: Text('Clase «$name» creada'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Comparte este código con tus estudiantes:'),
+              const SizedBox(height: 12),
+              SelectableText(code,
+                  style: AppFonts.monoMd.copyWith(
+                      fontSize: 32,
+                      letterSpacing: 6,
+                      color: context.primaryAction)),
+            ]),
+            actions: [
+              TextButton.icon(
+                  onPressed: () => Clipboard.setData(ClipboardData(text: code)),
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('Copiar')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Listo')),
+            ],
+          ));
+
+  Future<void> _joinClass() async {
+    final code = await _ask(
+        'Unirme a una clase', 'Código de 6 caracteres', 'Unirme',
+        maxLength: 6, code: true);
+    if (code == null || !mounted) return;
+    try {
+      final joined = (await _write('/student/groups/join', 'POST',
+          {'code': code.toUpperCase()}))['data'] as PilotJson;
+      if (!mounted) return;
+      setState(() => _notice = 'Te uniste a «${joined['name']}».');
+      unawaited(_load(_path!));
+    } on PilotHttpError catch (error) {
+      if (mounted) {
+        setState(() => _error = error.status == 404
+            ? 'No encontramos una clase activa con ese código.'
+            : error);
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    }
+  }
+
   void _saved() {
     setState(() => _notice = 'Cambio confirmado por el servidor.');
     unawaited(_load(_path!));
@@ -173,7 +310,7 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
       'admin' => 'Administración',
       'teacher' => 'Espacio docente',
       'student' => 'Mis evaluaciones',
-      _ => 'Piloto docente',
+      _ => widget.synthetic ? 'Piloto docente' : 'Clases de quechua',
     };
     final firstOpen = _busy && _role == null && _error == null;
     return Scaffold(
@@ -185,10 +322,21 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
             widget.synthetic ? 'ApuGO · Piloto docente' : 'ApuGO · Docente',
             style: TextStyle(color: context.textPrimary)),
         actions: [
-          TextButton(
-              onPressed: _signOut,
-              child: Text('Cerrar sesión',
-                  style: TextStyle(color: context.textSecondary))),
+          if (!widget.synthetic &&
+              !_choosingRole &&
+              (_role == 'teacher' || _role == 'student'))
+            TextButton(
+                onPressed: () => setState(() {
+                      _choosingRole = true;
+                      _notice = null;
+                    }),
+                child: Text('Cambiar rol',
+                    style: TextStyle(color: context.primaryAction))),
+          if (widget.synthetic)
+            TextButton(
+                onPressed: _signOut,
+                child: Text('Cerrar sesión',
+                    style: TextStyle(color: context.textSecondary))),
         ],
       ),
       body: SafeArea(
@@ -246,7 +394,12 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
                           onRetry: _busy
                               ? null
                               : () => _path == null ? _open() : _load(_path!)),
-                    if (_editor != null) ...[
+                    if (_choosingRole)
+                      _RoleChooser(
+                          current: _role,
+                          busy: _busy,
+                          onChoose: (role) => unawaited(_chooseRole(role)))
+                    else if (_editor != null) ...[
                       TextButton(
                           onPressed: () => _load(_path!),
                           child: const Text('Volver a la lista')),
@@ -259,6 +412,16 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
                                 saved: _saved,
                                 request: _request)),
                             child: const Text('Nuevo grupo')),
+                      if (_path == '/teacher/groups' && !widget.synthetic)
+                        FilledButton.icon(
+                            onPressed: _createClass,
+                            icon: const Icon(Icons.add_rounded),
+                            label: const Text('Nueva clase')),
+                      if (_path == '/student/groups')
+                        FilledButton.icon(
+                            onPressed: _joinClass,
+                            icon: const Icon(Icons.group_add_rounded),
+                            label: const Text('Unirme a una clase')),
                       if (_path == '/teacher/content')
                         FilledButton(
                             onPressed: () => _edit((_) => _ContentEditor(
@@ -295,63 +458,152 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
         ),
         margin: const EdgeInsets.only(bottom: 10),
         child: switch (_path) {
-      '/admin/accounts' => ListTile(
-          title: Text('${row['role']} · ${row['status']}'),
-          subtitle: Text(id),
-          trailing: const Icon(Icons.edit_outlined),
-          onTap: () => _edit(
-              (_) => _AccountEditor(row: row, write: _write, saved: _saved))),
-      '/admin/groups' => ListTile(
-          title: Text(row['name'] as String),
-          subtitle: Text('${(row['studentIds'] as List).length} estudiantes'),
-          trailing: const Icon(Icons.edit_outlined),
-          onTap: () => _edit((_) => _GroupEditor(
-              row: row, write: _write, saved: _saved, request: _request))),
-      '/admin/audit' => ExpansionTile(
-            title: Text(row['action'] as String),
-            subtitle: Text(
-                '${row['occurredAt']}\nActor: ${row['actorId']}\nRecurso: ${row['resourceId']}'),
-            children: [
-              for (final item in (row['changes'] as List).cast<PilotJson>())
-                ListTile(
-                    title: Text(item['field'] as String),
-                    subtitle: Text(
-                        '${item['before'] ?? '—'} → ${item['after'] ?? '—'}'))
-            ]),
-      '/teacher/content' => ListTile(
-          title: Text(row['title'] as String),
-          subtitle: Text(row['archived'] == true
-              ? 'Archivado'
-              : 'Orden ${row['position']} · Versión ${row['version']}'),
-          onTap: () => _edit((_) => _ContentEditor(
-              row: row, write: _write, saved: _saved, request: _request))),
-      '/teacher/groups' => ListTile(
-          title: Text(row['name'] as String),
-          trailing: const Icon(Icons.assessment_outlined),
-          onTap: () => _load('/teacher/groups/$id/report')),
-      '/student/assignments' => ListTile(
-          title: Text(row['title'] as String),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _edit((_) =>
-              _SubmissionEditor(row: row, request: _request, write: _write))),
-      _ => ExpansionTile(
-            title: Text('Estudiante $id'),
-            subtitle: Text(row['sourceUpdatedAt'] == null
-                ? 'Sin datos de progreso'
-                : 'Corte: ${row['sourceUpdatedAt']}'),
-            children: [
-              for (final l in (row['lessons'] as List).cast<PilotJson>())
-                ListTile(
-                    title: Text('Lección ${l['lessonId']}'),
-                    trailing: Text(
-                        '${((l['progressPercent'] as num) * 100).toStringAsFixed(0)} %')),
-              for (final e in (row['evaluations'] as List).cast<PilotJson>())
-                ListTile(
-                    title: const Text('Evaluación'),
-                    subtitle: Text('${e['assignmentId']}'),
-                    trailing: Text('${e['correct']}/${e['total']}')),
-            ]),
-    });
+          '/admin/accounts' => ListTile(
+              title: Text('${row['role']} · ${row['status']}'),
+              subtitle: Text(id),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: () => _edit((_) =>
+                  _AccountEditor(row: row, write: _write, saved: _saved))),
+          '/admin/groups' => ListTile(
+              title: Text(row['name'] as String),
+              subtitle:
+                  Text('${(row['studentIds'] as List).length} estudiantes'),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: () => _edit((_) => _GroupEditor(
+                  row: row, write: _write, saved: _saved, request: _request))),
+          '/admin/audit' => ExpansionTile(
+                title: Text(row['action'] as String),
+                subtitle: Text(
+                    '${row['occurredAt']}\nActor: ${row['actorId']}\nRecurso: ${row['resourceId']}'),
+                children: [
+                  for (final item in (row['changes'] as List).cast<PilotJson>())
+                    ListTile(
+                        title: Text(item['field'] as String),
+                        subtitle: Text(
+                            '${item['before'] ?? '—'} → ${item['after'] ?? '—'}'))
+                ]),
+          '/teacher/content' => ListTile(
+              title: Text(row['title'] as String),
+              subtitle: Text(row['archived'] == true
+                  ? 'Archivado'
+                  : 'Orden ${row['position']} · Versión ${row['version']}'),
+              onTap: () => _edit((_) => _ContentEditor(
+                  row: row, write: _write, saved: _saved, request: _request))),
+          '/teacher/groups' => ListTile(
+              title: Text(row['name'] as String),
+              // Solo las clases con código (SDD-011) llevan subtítulo; los
+              // grupos del administrador conservan su nombre accesible.
+              subtitle: row['joinCode'] == null
+                  ? null
+                  : Text('Código ${row['joinCode']} · '
+                      '${(row['studentIds'] as List?)?.length ?? 0} estudiantes'),
+              trailing: Wrap(children: [
+                if (row['joinCode'] != null)
+                  IconButton(
+                      tooltip: 'Copiar código',
+                      icon: const Icon(Icons.copy_rounded),
+                      onPressed: () => Clipboard.setData(
+                          ClipboardData(text: row['joinCode'] as String))),
+                const Icon(Icons.assessment_outlined),
+              ]),
+              onTap: () => _load('/teacher/groups/$id/report')),
+          '/student/groups' => ListTile(
+              leading: const Icon(Icons.groups_rounded),
+              title: Text(row['name'] as String),
+              subtitle: row['joinCode'] == null
+                  ? null
+                  : Text('Código ${row['joinCode']}')),
+          '/student/assignments' => ListTile(
+              title: Text(row['title'] as String),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _edit((_) => _SubmissionEditor(
+                  row: row, request: _request, write: _write))),
+          _ => ExpansionTile(
+                title: Text(row['displayName'] as String? ??
+                    'Estudiante ${widget.synthetic || id.length <= 8 ? id : id.substring(0, 8)}'),
+                subtitle: Text(row['sourceUpdatedAt'] == null
+                    ? 'Sin datos de progreso'
+                    : 'Corte: ${row['sourceUpdatedAt']}'),
+                children: [
+                  for (final l in (row['lessons'] as List).cast<PilotJson>())
+                    ListTile(
+                        title: Text('Lección ${l['lessonId']}'),
+                        trailing: Text(
+                            '${((l['progressPercent'] as num) * 100).toStringAsFixed(0)} %')),
+                  for (final e
+                      in (row['evaluations'] as List).cast<PilotJson>())
+                    ListTile(
+                        title: const Text('Evaluación'),
+                        subtitle: Text('${e['assignmentId']}'),
+                        trailing: Text('${e['correct']}/${e['total']}')),
+                ]),
+        });
+  }
+}
+
+/// SDD-011: elección de rol. Un rol a la vez; cambiarlo conserva las clases.
+class _RoleChooser extends StatelessWidget {
+  final String? current;
+  final bool busy;
+  final ValueChanged<String> onChoose;
+  const _RoleChooser(
+      {required this.current, required this.busy, required this.onChoose});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String role, IconData icon, String title, String body) {
+      final selected = current == role;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            onTap: busy ? null : () => onChoose(role),
+            child: ApuCard(
+              highlighted: selected,
+              child: Row(children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: context.selectedBg,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                  ),
+                  child: Icon(icon, color: context.primaryAction, size: 28),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(title,
+                          style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: 2),
+                      Text(body, style: Theme.of(context).textTheme.bodyMedium),
+                    ])),
+                if (selected)
+                  const Icon(Icons.check_circle_rounded,
+                      color: AppColors.brand),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('¿Cómo quieres usar las clases?',
+          style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 4),
+      Text('Puedes cambiarlo cuando quieras; tus clases se conservan.',
+          style: Theme.of(context).textTheme.bodyMedium),
+      const SizedBox(height: AppSpacing.md),
+      option('teacher', Icons.school_rounded, 'Soy profesor',
+          'Crea clases y evaluaciones con tus preguntas o las del curso, y comparte un código.'),
+      option('student', Icons.backpack_rounded, 'Soy estudiante',
+          'Únete a la clase de tu profesor con su código y resuelve sus evaluaciones.'),
+    ]);
   }
 }
 

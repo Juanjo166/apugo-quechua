@@ -84,6 +84,18 @@ class CourseProgressSync {
     ];
   }
 
+  /// Publica el alias del usuario (si no se hizo en esta sesión). Lo usa
+  /// el reporte del profesor para mostrar nombres en vez de IDs (SDD-011).
+  Future<void> ensureRankingProfile() async {
+    final api = _api;
+    if (api == null) return;
+    try {
+      await _ensureProfile(api);
+    } catch (e) {
+      debugPrint('No se publicó el alias: $e');
+    }
+  }
+
   Future<void> _ensureProfile(CourseProgressApi api) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || _profileUid == user.uid) return;

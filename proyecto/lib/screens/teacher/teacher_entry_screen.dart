@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../services/backend/backend_config.dart';
 import '../../services/backend/firebase_session_token_provider.dart';
 import '../../services/backend/teacher_access.dart';
+import '../../services/course_progress_sync.dart';
 import '../../widgets/loading_states.dart';
 import '../teaching_pilot/teaching_pilot_app.dart' show TeachingWorkspace;
 
@@ -25,6 +26,13 @@ class _TeacherEntryScreenState extends State<TeacherEntryScreen> {
   late final _tokens = FirebaseSessionTokenProvider(FirebaseAuth.instance);
   late final _access = RealTeachingAccess(
       FirebaseAuth.instance, _tokens, BackendConfig.fromEnvironment());
+
+  @override
+  void initState() {
+    super.initState();
+    // El profesor ve el alias del estudiante en su reporte.
+    unawaited(CourseProgressSync().ensureRankingProfile());
+  }
 
   @override
   void dispose() {

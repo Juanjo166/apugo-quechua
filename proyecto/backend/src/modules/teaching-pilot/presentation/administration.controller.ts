@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Inject, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { AuthenticatedRequest, FirebaseAuthGuard } from '../../identity/presentation/firebase-auth.guard.js';
 import { AccountInput, GroupInput, isUuid, PilotError } from '../application/administration.js';
@@ -22,6 +22,25 @@ function version(value: unknown, minimum: number) {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > 2147483647) {
     throw new PilotError('bad_request');
   }
+  return value;
+}
+
+function roleChoice(body: unknown): 'teacher' | 'student' {
+  const { role } = object(body, ['role']);
+  if (role !== 'teacher' && role !== 'student') throw new PilotError('bad_request');
+  return role;
+}
+
+function className(body: unknown): string {
+  const { name } = object(body, ['name']);
+  if (typeof name !== 'string' || name.trim().length < 1 || name.trim().length > 80) throw new PilotError('bad_request');
+  return name.trim();
+}
+
+function joinCode(body: unknown): string {
+  const { code } = object(body, ['code']);
+  const value = typeof code === 'string' ? code.trim().toUpperCase() : '';
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(value)) throw new PilotError('bad_request');
   return value;
 }
 
@@ -54,6 +73,15 @@ export class TeachingAdministrationController {
   @Header('Cache-Control', 'no-store')
   async whoAmI(@Req() req: AuthenticatedRequest) {
     return { data: await this.admin.whoAmI(req.identity!.uid) };
+  }
+
+  /** SDD-011: cualquier cuenta elige ser profesor o estudiante. */
+  @Post('me/role')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async selectRole(@Req() req: AuthenticatedRequest, @Query() query: Record<string, unknown>, @Body() body: unknown) {
+    cursor(query, false);
+    return { data: await this.admin.selectRole(req.identity!.uid, roleChoice(body)) };
   }
 
   @Get('admin/accounts')
@@ -99,6 +127,28 @@ export class TeachingAdministrationController {
   @Header('Cache-Control', 'no-store')
   teacherGroups(@Req() req: AuthenticatedRequest, @Query() query: Record<string, unknown>) {
     return this.admin.listGroups(req.identity!.uid, true, cursor(query));
+  }
+
+  @Post('teacher/groups')
+  @Header('Cache-Control', 'no-store')
+  async createClass(@Req() req: AuthenticatedRequest, @Query() query: Record<string, unknown>, @Body() body: unknown) {
+    cursor(query, false);
+    return { data: await this.admin.createClass(req.identity!.uid, className(body)) };
+  }
+
+  @Get('student/groups')
+  @Header('Cache-Control', 'no-store')
+  studentClasses(@Req() req: AuthenticatedRequest, @Query() query: Record<string, unknown>) {
+    cursor(query, false);
+    return this.admin.listStudentClasses(req.identity!.uid);
+  }
+
+  @Post('student/groups/join')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async joinClass(@Req() req: AuthenticatedRequest, @Query() query: Record<string, unknown>, @Body() body: unknown) {
+    cursor(query, false);
+    return { data: await this.admin.joinClass(req.identity!.uid, joinCode(body)) };
   }
 }
 

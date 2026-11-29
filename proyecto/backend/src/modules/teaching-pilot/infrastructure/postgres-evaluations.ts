@@ -93,9 +93,14 @@ export class PostgresEvaluations extends TeachingTransactions {
       const after = this.cursors.decode(cursor, scope, false);
       const { rows } = await db.query<{ studentId: string }>(`
         SELECT m.student_id AS "studentId",p.source_updated_at AS "sourceUpdatedAt",
+          btrim(rp.display_name) AS "displayName",
           COALESCE((SELECT jsonb_agg(jsonb_build_object('lessonId',l.lesson_id,'completed',l.is_completed,
             'progressPercent',l.progress_percent) ORDER BY l.lesson_id)
-            FROM lesson_progress_entries l WHERE l.user_id=m.student_id),'[]'::jsonb) AS lessons,
+            FROM lesson_progress_entries l WHERE l.user_id=m.student_id),
+          -- SDD-011: sin progreso importado, usa las lecciones registradas en el despliegue (SDD-009).
+          (SELECT jsonb_agg(jsonb_build_object('lessonId',c.lesson_id,'completed',c.is_completed,
+            'progressPercent',c.progress_percent) ORDER BY c.lesson_id)
+            FROM lesson_completion_progress c WHERE c.user_id=m.student_id),'[]'::jsonb) AS lessons,
           COALESCE((SELECT jsonb_agg(jsonb_build_object('assignmentId',s.assignment_id,'correct',s.correct,
             'total',s.total,'submittedAt',to_char(s.submitted_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
             ORDER BY s.submitted_at DESC,s.assignment_id DESC)
@@ -105,6 +110,7 @@ export class PostgresEvaluations extends TeachingTransactions {
             ),'[]'::jsonb) AS evaluations
         FROM teaching_pilot_members m JOIN app_users u ON u.id=m.student_id AND u.role='student' AND u.status='active'
         LEFT JOIN lesson_progress_snapshots p ON p.user_id=m.student_id
+        LEFT JOIN trial_ranking_profiles rp ON rp.user_id=m.student_id
         WHERE m.group_id=$1 AND ($2::uuid IS NULL OR m.student_id>$2) ORDER BY m.student_id LIMIT $3`,
       [id, after?.id ?? null, pageSize + 1]);
       return { data: rows.slice(0, pageSize),

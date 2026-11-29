@@ -71,7 +71,8 @@ test('T02: administracion docente con HTTP y PostgreSQL', async t => {
       assert.deepEqual(Object.keys(contract.paths), ['/me', '/admin/accounts', '/admin/accounts/{id}', '/admin/groups',
         '/admin/groups/{id}', '/admin/audit', '/teacher/groups', '/teacher/content',
         '/teacher/content/{id}', '/teacher/content/{id}/state', '/teacher/assignments', '/teacher/groups/{id}/report',
-        '/student/assignments', '/student/assignments/{id}', '/student/assignments/{id}/submission']);
+        '/student/assignments', '/student/assignments/{id}', '/student/assignments/{id}/submission',
+        '/me/role', '/student/groups', '/student/groups/join']);
       const preflight = await fetch(base + '/admin/accounts/' + id('studentA'), { method: 'OPTIONS', headers: {
         Origin: 'http://127.0.0.1:8081', 'Access-Control-Request-Method': 'PATCH',
       } });
@@ -251,7 +252,7 @@ test('T02: administracion docente con HTTP y PostgreSQL', async t => {
       assert.equal(rows[0].sourceUpdatedAt, '2026-11-13T12:00:00.000Z');
       assert.deepEqual(rows[0].lessons, [{ lessonId: 1, completed: false, progressPercent: 0 }]);
       assert.equal(rows[0].evaluations[0].correct, 2);
-      assert.deepEqual(rows[1], { studentId: id('studentNoData'), sourceUpdatedAt: null, lessons: [], evaluations: [] });
+      assert.deepEqual(rows[1], { studentId: id('studentNoData'), sourceUpdatedAt: null, displayName: null, lessons: [], evaluations: [] });
       const otherReport = (await expect('/teacher/groups/' + otherGroup.id + '/report', 'teacherA', 200)).data;
       assert.deepEqual(otherReport[0].evaluations, []);
       await expect(groupPath, 'adminA', 200, 'PUT', { ...baseGroup, version: 3, studentIds: [id('studentNoData')] });
@@ -291,6 +292,52 @@ test('T02: administracion docente con HTTP y PostgreSQL', async t => {
       await expect('/admin/accounts/' + id('teacherA'), survivor, 200, 'PATCH', { version: 1, role: 'student', status: 'active' });
       await expect('/teacher/groups', 'teacherA', 403);
       await expect('/teacher/content', 'teacherA', 403);
+    });
+    await t.test('SDD-011: rol propio, clase con codigo y union del estudiante', async () => {
+      await sql.query(`INSERT INTO app_users(id,firebase_uid) VALUES ($1,'synthetic-newteacher'),($2,'synthetic-newstudent')`,
+        [randomUUID(), randomUUID()]);
+      assert.deepEqual((await expect('/me', 'newteacher', 200)).data, { role: null });
+      await expect('/me/role', 'newteacher', 400, 'POST', { role: 'admin' });
+      await expect('/me/role', 'newteacher', 400, 'POST', { role: 'teacher', extra: true });
+      await expect('/me/role', 'unenrolled', 403, 'POST', { role: 'teacher' });
+      await expect('/me/role', 'nobody', 403, 'POST', { role: 'student' });
+      assert.deepEqual((await expect('/me/role', 'newteacher', 200, 'POST', { role: 'teacher' })).data, { role: 'teacher' });
+      assert.deepEqual((await expect('/me', 'newteacher', 200)).data, { role: 'teacher' });
+      assert.deepEqual((await expect('/me/role', 'newstudent', 200, 'POST', { role: 'student' })).data, { role: 'student' });
+
+      await expect('/teacher/groups', 'newstudent', 403, 'POST', { name: 'Quechua 1' });
+      await expect('/teacher/groups', 'newteacher', 400, 'POST', { name: '   ' });
+      const created = (await expect('/teacher/groups', 'newteacher', 201, 'POST', { name: '  Quechua 1  ' })).data;
+      assert.equal(created.name, 'Quechua 1');
+      assert.match(created.joinCode, /^[A-HJ-NP-Z2-9]{6}$/);
+      assert.deepEqual(created.studentIds, []);
+
+      await expect('/student/groups/join', 'newstudent', 400, 'POST', { code: '0OI1' });
+      const unknown = created.joinCode === 'ZZZZZZ' ? 'YYYYYY' : 'ZZZZZZ';
+      await expect('/student/groups/join', 'newstudent', 404, 'POST', { code: unknown });
+      await expect('/student/groups/join', 'newteacher', 403, 'POST', { code: created.joinCode });
+      const joined = (await expect('/student/groups/join', 'newstudent', 200, 'POST',
+        { code: created.joinCode.toLowerCase() })).data;
+      assert.deepEqual(joined, { id: created.id, name: 'Quechua 1', joinCode: created.joinCode });
+      await expect('/student/groups/join', 'newstudent', 200, 'POST', { code: created.joinCode });
+      assert.deepEqual((await expect('/student/groups', 'newstudent', 200)).data, [joined]);
+
+      const owned = (await expect('/teacher/groups', 'newteacher', 200)).data;
+      assert.equal(owned.length, 1);
+      assert.equal(owned[0].joinCode, created.joinCode);
+      assert.equal(owned[0].studentIds.length, 1);
+      const report = (await expect('/teacher/groups/' + created.id + '/report', 'newteacher', 200)).data;
+      assert.equal(report.length, 1);
+      assert.equal(report[0].displayName, null);
+      const joins = (await sql.query(`SELECT count(*)::int AS n FROM teaching_pilot_audit
+        WHERE resource_id=$1 AND action='group.updated'`, [created.id])).rows[0].n;
+      assert.equal(joins, 1, 'repetir la union no duplica la auditoria');
+
+      // Cambiar de rol conserva las clases: el profesor las recupera al volver.
+      await expect('/me/role', 'newteacher', 200, 'POST', { role: 'student' });
+      await expect('/teacher/groups', 'newteacher', 403);
+      await expect('/me/role', 'newteacher', 200, 'POST', { role: 'teacher' });
+      assert.equal((await expect('/teacher/groups', 'newteacher', 200)).data.length, 1);
     });
   } finally {
     await app?.close();

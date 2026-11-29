@@ -31,6 +31,32 @@ export class TeachingTransactions {
     }
   }
 
+  /** Escritura de la propia cuenta sin exigir inscripcion previa (SDD-011): la
+   * usa quien elige ser profesor o estudiante. Requiere cuenta activa. */
+  protected async runSelf<T>(uid: string, action: (db: PoolClient, self: { id: string; role: Role }) => Promise<T>) {
+    let db: PoolClient | undefined;
+    let broken = false;
+    try {
+      db = await this.sql.connect();
+      await db.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+      await db.query('SELECT pg_advisory_xact_lock($1::bigint)', [teachingWriteLock]);
+      const { rows: [self] } = await db.query<{ id: string; role: Role }>(
+        `SELECT id, role FROM app_users WHERE firebase_uid=$1 AND status='active' FOR UPDATE`, [uid]);
+      if (!self) throw new PilotError('forbidden');
+      const output = await action(db, self);
+      await db.query('COMMIT');
+      return output;
+    } catch (error) {
+      if (db) {
+        try { await db.query('ROLLBACK'); } catch { broken = true; }
+      }
+      if (error instanceof PilotError) throw error;
+      throw new PilotError('database_unavailable');
+    } finally {
+      db?.release(broken);
+    }
+  }
+
   /** A diferencia de run(), no exige un rol concreto: cualquier cuenta autenticada
    * puede preguntar su propio rol, y no tener ninguno no es un error. */
   protected async identify(uid: string): Promise<Role | null> {
