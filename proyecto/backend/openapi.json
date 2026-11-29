@@ -252,11 +252,13 @@
         "operationId": "completeLessonTrialAttempt",
         "tags": ["Progreso"],
         "summary": "Confirmar o recuperar el recibo de un intento propio",
-        "description": "Ruta desactivada por defecto. Un reenvio identico devuelve el recibo original incluso tras vencer; nunca concede XP dos veces. No admite query.",
+        "description": "Ruta desactivada por defecto. Un reenvio identico devuelve el recibo original incluso tras vencer; nunca concede XP dos veces. No admite query. En el despliegue (LESSON_COMPLETION=reported, SDD-009) el cuerpo es ReportedLessonResult; en los ensayos, TrialAnswers.",
         "parameters": [{ "name": "attemptId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TrialAnswers" } } }
+          "content": { "application/json": { "schema": { "oneOf": [
+            { "$ref": "#/components/schemas/TrialAnswers" }, { "$ref": "#/components/schemas/ReportedLessonResult" }
+          ] } } }
         },
         "responses": {
           "200": { "$ref": "#/components/responses/TrialReceipt" },
@@ -370,6 +372,23 @@
         }
       }
     },
+    "/api/v1/leaderboard/profile": {
+      "post": {
+        "operationId": "saveRankingProfile", "tags": ["Progreso"], "summary": "Crear o actualizar el alias propio del ranking",
+        "description": "Solo en el despliegue (LESSON_COMPLETION=reported, SDD-009). Inscribe la cuenta con saldo cero si aun no participa y guarda el nombre visible normalizado (1 a 40 caracteres, sin caracteres de control). No admite query.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["displayName"],
+            "properties": { "displayName": { "type": "string", "minLength": 1, "maxLength": 40 } } } } }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/RankingProfile" }, "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/TrialNotFound" }, "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
     "/openapi.json": {
       "get": {
         "operationId": "getOpenApi",
@@ -466,6 +485,16 @@
           "properties": { "id": { "type": "string" }, "label": { "type": "string" } }
         } } }
       } },
+      "ReportedLessonResult": {
+        "type": "object", "additionalProperties": false, "required": ["result"],
+        "description": "La app califica y envia solo los aciertos a la primera. El servidor acota el valor al numero de preguntas publicado (8) y aplica la misma politica: 20 puntos a la primera y 10 en reintento.",
+        "properties": { "result": { "type": "object", "additionalProperties": false, "required": ["correctFirstTry"],
+          "properties": { "correctFirstTry": { "type": "integer", "minimum": 0, "maximum": 128 } } } }
+      },
+      "RankingProfile": {
+        "type": "object", "additionalProperties": false, "required": ["rankingId", "displayName"],
+        "properties": { "rankingId": { "type": "string", "format": "uuid" }, "displayName": { "type": "string", "minLength": 1, "maxLength": 40 } }
+      },
       "TrialAnswers": {
         "type": "object", "additionalProperties": false, "required": ["answers"],
         "properties": {
@@ -638,6 +667,15 @@
       }
     },
     "responses": {
+      "RankingProfile": {
+        "description": "Alias publico guardado. Nunca incluye UID ni correo.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },
+        "content": { "application/json": {
+          "schema": { "type": "object", "required": ["data"], "additionalProperties": false,
+            "properties": { "data": { "$ref": "#/components/schemas/RankingProfile" } } },
+          "example": { "data": { "rankingId": "4f1c2a9e-8d3b-4c7a-9e21-6b5d8f0a1c33", "displayName": "Ana Q." } }
+        } }
+      },
       "TrialLeaderboard": {
         "description": "Entradas ordenadas por XP descendente e ID de ranking ascendente en empate.",
         "headers": { "Cache-Control": { "$ref": "#/components/headers/TrialNoStore" } },

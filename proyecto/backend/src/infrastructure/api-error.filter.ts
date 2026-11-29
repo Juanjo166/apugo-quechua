@@ -8,6 +8,7 @@ import { LessonAttemptRejected, LessonCompletionUnavailable } from '../modules/l
 import { InvalidLessonAnswers } from '../modules/lesson-completion/domain/lesson-scoring.js';
 import { ActivityRewardRejected, ActivityRewardUnavailable } from '../modules/rewards/application/activity-rewards.js';
 import { LeaderboardStorageUnavailable } from '../modules/leaderboard/application/leaderboard.js';
+import { InvalidDisplayName, RankingProfileRejected } from '../modules/leaderboard/application/ranking-profile.js';
 import { PilotError } from '../modules/teaching-pilot/application/administration.js';
 
 const errors: Record<string, { status: number; message: string }> = {
@@ -50,8 +51,9 @@ export class ApiErrorFilter implements ExceptionFilter {
     else if (exception instanceof ProfileNotInitializedError) code = 'profile_not_initialized';
     else if (exception instanceof ProgressNotInitializedError) code = 'progress_not_initialized';
     else if (exception instanceof PilotError) code = exception.code;
-    else if (exception instanceof LessonAttemptRejected || exception instanceof ActivityRewardRejected) code = exception.code;
-    else if (exception instanceof InvalidLessonAnswers) code = 'bad_request';
+    else if (exception instanceof LessonAttemptRejected || exception instanceof ActivityRewardRejected ||
+      exception instanceof RankingProfileRejected) code = exception.code;
+    else if (exception instanceof InvalidLessonAnswers || exception instanceof InvalidDisplayName) code = 'bad_request';
     else if (exception instanceof AccountStorageUnavailable || exception instanceof CatalogStorageUnavailable ||
       exception instanceof ProgressStorageUnavailable || exception instanceof LessonCompletionUnavailable ||
       exception instanceof ActivityRewardUnavailable || exception instanceof LeaderboardStorageUnavailable) code = 'database_unavailable';

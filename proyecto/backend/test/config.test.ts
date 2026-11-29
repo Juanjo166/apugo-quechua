@@ -63,3 +63,31 @@ test('el ensayo de lecciones esta desactivado por defecto y exige un laboratorio
     assert.throws(() => loadConfig({ ...trial, ...overrides }));
   }
 });
+
+test('el despliegue habilita el registro informado, el modulo docente y TLS', () => {
+  const production = { ...valid, NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://apugo.example' };
+  const config = loadConfig({ ...production, LESSON_COMPLETION: 'reported', TEACHING_PILOT: 'production' });
+  assert.equal(config.production, true);
+  assert.equal(config.lessonCompletionReported, true);
+  assert.equal(config.teachingPilot, true);
+  assert.equal(config.teachingPilotSynthetic, false);
+  assert.throws(() => loadConfig({ ...valid, LESSON_COMPLETION: 'reported' }), /LESSON_COMPLETION/);
+  assert.throws(() => loadConfig({ ...production, LESSON_COMPLETION: 'trusted' }), /LESSON_COMPLETION/);
+  assert.throws(() => loadConfig({ ...valid, NODE_ENV: 'development', TEACHING_PILOT: 'production' }), /TEACHING_PILOT/);
+  const ca = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n';
+  assert.equal(loadConfig({ ...production, DATABASE_SSL_CA_BASE64: Buffer.from(ca).toString('base64') }).databaseSslCa, ca);
+  assert.throws(() => loadConfig({ ...production, DATABASE_SSL_CA_BASE64: Buffer.from('nada').toString('base64') }),
+    /DATABASE_SSL_CA_BASE64/);
+});
+
+test('la cuenta de servicio debe pertenecer al proyecto autorizado', () => {
+  const account = (projectId: string) => Buffer.from(JSON.stringify({ project_id: projectId,
+    client_email: 'verifier@apugo-test.iam.gserviceaccount.com',
+    private_key: '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n' })).toString('base64');
+  const config = loadConfig({ ...valid, FIREBASE_SERVICE_ACCOUNT_BASE64: account('apugo-test') });
+  assert.equal(config.firebaseServiceAccount?.clientEmail, 'verifier@apugo-test.iam.gserviceaccount.com');
+  assert.throws(() => loadConfig({ ...valid, FIREBASE_SERVICE_ACCOUNT_BASE64: account('otro-proyecto') }),
+    /FIREBASE_SERVICE_ACCOUNT_BASE64/);
+  assert.throws(() => loadConfig({ ...valid, FIREBASE_SERVICE_ACCOUNT_BASE64: Buffer.from('{').toString('base64') }),
+    /FIREBASE_SERVICE_ACCOUNT_BASE64/);
+});

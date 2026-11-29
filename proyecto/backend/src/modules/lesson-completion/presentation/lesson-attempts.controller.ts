@@ -37,9 +37,10 @@ export class LessonAttemptsController {
   async complete(@Req() request: TrialRequest, @Query() query: Record<string, unknown>,
     @Param('attemptId') attemptId: string, @Body() body: unknown) {
     const record = inputRecord(body);
-    if (Object.keys(query).length || !record || Object.keys(record).length !== 1 || !Object.hasOwn(record, 'answers')) {
+    const field = this.attempts.submissionField;
+    if (Object.keys(query).length || !record || Object.keys(record).length !== 1 || !Object.hasOwn(record, field)) {
       throw new BadRequestException();
     }
-    return { data: await this.attempts.complete(request.identity!.uid, attemptId, record.answers) };
+    return { data: await this.attempts.complete(request.identity!.uid, attemptId, record[field]) };
   }
 }

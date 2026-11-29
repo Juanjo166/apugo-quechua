@@ -37,7 +37,7 @@ test('OpenAPI valido; ejemplos y referencias locales consistentes', () => {
       assert.ok(!ids.has(operation.operationId));
       ids.add(operation.operationId);
       assert.deepEqual(operation.security ?? document.security,
-        ['/api/v1/me', '/api/v1/auth/bootstrap', '/api/v1/leaderboard', progressPath, startTrial, completeTrial].includes(path) ||
+        ['/api/v1/me', '/api/v1/auth/bootstrap', '/api/v1/leaderboard', '/api/v1/leaderboard/profile', progressPath, startTrial, completeTrial].includes(path) ||
           /^\/api\/v1\/(practice-attempts|dialogue-attempts|dialogues)(\/|$)/.test(path) ? [{ FirebaseBearer: [] }] : []);
       for (const [status, response] of Object.entries(operation.responses)) {
         assert.deepEqual(response.headers['Cache-Control'].schema.enum, ['no-store']);
