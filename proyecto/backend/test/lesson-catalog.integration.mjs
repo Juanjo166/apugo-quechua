@@ -10,7 +10,7 @@ const catalog = JSON.parse(await readFile(new URL('./fixtures/lesson-catalog.jso
 const migrations = ['001_create_app_users.sql', '002_create_course_lessons.sql', '003_create_lesson_progress.sql',
   '004_create_lesson_completion_trial.sql', '005_create_activity_rewards.sql', '006_index_trial_leaderboard.sql',
   '007_create_teaching_pilot_administration.sql', '008_create_teaching_pilot_content.sql',
-  '009_create_teaching_pilot_evaluations.sql', '010_enable_row_level_security.sql'];
+  '009_create_teaching_pilot_evaluations.sql', '010_enable_row_level_security.sql', '011_teaching_classes.sql'];
 
 async function withTestSchema(run) {
   const connectionString = process.env.TEST_DATABASE_URL;

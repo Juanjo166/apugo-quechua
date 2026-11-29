@@ -110,6 +110,21 @@ paths:
       responses:
         '200': {$ref: '#/components/responses/GroupPage'}
         default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createOwnedClass
+      description: SDD-011. El profesor crea una clase propia y recibe su codigo para unirse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 80}
+      responses:
+        '201': {$ref: '#/components/responses/Group'}
+        default: {$ref: '#/components/responses/Error'}
   /teacher/content:
     get:
       operationId: listOwnedContent
@@ -227,6 +242,70 @@ paths:
       operationId: readStudentResult
       responses:
         '200': {$ref: '#/components/responses/Result'}
+        default: {$ref: '#/components/responses/Error'}
+  /me/role:
+    post:
+      operationId: selectPilotRole
+      description: SDD-011. La propia cuenta elige ser profesor o estudiante; las cuentas admin no cambian por esta via.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              required: [role]
+              properties:
+                role: {type: string, enum: [teacher, student]}
+      responses:
+        '200':
+          description: Rol confirmado y cuenta inscrita en el modulo docente.
+          content:
+            application/json:
+              schema:
+                required: [data]
+                properties:
+                  data:
+                    required: [role]
+                    properties:
+                      role: {type: string, enum: [teacher, student]}
+        default: {$ref: '#/components/responses/Error'}
+  /student/groups:
+    get:
+      operationId: listJoinedClasses
+      description: SDD-011. Clases activas del estudiante (hasta 50).
+      responses:
+        '200':
+          description: Clases del estudiante.
+          content:
+            application/json:
+              schema:
+                required: [data, nextCursor]
+                properties:
+                  data: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/StudentClass'}}
+                  nextCursor: {type: string, nullable: true}
+        default: {$ref: '#/components/responses/Error'}
+  /student/groups/join:
+    post:
+      operationId: joinClassByCode
+      description: SDD-011. Une al estudiante con el codigo de 6 caracteres; repetirlo no duplica la membresia.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: {type: string, pattern: '^[A-HJ-NP-Za-hj-np-z2-9]{6}$'}
+      responses:
+        '200':
+          description: Clase a la que pertenece el estudiante.
+          content:
+            application/json:
+              schema:
+                required: [data]
+                properties:
+                  data: {$ref: '#/components/schemas/StudentClass'}
         default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
@@ -346,6 +425,13 @@ components:
         teacherId: {$ref: '#/components/schemas/Uuid'}
         studentIds: {type: array, items: {$ref: '#/components/schemas/Uuid'}}
         active: {type: boolean}
+        joinCode: {type: string, nullable: true, description: 'SDD-011. Codigo de la clase; nulo en grupos del administrador.'}
+    StudentClass:
+      required: [id, name, joinCode]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        joinCode: {type: string, nullable: true}
     ContentInput:
       additionalProperties: false
       required: [version, kind, title, position, elements]
@@ -432,6 +518,7 @@ components:
       required: [studentId, sourceUpdatedAt, lessons, evaluations]
       properties:
         studentId: {$ref: '#/components/schemas/Uuid'}
+        displayName: {type: string, nullable: true, description: 'SDD-011. Alias del ranking, si el estudiante tiene uno.'}
         sourceUpdatedAt: {type: string, format: date-time, nullable: true}
         lessons:
           type: array

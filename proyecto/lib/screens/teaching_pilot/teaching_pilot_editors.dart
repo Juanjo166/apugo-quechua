@@ -141,8 +141,7 @@ class _AccountEditorState extends State<_AccountEditor> {
             children: [
               Text('Editar cuenta · ${widget.row['id']}',
                   style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: context.textPrimary)),
+                      fontWeight: FontWeight.w600, color: context.textPrimary)),
               const SizedBox(height: 12),
               _select(
                   'Rol',
@@ -229,8 +228,8 @@ class _GroupEditorState extends State<_GroupEditor> {
           if (snapshot.hasError) {
             return ErrorState(
                 message: _message(snapshot.error!),
-                onRetry: () => setState(() => _accounts =
-                    _collect(widget.request, '/admin/accounts')));
+                onRetry: () => setState(() =>
+                    _accounts = _collect(widget.request, '/admin/accounts')));
           }
           if (!snapshot.hasData) {
             return const Center(child: LoadingMascot());
@@ -253,101 +252,103 @@ class _GroupEditorState extends State<_GroupEditor> {
           };
           return _Editor(
               fields: (busy, run) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _card(
-                        context,
-                        Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              TextField(
-                                  controller: _name,
-                                  enabled: !busy,
-                                  maxLength: 80,
-                                  decoration: const InputDecoration(
-                                      labelText: 'Nombre del grupo')),
-                              const SizedBox(height: 12),
-                              _select(
-                                  'Profesor responsable',
-                                  _teacher,
-                                  teachers,
-                                  busy
-                                      ? null
-                                      : (v) => setState(() => _teacher = v)),
-                              SwitchListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text('Grupo activo',
-                                      style: TextStyle(
-                                          color: context.textPrimary)),
-                                  value: _active,
-                                  onChanged: busy
-                                      ? null
-                                      : (v) => setState(() => _active = v)),
-                            ])),
-                    Text('Estudiantes',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: context.textPrimary)),
-                    const SizedBox(height: 8),
-                    if (students.isEmpty)
-                      const EmptyState(
-                          title: 'Sin estudiantes',
-                          subtitle: 'No hay estudiantes disponibles.',
-                          icon: Icons.people_outline),
-                    for (final s in students.entries)
-                      _card(
-                          context,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(s.key,
-                                style:
-                                    TextStyle(color: context.textPrimary)),
-                            subtitle: s.value['status'] == 'active' &&
-                                    s.value['role'] == 'student'
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _card(
+                            context,
+                            Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  TextField(
+                                      controller: _name,
+                                      enabled: !busy,
+                                      maxLength: 80,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Nombre del grupo')),
+                                  const SizedBox(height: 12),
+                                  _select(
+                                      'Profesor responsable',
+                                      _teacher,
+                                      teachers,
+                                      busy
+                                          ? null
+                                          : (v) =>
+                                              setState(() => _teacher = v)),
+                                  SwitchListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text('Grupo activo',
+                                          style: TextStyle(
+                                              color: context.textPrimary)),
+                                      value: _active,
+                                      onChanged: busy
+                                          ? null
+                                          : (v) => setState(() => _active = v)),
+                                ])),
+                        Text('Estudiantes',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: context.textPrimary)),
+                        const SizedBox(height: 8),
+                        if (students.isEmpty)
+                          const EmptyState(
+                              title: 'Sin estudiantes',
+                              subtitle: 'No hay estudiantes disponibles.',
+                              icon: Icons.people_outline),
+                        for (final s in students.entries)
+                          _card(
+                              context,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 4),
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(s.key,
+                                    style:
+                                        TextStyle(color: context.textPrimary)),
+                                subtitle: s.value['status'] == 'active' &&
+                                        s.value['role'] == 'student'
+                                    ? null
+                                    : Text('Ya no está disponible',
+                                        style: TextStyle(
+                                            color: context.textSecondary)),
+                                value: _members.contains(s.key),
+                                onChanged: busy
+                                    ? null
+                                    : (checked) => setState(() {
+                                          if (checked == true) {
+                                            _members.add(s.key);
+                                          } else {
+                                            _members.remove(s.key);
+                                          }
+                                        }),
+                              )),
+                        const SizedBox(height: 8),
+                        FilledButton(
+                            onPressed: busy
                                 ? null
-                                : Text('Ya no está disponible',
-                                    style: TextStyle(
-                                        color: context.textSecondary)),
-                            value: _members.contains(s.key),
-                            onChanged: busy
-                                ? null
-                                : (checked) => setState(() {
-                                      if (checked == true) {
-                                        _members.add(s.key);
-                                      } else {
-                                        _members.remove(s.key);
+                                : () => run(() async {
+                                      if (_teacher.isEmpty ||
+                                          _name.text.trim().isEmpty ||
+                                          _members.length > 50) {
+                                        throw 'Indica nombre, profesor y hasta 50 estudiantes.';
                                       }
+                                      final id = widget.row?['id'];
+                                      await widget.write(
+                                          id == null
+                                              ? '/admin/groups'
+                                              : '/admin/groups/$id',
+                                          id == null ? 'POST' : 'PUT',
+                                          {
+                                            'version':
+                                                widget.row?['version'] ?? 0,
+                                            'name': _name.text.trim(),
+                                            'teacherId': _teacher,
+                                            'studentIds': _members.toList(),
+                                            'active': _active
+                                          });
+                                      if (mounted) widget.saved();
                                     }),
-                          )),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                        onPressed: busy
-                            ? null
-                            : () => run(() async {
-                                  if (_teacher.isEmpty ||
-                                      _name.text.trim().isEmpty ||
-                                      _members.length > 50) {
-                                    throw 'Indica nombre, profesor y hasta 50 estudiantes.';
-                                  }
-                                  final id = widget.row?['id'];
-                                  await widget.write(
-                                      id == null
-                                          ? '/admin/groups'
-                                          : '/admin/groups/$id',
-                                      id == null ? 'POST' : 'PUT',
-                                      {
-                                        'version': widget.row?['version'] ?? 0,
-                                        'name': _name.text.trim(),
-                                        'teacherId': _teacher,
-                                        'studentIds': _members.toList(),
-                                        'active': _active
-                                      });
-                                  if (mounted) widget.saved();
-                                }),
-                        child: const Text('Guardar grupo')),
-                  ]));
+                            child: const Text('Guardar grupo')),
+                      ]));
         },
       );
 }
@@ -398,8 +399,7 @@ class _SubmissionEditorState extends State<_SubmissionEditor> {
                 context,
                 _iconRow(context,
                     icon: Icons.check_circle_outline,
-                    title:
-                        'Resultado: ${result['correct']}/${result['total']}',
+                    title: 'Resultado: ${result['correct']}/${result['total']}',
                     subtitle:
                         'Entrega confirmada. Esta evaluación no otorga XP.'));
           }
@@ -513,6 +513,19 @@ class _ContentEditorState extends State<_ContentEditor> {
     });
   }
 
+  Future<void> _fromCourse() async {
+    final picked = await showDialog<List<PilotJson>>(
+        context: context,
+        useRootNavigator: false,
+        builder: (_) =>
+            _CourseQuestionPicker(remaining: 30 - _elements.length));
+    if (!mounted || picked == null || picked.isEmpty) return;
+    setState(() {
+      _elements.addAll(picked.take(30 - _elements.length));
+      _dirty = true;
+    });
+  }
+
   Future<bool> _confirm(String action) async =>
       await showDialog<bool>(
           context: context,
@@ -586,8 +599,7 @@ class _ContentEditorState extends State<_ContentEditor> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               ListTile(
                 title: Text(
-                    (_elements[i]['prompt'] ?? _elements[i]['value'])
-                        as String,
+                    (_elements[i]['prompt'] ?? _elements[i]['value']) as String,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: context.textPrimary)),
@@ -597,8 +609,7 @@ class _ContentEditorState extends State<_ContentEditor> {
                 trailing: Wrap(children: [
                   IconButton(
                       tooltip: 'Subir',
-                      onPressed:
-                          editable && i > 0 ? () => _move(i, -1) : null,
+                      onPressed: editable && i > 0 ? () => _move(i, -1) : null,
                       icon: const Icon(Icons.arrow_upward)),
                   IconButton(
                       tooltip: 'Bajar',
@@ -631,6 +642,10 @@ class _ContentEditorState extends State<_ContentEditor> {
             OutlinedButton(
                 onPressed: () => _element('question'),
                 child: const Text('Agregar pregunta')),
+            OutlinedButton.icon(
+                onPressed: _fromCourse,
+                icon: const Icon(Icons.library_add_outlined),
+                label: const Text('Agregar del curso')),
           ]),
           const SizedBox(height: 12),
         ],
@@ -793,8 +808,8 @@ class _ElementDialogState extends State<_ElementDialog> {
                         child: TextField(
                             controller: _options[i].$2,
                             maxLength: 200,
-                            decoration: InputDecoration(
-                                labelText: 'Opción ${i + 1}'))),
+                            decoration:
+                                InputDecoration(labelText: 'Opción ${i + 1}'))),
                     if (_options.length > 2)
                       IconButton(
                           tooltip: 'Quitar opción',
@@ -814,8 +829,8 @@ class _ElementDialogState extends State<_ElementDialog> {
                 ),
               if (_options.length < 6) ...[
                 TextButton(
-                    onPressed: () => setState(() =>
-                        _options.add((_id(), TextEditingController()))),
+                    onPressed: () => setState(
+                        () => _options.add((_id(), TextEditingController()))),
                     child: const Text('Agregar opción')),
                 const SizedBox(height: 8),
               ],
@@ -913,4 +928,131 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
                       ]));
         },
       );
+}
+
+/// SDD-011: convierte una pregunta del curso (lib/data/lesson_data.dart) en
+/// una pregunta de evaluación. Solo admite las que tienen opciones y una
+/// respuesta correcta entre ellas (múltiple, emparejar y completar); las de
+/// ordenar la frase no encajan en el formato de opciones.
+PilotJson? courseQuestionElement(Map<String, dynamic> question) {
+  if (question['type'] == 'sentence') return null;
+  final prompt = (question['question'] as String?)?.trim() ?? '';
+  final correct = question['correct'];
+  final raw = question['options'];
+  if (prompt.isEmpty || correct is! String || raw is! List) return null;
+  final texts = <String>[];
+  for (final option in raw) {
+    if (option is String &&
+        option.trim().isNotEmpty &&
+        option.length <= 200 &&
+        !texts.contains(option.trim())) {
+      texts.add(option.trim());
+    }
+  }
+  if (texts.length < 2 || texts.length > 6 || !texts.contains(correct.trim())) {
+    return null;
+  }
+  final options = [
+    for (final text in texts) {'id': _id(), 'text': text}
+  ];
+  return {
+    'kind': 'question',
+    'id': _id(),
+    'prompt': prompt.length > 500 ? prompt.substring(0, 500) : prompt,
+    'correctOptionId':
+        options.firstWhere((o) => o['text'] == correct.trim())['id'],
+    'options': options,
+  };
+}
+
+/// Diálogo para elegir preguntas de cualquiera de las 30 lecciones.
+class _CourseQuestionPicker extends StatefulWidget {
+  final int remaining;
+  const _CourseQuestionPicker({required this.remaining});
+  @override
+  State<_CourseQuestionPicker> createState() => _CourseQuestionPickerState();
+}
+
+class _CourseQuestionPickerState extends State<_CourseQuestionPicker> {
+  int _lesson = 1;
+  late List<Map<String, dynamic>> _questions = _load(1);
+  final _chosen = <int>{};
+
+  static List<Map<String, dynamic>> _load(int lesson) => [
+        for (final q in LessonData.getQuestions(lesson))
+          if (courseQuestionElement(q) != null) q
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    final full = _chosen.length >= widget.remaining;
+    return AlertDialog(
+      title: const Text('Preguntas del curso'),
+      content: SizedBox(
+        width: 480,
+        height: 440,
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          DropdownButtonFormField<int>(
+            initialValue: _lesson,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Lección'),
+            items: [
+              for (final lesson in LessonData.lessons)
+                DropdownMenuItem(
+                    value: lesson['id'] as int,
+                    child: Text('${lesson['id']}. ${lesson['title']}',
+                        overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (value) => setState(() {
+              _lesson = value ?? 1;
+              _questions = _load(_lesson);
+              _chosen.clear();
+            }),
+          ),
+          const SizedBox(height: 8),
+          Text(
+              'Marca las preguntas que quieres agregar '
+              '(quedan ${widget.remaining - _chosen.length} espacios).',
+              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Expanded(
+            child: _questions.isEmpty
+                ? const Center(
+                    child:
+                        Text('Esta lección no tiene preguntas con opciones.'))
+                : ListView(children: [
+                    for (var i = 0; i < _questions.length; i++)
+                      CheckboxListTile(
+                        value: _chosen.contains(i),
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(_questions[i]['question'] as String),
+                        subtitle:
+                            Text('Respuesta: ${_questions[i]['correct']}'),
+                        onChanged: !_chosen.contains(i) && full
+                            ? null
+                            : (checked) => setState(() => checked == true
+                                ? _chosen.add(i)
+                                : _chosen.remove(i)),
+                      ),
+                  ]),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar')),
+        FilledButton(
+            onPressed: _chosen.isEmpty
+                ? null
+                : () => Navigator.pop(context, [
+                      for (final i in _chosen.toList()..sort())
+                        courseQuestionElement(_questions[i])!,
+                    ]),
+            child: Text('Agregar ${_chosen.length}')),
+      ],
+    );
+  }
 }

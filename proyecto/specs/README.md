@@ -28,6 +28,7 @@ Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
 | SDD-007 | [Modulo docente y administracion](007-teacher-administration/spec.md) | [Cerrada](007-teacher-administration/evidence-t06.md) con ensayo local y CI; sin despliegue |
 | SDD-009 | [Integracion desplegada de lecciones y ranking](009-deployed-integration/spec.md) | [Completada y desplegada](009-deployed-integration/tasks.md) en Railway, Supabase y Vercel (Sprint 3) |
 | SDD-010 | [Cache compartida con Redis](010-redis-cache/spec.md) | Implementada; [evidencia](../../docs/06-sprint-3/cache-redis.md) |
+| SDD-011 | [Clases con código, rol propio y preguntas del curso](011-clases-por-codigo/spec.md) | Implementada |
 
 Cada entrega especificada incluye `spec.md` (comportamiento), `design.md` (decisiones y
 estructura) y `tasks.md` (ejecucion y evidencias).

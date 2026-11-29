@@ -25,7 +25,7 @@ test('usuarios y migraciones contra PostgreSQL real en esquema aislado', async (
       const applied = ['001_create_app_users.sql', '002_create_course_lessons.sql', '003_create_lesson_progress.sql',
         '004_create_lesson_completion_trial.sql', '005_create_activity_rewards.sql', '006_index_trial_leaderboard.sql',
         '007_create_teaching_pilot_administration.sql', '008_create_teaching_pilot_content.sql',
-        '009_create_teaching_pilot_evaluations.sql', '010_enable_row_level_security.sql'];
+        '009_create_teaching_pilot_evaluations.sql', '010_enable_row_level_security.sql', '011_teaching_classes.sql'];
       assert.deepEqual(results.flat().sort(), applied);
       assert.deepEqual(await migrate(pool), []);
       assert.deepEqual((await pool.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(row => row.name), applied);

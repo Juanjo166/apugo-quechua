@@ -1,13 +1,19 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { PoolClient } from 'pg';
 import { AccountInput, GroupInput, PageKey, pageSize, PilotCursor, PilotError } from '../application/administration.js';
 import { TeachingTransactions } from './teaching-transactions.js';
 
 type Account = AccountInput & { id: string };
-type Group = GroupInput & { id: string };
+type Group = GroupInput & { id: string; joinCode?: string | null };
+type StudentClass = { id: string; name: string; joinCode: string | null };
+
+/** Alfabeto de codigos de clase: sin 0/O ni 1/I para dictarlos sin errores. */
+const codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newJoinCode = () => Array.from({ length: 6 }, () => codeAlphabet[randomInt(codeAlphabet.length)]).join('');
 type Change = { field: string; before: string | null; after: string | null };
 type Audit = { id: string; actorId: string; resourceId: string; action: string; occurredAt: string; changes: Change[] };
 const groupSelect = (activeStudentsOnly: boolean) => `SELECT g.id, g.version, g.name, g.teacher_id AS "teacherId", g.active,
+  g.join_code AS "joinCode",
   ARRAY(SELECT m.student_id FROM teaching_pilot_members m JOIN app_users a ON a.id=m.student_id
     WHERE m.group_id=g.id ${activeStudentsOnly ? "AND a.status='active' AND a.role='student'" : ''} ORDER BY m.student_id) AS "studentIds"
   FROM teaching_pilot_groups g`;
@@ -108,7 +114,67 @@ export class PostgresAdministration extends TeachingTransactions {
       await db.query('DELETE FROM teaching_pilot_members WHERE group_id=$1 AND student_id=ANY($2::uuid[])', [groupId, removed]);
       await db.query('INSERT INTO teaching_pilot_members SELECT $1, unnest($2::uuid[])', [groupId, added]);
       await this.audit(db, actor, groupId, current ? 'group.updated' : 'group.created', changes);
-      return { ...input, id: groupId, version };
+      return { ...input, id: groupId, version, joinCode: current?.joinCode ?? null };
+    });
+  }
+
+  /** SDD-011: la propia cuenta elige ser profesor o estudiante. Las cuentas
+   * de administrador no cambian por esta via. */
+  selectRole(uid: string, role: 'teacher' | 'student') {
+    return this.runSelf(uid, async (db, self) => {
+      if (self.role === 'admin') throw new PilotError('forbidden');
+      await db.query('INSERT INTO teaching_pilot_accounts (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING', [self.id]);
+      if (self.role !== role) {
+        await db.query('UPDATE app_users SET role=$2 WHERE id=$1', [self.id, role]);
+        await db.query('UPDATE teaching_pilot_accounts SET version=version+1 WHERE user_id=$1', [self.id]);
+        await this.audit(db, self.id, self.id, 'account.updated', [{ field: 'role', before: self.role, after: role }]);
+      }
+      return { role };
+    });
+  }
+
+  /** El profesor crea una clase propia con un codigo unico para unirse. */
+  createClass(uid: string, name: string) {
+    return this.run(uid, 'teacher', true, async (db, actor) => {
+      let joinCode = newJoinCode();
+      for (let attempt = 0; ; attempt++) {
+        const { rowCount } = await db.query('SELECT 1 FROM teaching_pilot_groups WHERE join_code=$1', [joinCode]);
+        if (!rowCount) break;
+        if (attempt >= 10) throw new PilotError('conflict');
+        joinCode = newJoinCode();
+      }
+      const id = randomUUID();
+      await db.query(`INSERT INTO teaching_pilot_groups (id,teacher_id,name,active,version,join_code)
+        VALUES ($1,$2,$3,true,1,$4)`, [id, actor, name, joinCode]);
+      await this.audit(db, actor, id, 'group.created', [{ field: 'name', before: null, after: name }]);
+      return { id, version: 1, name, teacherId: actor, studentIds: [], active: true, joinCode };
+    });
+  }
+
+  /** El estudiante se une con el codigo; repetirlo no duplica la membresia. */
+  joinClass(uid: string, code: string) {
+    return this.run(uid, 'student', true, async (db, actor) => {
+      const { rows: [group] } = await db.query<StudentClass>(`SELECT id, name, join_code AS "joinCode"
+        FROM teaching_pilot_groups WHERE join_code=$1 AND active`, [code]);
+      if (!group) throw new PilotError('not_found');
+      const { rowCount } = await db.query(`INSERT INTO teaching_pilot_members (group_id, student_id) VALUES ($1,$2)
+        ON CONFLICT DO NOTHING`, [group.id, actor]);
+      if (rowCount) {
+        await db.query('UPDATE teaching_pilot_groups SET version=version+1 WHERE id=$1', [group.id]);
+        await this.audit(db, actor, group.id, 'group.updated',
+          [{ field: 'addedStudentIds', before: null, after: JSON.stringify([actor]) }]);
+      }
+      return group;
+    });
+  }
+
+  /** Clases activas a las que pertenece el estudiante. */
+  listStudentClasses(uid: string) {
+    return this.run(uid, 'student', false, async (db, actor) => {
+      const { rows } = await db.query<StudentClass>(`SELECT g.id, g.name, g.join_code AS "joinCode"
+        FROM teaching_pilot_groups g JOIN teaching_pilot_members m ON m.group_id=g.id
+        WHERE m.student_id=$1 AND g.active ORDER BY g.name, g.id LIMIT 50`, [actor]);
+      return { data: rows, nextCursor: null };
     });
   }
 

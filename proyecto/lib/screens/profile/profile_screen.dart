@@ -8,6 +8,7 @@ import '../../services/audio_service.dart';
 import '../../main.dart' show themeService;
 import '../../models/user_progress.dart';
 import '../../models/achievement.dart';
+import '../../services/backend/backend_config.dart';
 import '../../services/backend/teacher_access.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
 import '../teacher/teacher_entry_screen.dart';
@@ -858,6 +859,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return '${date.day} de ${months[date.month - 1]}, ${date.year}';
   }
 
+  /// Las clases solo existen cuando la app se compiló con la API.
+  static final bool _classesEnabled = () {
+    try {
+      return BackendConfig.fromEnvironment().isEnabled;
+    } catch (_) {
+      return false;
+    }
+  }();
+
   Widget _buildActions() {
     final teacherRole = TeacherAccess().role;
     return Container(
@@ -877,26 +887,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Column(
           children: [
-            if (teacherRole != null)
+            // SDD-011: con backend, cualquier cuenta puede elegir ser
+            // profesor o estudiante; el administrador conserva su panel.
+            if (teacherRole != null || _classesEnabled)
               _buildActionTile(
                 icon: switch (teacherRole) {
                   'admin' => Icons.admin_panel_settings_outlined,
                   'teacher' => Icons.school_outlined,
-                  _ => Icons.assignment_outlined,
+                  'student' => Icons.backpack_outlined,
+                  _ => Icons.groups_outlined,
                 },
                 title: switch (teacherRole) {
                   'admin' => 'Panel de administración',
-                  'teacher' => 'Panel docente',
-                  _ => 'Mis evaluaciones',
+                  'teacher' => 'Mis clases (profesor)',
+                  'student' => 'Mis clases (estudiante)',
+                  _ => 'Clases: profesor o estudiante',
                 },
                 subtitle: switch (teacherRole) {
                   'admin' => 'Gestiona cuentas, grupos y auditoría',
-                  'teacher' => 'Gestiona contenido, grupos y evaluaciones',
-                  _ => 'Resuelve las evaluaciones de tu docente',
+                  'teacher' => 'Crea clases, evaluaciones y comparte su código',
+                  'student' => 'Únete con un código y resuelve evaluaciones',
+                  _ => 'Elige tu rol para crear o unirte a una clase',
                 },
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TeacherEntryScreen()),
-                ),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(
+                        builder: (_) => const TeacherEntryScreen()))
+                    .then((_) {
+                  if (mounted) setState(() {});
+                }),
               ),
             _buildActionTile(
               icon: Icons.share_outlined,

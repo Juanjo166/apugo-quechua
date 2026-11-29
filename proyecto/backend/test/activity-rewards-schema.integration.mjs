@@ -41,7 +41,7 @@ test('migracion 005 conserva recibos anteriores y reconcilia el estado sintetico
     const before = await oldState();
     assert.deepEqual(await migrate(pool), ['005_create_activity_rewards.sql', '006_index_trial_leaderboard.sql',
       '007_create_teaching_pilot_administration.sql', '008_create_teaching_pilot_content.sql',
-      '009_create_teaching_pilot_evaluations.sql', '010_enable_row_level_security.sql']);
+      '009_create_teaching_pilot_evaluations.sql', '010_enable_row_level_security.sql', '011_teaching_classes.sql']);
     assert.deepEqual(await migrate(pool), []);
 
     const seed = revision => pool.query(`WITH seeded AS (
