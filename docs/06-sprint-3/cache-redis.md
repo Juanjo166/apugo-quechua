@@ -39,6 +39,53 @@ flowchart LR
   el ranking nunca sale de la infraestructura.
 - **Configuracion**: `REDIS_URL=${{Redis.REDIS_URL}}` en el servicio de la API.
 
+## Evidencia en produccion (29-11-2026)
+
+Redis 8 en Railway (red privada), `REDIS_URL=${{Redis.REDIS_URL}}` en la API.
+Despliegue del merge `7499210` en linea ~45 s despues del merge.
+
+```text
+18:10:48  GET https://api.apugo.lat/api/v1/catalog/lessons  X-Catalog-Cache: MISS   (PostgreSQL -> Redis)
+18:10:49  GET ...                                           X-Catalog-Cache: HIT    (memoria L1)
+          (pasan 60 s: vence L1)
+18:12:04  GET ...                                           X-Catalog-Cache: REDIS  (Redis, sin consultar Supabase)
+18:12:04  GET ...                                           X-Catalog-Cache: HIT
+          CF-RAY: a6239415ad8da787-EZE  x-railway-edge: gru1
+```
+
+k6 smoke (20 VU, 2 min) a traves de Cloudflare (`api.apugo.lat`): 1 527 solicitudes,
+0 % errores, p95 237 ms; origen de las respuestas: 1 525 `HIT`, 2 `REDIS`, 0 `MISS`.
+
+### k6 completo con Redis: 6 mesetas hasta 2000 VU
+
+Mismo script y mismo destino (origen de Railway) que la medicion previa a Redis
+([evidencia.md](evidencia.md)), para poder compararlas. Archivos crudos en
+[`k6-redis/`](k6-redis/).
+
+| Meseta (VU) | p95 sin Redis | p95 con Redis | Invalidas con Redis |
+|---|---|---|---|
+| 200 | 223 ms | 217 ms | 0 % |
+| 300 | 227 ms | 210 ms | 0 % |
+| 500 | 226 ms | 213 ms | 0 % |
+| 1000 | 246 ms | 214 ms | 0 % |
+| 1500 | 238 ms | 214 ms | 0 % |
+| **2000** | **231 ms** | **223 ms** | **0 %** |
+| Total | p95 244 ms · p99 465 ms | p95 217 ms · p99 311 ms | 0 de 499 899 |
+
+Origen de las 499 899 respuestas: 499 483 `HIT` (memoria), 30 `REDIS`, 386 `MISS`.
+Estos contadores cuentan respuestas, no consultas: cuando vence la memoria, las
+solicitudes simultaneas esperan una sola carga compartida y todas reciben su
+estado. Como la clave de Redis dura 10 min y la prueba dura unos 13 min,
+PostgreSQL solo se consulta cuando vence tambien Redis; el resto de recargas
+salen de Redis.
+
+Lectura honesta: la mejora de latencia (p99 de 465 a 311 ms) esta dentro de la
+variacion de red entre Peru y Railway y no se atribuye solo a Redis, porque con
+una instancia la memoria L1 atiende casi todo. El aporte de Redis es que
+**instancias nuevas o reiniciadas** no consultan Supabase (demostrado en local y
+en produccion con `X-Catalog-Cache: REDIS`) y que el **ranking**, que no tenia
+cache, se sirve desde Redis durante 15 s o hasta la siguiente escritura.
+
 ## Evidencia local
 
 ```text

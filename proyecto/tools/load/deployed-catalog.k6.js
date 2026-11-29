@@ -1,7 +1,7 @@
 import { sleep } from 'k6';
 import execution from 'k6/execution';
 import http from 'k6/http';
-import { Rate, Trend } from 'k6/metrics';
+import { Counter, Rate, Trend } from 'k6/metrics';
 
 // Sprint 3: mismo perfil de 6 mesetas (200 a 2000 VU) contra la API publicada.
 // Solo se ejecuta con confirmacion explicita y contra un origen HTTPS propio.
@@ -19,6 +19,10 @@ const targets = profile === 'smoke' ? [20] : [200, 300, 500, 1000, 1500, 2000];
 const durationMs = 60_000;
 const invalid = new Rate('catalog_invalid');
 const finalPlateauVus = new Trend('final_plateau_vus');
+// SDD-010: origen de cada respuesta (HIT memoria, REDIS, MISS PostgreSQL).
+const cacheHit = new Counter('catalog_cache_hit');
+const cacheRedis = new Counter('catalog_cache_redis');
+const cacheMiss = new Counter('catalog_cache_miss');
 
 export const options = {
   stages: [...targets.flatMap(target => [{ target, duration: '60s' }, { target, duration: '60s' }]),
@@ -48,6 +52,10 @@ export default function () {
       valid = Array.isArray(rows) && rows.length === 30 && rows.every((row, i) => row?.id === i + 1);
     } catch { /* Invalid JSON counts as an error. */ }
   }
+  const source = response.headers['X-Catalog-Cache'];
+  if (source === 'HIT') cacheHit.add(1);
+  else if (source === 'REDIS') cacheRedis.add(1);
+  else if (source === 'MISS') cacheMiss.add(1);
   invalid.add(!valid, tags);
   sleep(1);
 }
