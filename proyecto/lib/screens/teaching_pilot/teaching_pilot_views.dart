@@ -520,7 +520,7 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
                   row: row, request: _request, write: _write))),
           _ => ExpansionTile(
                 title: Text(row['displayName'] as String? ??
-                    'Estudiante ${id.length > 8 ? id.substring(0, 8) : id}'),
+                    'Estudiante ${widget.synthetic || id.length <= 8 ? id : id.substring(0, 8)}'),
                 subtitle: Text(row['sourceUpdatedAt'] == null
                     ? 'Sin datos de progreso'
                     : 'Corte: ${row['sourceUpdatedAt']}'),
