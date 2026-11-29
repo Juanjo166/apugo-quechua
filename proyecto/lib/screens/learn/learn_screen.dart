@@ -345,88 +345,95 @@ class _LearnScreenState extends State<LearnScreen>
               label: nextLesson != null
                   ? 'Siguiente leccion $nextLessonTitle'
                   : 'Ya completaste el recorrido',
-              child: Container(
-                padding: EdgeInsets.all(pad),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(AppRadii.lg),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                unitLabel,
-                                style: text.labelMedium?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.9)),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                nextLessonTitle,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: (isCompact
-                                        ? text.headlineSmall
-                                        : text.headlineMedium)
-                                    ?.copyWith(color: Colors.white),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                nextLessonSubtitle,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodyMedium?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.9)),
-                              ),
-                            ],
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: openNext,
+                child: Container(
+                  padding: EdgeInsets.all(pad),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  unitLabel,
+                                  style: text.labelMedium?.copyWith(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.9)),
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  nextLessonTitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: (isCompact
+                                          ? text.headlineSmall
+                                          : text.headlineMedium)
+                                      ?.copyWith(color: Colors.white),
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  nextLessonSubtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.bodyMedium?.copyWith(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.9)),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        if (!isCompact) ...[
-                          const SizedBox(width: AppSpacing.md),
-                          continueButton,
+                          if (!isCompact) ...[
+                            const SizedBox(width: AppSpacing.md),
+                            continueButton,
+                          ],
                         ],
-                      ],
-                    ),
-                    if (isCompact) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Align(
-                          alignment: Alignment.centerLeft,
-                          child: continueButton),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '$completedLessons de $totalLessons lecciones completadas',
-                            style: AppFonts.monoMd
-                                .copyWith(color: Colors.white, fontSize: 13),
-                          ),
-                        ),
-                        Text(
-                          '${(progressPercent * 100).round()}%',
-                          style: AppFonts.monoMd.copyWith(color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadii.full),
-                      child: LinearProgressIndicator(
-                        value: progressPercent.clamp(0.0, 1.0),
-                        minHeight: 8,
-                        backgroundColor: Colors.white.withValues(alpha: 0.22),
-                        valueColor:
-                            const AlwaysStoppedAnimation(AppColors.brand),
                       ),
-                    ),
-                  ],
+                      if (isCompact) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Align(
+                            alignment: Alignment.centerLeft,
+                            child: continueButton),
+                      ],
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '$completedLessons de $totalLessons lecciones completadas',
+                              style: AppFonts.monoMd
+                                  .copyWith(color: Colors.white, fontSize: 13),
+                            ),
+                          ),
+                          Text(
+                            '${(progressPercent * 100).round()}%',
+                            style:
+                                AppFonts.monoMd.copyWith(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                        child: LinearProgressIndicator(
+                          value: progressPercent.clamp(0.0, 1.0),
+                          minHeight: 8,
+                          backgroundColor: Colors.white.withValues(alpha: 0.22),
+                          valueColor:
+                              const AlwaysStoppedAnimation(AppColors.brand),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
