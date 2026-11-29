@@ -6,7 +6,7 @@
 flowchart LR
   est([Estudiante / Docente])
   subgraph vercel[Vercel - CDN global]
-    web[App Flutter Web<br/>apugo-quechua.vercel.app]
+    web[App Flutter Web<br/>apugo.lat]
     fn[Funcion serverless<br/>api/chatbot.js]
   end
   subgraph railway[Railway]
@@ -21,10 +21,10 @@ flowchart LR
   end
   groq[Groq API]
 
-  est -->|HTTPS| web
+  est -->|HTTPS · DNS Cloudflare| web
   web -->|ID token| auth
   web -->|corazones, racha, logros| fs
-  web -->|HTTPS JSON + Bearer| api
+  web -->|HTTPS api.apugo.lat via Cloudflare| api
   web -->|/api/chatbot| fn
   fn -->|HTTPS| groq
   api -->|verifyIdToken| auth

@@ -24,8 +24,8 @@ las [especificaciones SDD](proyecto/specs/README.md) y la
 [guia del backend](proyecto/backend/README.md). Ejecutar Flutter y Docker
 Compose desde `proyecto/`; ejecutar NestJS desde `proyecto/backend/`.
 
-**Sprint 3: desplegado.** App en https://apugo-quechua.vercel.app (Vercel) y
-API en https://apugo-quechua-production.up.railway.app (Railway + Supabase).
+**Sprint 3: desplegado.** App en https://apugo.lat (Vercel) y API en
+https://api.apugo.lat (Cloudflare + Railway + Supabase).
 Ver el [indice del Sprint 3](docs/06-sprint-3/README.md): plataformas,
 configuracion, procedimiento, C4 de despliegue y evidencia de carga.
 Vercel se publica con `vercel deploy --prod` desde una copia de `proyecto/`;

@@ -2,14 +2,15 @@
 
 ApuGO esta desplegado y operativo:
 
-- App: https://apugo-quechua.vercel.app
-- API: https://apugo-quechua-production.up.railway.app
+- App: https://apugo.lat (tambien https://apugo-quechua.vercel.app)
+- API: https://api.apugo.lat (origen: https://apugo-quechua-production.up.railway.app)
 
 | Entregable de la rubrica | Donde revisarlo |
 |---|---|
 | Proyecto integrado en URL publica | URLs de arriba; [verificacion](evidencia.md) |
 | Plataforma de despliegue documentada | [Plataformas y procedimiento](despliegue.md) |
 | Arquitectura implementada y diagramas C4 | [C4 de despliegue y flujo integrado](c4-despliegue.md); niveles 1-4 en [modelo C4](../04-modelo-c4/) |
+| Dominio, DNS y CDN | [apugo.lat con Cloudflare y Vercel](dominio-dns-cdn.md) |
 | Configuracion | [Variables de entorno](despliegue.md#variables-de-entorno-de-la-api-railway) |
 | Procedimiento de integracion y despliegue | [Procedimiento](despliegue.md#procedimiento) |
 | Especificacion SDD | [SDD-009](../../proyecto/specs/009-deployed-integration/spec.md) |
