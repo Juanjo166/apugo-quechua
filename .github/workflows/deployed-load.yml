@@ -1,0 +1,62 @@
+name: ApuGO deployed load
+
+# Sprint 3: k6 contra la API publicada. Se lanza a mano desde Actions para no
+# generar carga en cada push. El perfil smoke valida la URL antes del completo.
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Origen HTTPS de la API publicada (sin ruta)'
+        required: true
+        type: string
+      profile:
+        description: 'smoke = 20 VU; full = 6 mesetas hasta 2000 VU (~13 min)'
+        type: choice
+        options: ['smoke', 'full']
+        default: 'smoke'
+
+permissions:
+  contents: read
+
+jobs:
+  deployed-k6:
+    name: k6 deployed catalog (${{ inputs.profile }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: proyecto
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check target health
+        env:
+          APUGO_TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          [[ "$APUGO_TARGET_URL" =~ ^https://[a-z0-9.-]+(:[0-9]+)?$ ]] || { echo 'URL invalida'; exit 1; }
+          for i in {1..12}; do
+            if curl -fsS "$APUGO_TARGET_URL/health/ready" >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          echo 'La API no respondio /health/ready'; exit 1
+      - name: Run k6 against the deployed API
+        env:
+          APUGO_TARGET_URL: ${{ inputs.target_url }}
+          APUGO_K6_PROFILE: ${{ inputs.profile }}
+        run: |
+          mkdir -p build/k6-deployed
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e APUGO_CONFIRM_DEPLOYED_LOAD=deployed-catalog -e APUGO_TARGET_URL -e APUGO_K6_PROFILE \
+            -e K6_NO_USAGE_REPORT=true \
+            -v "$PWD/tools/load:/scripts:ro" -v "$PWD/build/k6-deployed:/artifacts" \
+            grafana/k6@sha256:70949facc324f13a8903d24ee5b817ff32aca02bda3458389611e6aa4b38a097 \
+            run --summary-export=/artifacts/summary.json /scripts/deployed-catalog.k6.js
+      - name: Upload k6 report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deployed-k6-${{ inputs.profile }}
+          path: proyecto/build/k6-deployed/
+          retention-days: 30
+          if-no-files-found: ignore

@@ -64,7 +64,7 @@ class PostgresCompletionTransaction implements LessonCompletionTransaction {
 }
 
 export class PostgresLessonCompletionStore implements LessonCompletionStore {
-  constructor(private readonly pool: Pick<Pool, 'connect'>) {}
+  constructor(private readonly pool: Pick<Pool, 'connect'>, private readonly options: { enroll?: boolean } = {}) {}
 
   async forAccount<T>(verifiedUid: string, work: (transaction: LessonCompletionTransaction) => Promise<T>): Promise<T> {
     let client: PoolClient | undefined;
@@ -72,7 +72,7 @@ export class PostgresLessonCompletionStore implements LessonCompletionStore {
     try {
       client = await this.pool.connect();
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
-      const lock = await PostgresTrialXpBalance.lock(client, verifiedUid);
+      const lock = await PostgresTrialXpBalance.lock(client, verifiedUid, this.options);
       if (lock.kind !== 'locked') throw new LessonAttemptRejected(lock.kind);
       const result = await work(new PostgresCompletionTransaction(client, lock.balance));
       await client.query('COMMIT');

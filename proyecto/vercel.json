@@ -4,7 +4,7 @@
       "codex/unificar-documentacion": false
     }
   },
-  "buildCommand": "flutter/bin/flutter build web --release",
+  "buildCommand": "flutter/bin/flutter build web --release --dart-define=API_BASE_URL=${API_BASE_URL:-}",
   "outputDirectory": "build/web",
   "installCommand": "if [ ! -d \"flutter\" ]; then git clone https://github.com/flutter/flutter.git --depth 1 -b stable flutter; fi && flutter/bin/flutter precache --web && flutter/bin/flutter pub get",
   "framework": null,

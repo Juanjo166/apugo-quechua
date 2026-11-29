@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
 import { Pool, QueryResult, QueryResultRow } from 'pg';
 import { APP_CONFIG, AppConfig } from './config.js';
+import { postgresSsl } from './postgres-ssl.js';
 
 @Injectable()
 export class DatabaseService implements OnApplicationShutdown {
@@ -9,6 +10,7 @@ export class DatabaseService implements OnApplicationShutdown {
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
     this.pool = new Pool({
       connectionString: config.databaseUrl,
+      ...postgresSsl(config.databaseSslCa),
       max: 10,
       connectionTimeoutMillis: 3000,
       idleTimeoutMillis: 30000,

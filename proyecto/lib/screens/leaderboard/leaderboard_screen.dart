@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/firestore_service.dart';
+import '../../services/course_progress_sync.dart';
 import '../../widgets/loading_states.dart';
 
 class LeaderboardScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class LeaderboardScreen extends StatefulWidget {
 class _LeaderboardScreenState extends State<LeaderboardScreen>
     with SingleTickerProviderStateMixin {
   final FirestoreService _firestoreService = FirestoreService();
+  final CourseProgressSync _courseSync = CourseProgressSync();
   late final TabController _tabController;
 
   // Los futures se crean una sola vez. Construirlos dentro de build() lanzaba
@@ -40,6 +42,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   }
 
   void _loadLeaderboards() {
+    // Con backend desplegado el ranking sale de PostgreSQL (SDD-009).
+    if (_courseSync.isEnabled) {
+      _weeklyFuture = _courseSync.ranking(weekly: true, limit: 10);
+      _allTimeFuture = _courseSync.ranking(weekly: false, limit: 50);
+      return;
+    }
     _weeklyFuture = _firestoreService.getLeaderboard(limit: 10, weekly: true);
     _allTimeFuture = _firestoreService.getLeaderboard(limit: 50);
   }

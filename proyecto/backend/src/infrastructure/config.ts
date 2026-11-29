@@ -7,6 +7,18 @@ export interface AppConfig {
   teachingPilot?: boolean;
   swaggerUi?: boolean;
   teachingPilotSynthetic?: boolean;
+  /** SDD-009: la app califica y el servidor registra XP, progreso y ranking. */
+  lessonCompletionReported?: boolean;
+  /** Despliegue publico: escucha en todas las interfaces. */
+  production?: boolean;
+  databaseSslCa?: string;
+  firebaseServiceAccount?: FirebaseServiceAccount;
+}
+
+export interface FirebaseServiceAccount {
+  readonly projectId: string;
+  readonly clientEmail: string;
+  readonly privateKey: string;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -70,6 +82,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
         url.search || url.hash) {
       throw new Error('TEACHING_PILOT=local-synthetic requiere Auth Emulator y PostgreSQL dedicado en loopback.');
     }
+  } else if (teaching === 'production') {
+    // Modulo docente publicado (Sprint 3): tokens reales y credencial explicita.
+    if (env.NODE_ENV !== 'production' || trial !== undefined || env.FIREBASE_AUTH_EMULATOR_HOST) {
+      throw new Error('TEACHING_PILOT=production requiere NODE_ENV=production sin emuladores ni ensayos.');
+    }
   } else if (teaching === 'local-integrated') {
     // Modulo docente conviviendo con el resto del backend local, verificando
     // tokens reales (ManagedFirebaseIdentityVerifier con teachingPilot=false).
@@ -78,8 +95,19 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       throw new Error('TEACHING_PILOT=local-integrated no admite el Auth Emulator ni combinarse con LESSON_COMPLETION_TRIAL.');
     }
   } else if (teaching !== undefined) {
-    throw new Error('TEACHING_PILOT debe ser "local-synthetic" o "local-integrated".');
+    throw new Error('TEACHING_PILOT debe ser "local-synthetic", "local-integrated" o "production".');
   }
+  const production = env.NODE_ENV === 'production';
+  const completion = env.LESSON_COMPLETION;
+  if (completion !== undefined && (completion !== 'reported' || trial !== undefined ||
+      !['production', 'development', 'test'].includes(env.NODE_ENV ?? ''))) {
+    throw new Error('LESSON_COMPLETION solo admite "reported" en production, development o test, sin LESSON_COMPLETION_TRIAL.');
+  }
+  const databaseSslCa = decodeBase64Setting(env.DATABASE_SSL_CA_BASE64, 'DATABASE_SSL_CA_BASE64');
+  if (databaseSslCa !== undefined && !databaseSslCa.includes('-----BEGIN CERTIFICATE-----')) {
+    throw new Error('DATABASE_SSL_CA_BASE64 debe contener un certificado PEM.');
+  }
+  const firebaseServiceAccount = parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT_BASE64, firebaseProjectId);
   const swaggerUi = env.APUGO_SWAGGER_UI;
   if (swaggerUi !== undefined && swaggerUi !== '0' &&
       (swaggerUi !== '1' || !['development', 'test'].includes(env.NODE_ENV ?? ''))) {
@@ -88,5 +116,31 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   return { port: Number(rawPort), databaseUrl: databaseUrl!, allowedOrigins, firebaseProjectId,
     lessonCompletionTrial: trial !== undefined,
     ...(teaching !== undefined ? { teachingPilot: true, teachingPilotSynthetic: teaching === 'local-synthetic' } : {}),
-    ...(swaggerUi === '1' ? { swaggerUi: true } : {}) };
+    ...(swaggerUi === '1' ? { swaggerUi: true } : {}),
+    ...(completion !== undefined ? { lessonCompletionReported: true } : {}),
+    ...(production ? { production: true } : {}),
+    ...(databaseSslCa !== undefined ? { databaseSslCa } : {}),
+    ...(firebaseServiceAccount ? { firebaseServiceAccount } : {}) };
+}
+
+function decodeBase64Setting(value: string | undefined, name: string): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  if (!/^[A-Za-z0-9+/=\s]+$/.test(value)) throw new Error(`${name} debe estar codificada en base64.`);
+  return Buffer.from(value, 'base64').toString('utf8');
+}
+
+// La cuenta de servicio solo se usa para verificar tokens (incluida su
+// revocacion). Se recibe en base64 para no depender de archivos en el contenedor.
+function parseServiceAccount(value: string | undefined, projectId: string): FirebaseServiceAccount | undefined {
+  const json = decodeBase64Setting(value, 'FIREBASE_SERVICE_ACCOUNT_BASE64');
+  if (json === undefined) return undefined;
+  let parsed: unknown;
+  try { parsed = JSON.parse(json); } catch { parsed = null; }
+  const fields = parsed !== null && typeof parsed === 'object' ? parsed as Record<string, unknown> : {};
+  const { project_id: id, client_email: clientEmail, private_key: privateKey } = fields;
+  if (id !== projectId || typeof clientEmail !== 'string' || typeof privateKey !== 'string' ||
+      !privateKey.includes('PRIVATE KEY')) {
+    throw new Error('FIREBASE_SERVICE_ACCOUNT_BASE64 no corresponde al proyecto autorizado.');
+  }
+  return { projectId: id, clientEmail, privateKey };
 }

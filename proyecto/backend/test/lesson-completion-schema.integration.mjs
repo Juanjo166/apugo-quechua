@@ -71,7 +71,7 @@ test('esquema de finalizacion de lecciones en PostgreSQL aislado', async t => {
     await t.test('actualiza desde 003 y no inscribe usuarios ni altera el historial', async () => {
       assert.deepEqual(await migrate(pool), [migration, '005_create_activity_rewards.sql', '006_index_trial_leaderboard.sql',
         '007_create_teaching_pilot_administration.sql', '008_create_teaching_pilot_content.sql',
-        '009_create_teaching_pilot_evaluations.sql']);
+        '009_create_teaching_pilot_evaluations.sql', '010_enable_row_level_security.sql']);
       assert.deepEqual(await migrate(pool), []);
       assert.deepEqual(await oldState(), original);
       assert.equal((await pool.query('SELECT count(*)::int AS total FROM lesson_completion_accounts')).rows[0].total, 0);

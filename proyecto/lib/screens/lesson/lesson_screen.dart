@@ -6,6 +6,7 @@ import '../../data/lesson_data.dart';
 import '../../widgets/button_3d.dart';
 import '../../widgets/animations.dart';
 import '../../services/firestore_service.dart';
+import '../../services/course_progress_sync.dart';
 import '../../services/audio_service.dart';
 import '../../services/pronunciation_service.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
@@ -40,6 +41,10 @@ class _LessonScreenState extends State<LessonScreen>
   List<String> selectedWords = [];
   late List<Map<String, dynamic>> questions;
   final FirestoreService _firestoreService = FirestoreService();
+  final CourseProgressSync _courseSync = CourseProgressSync();
+
+  /// Intento abierto en el backend desplegado (null sin backend o si falló).
+  Future<String?>? _serverAttempt;
   final AudioService _audioService = AudioService();
   late AnimationController _progressController;
   late Animation<double> _progressAnimation;
@@ -62,6 +67,10 @@ class _LessonScreenState extends State<LessonScreen>
     super.initState();
     questions = LessonData.getQuestions(widget.lessonNumber);
     _originalQuestionsCount = questions.length;
+    if (_courseSync.isEnabled &&
+        LessonData.isCourseLessonNumber(widget.lessonNumber)) {
+      _serverAttempt = _courseSync.startLesson(widget.lessonNumber);
+    }
     _loadHearts();
     _progressController = AnimationController(
       vsync: this,
@@ -229,7 +238,7 @@ class _LessonScreenState extends State<LessonScreen>
     // llegaba igualmente al total.
     final isPerfect = !_hasMistake;
 
-    late final int xpEarned;
+    late int xpEarned;
     try {
       // El servicio devuelve el XP realmente concedido, que puede estar
       // reducido si esta lección ya se había completado.
@@ -259,6 +268,26 @@ class _LessonScreenState extends State<LessonScreen>
         ),
       );
       return;
+    }
+
+    // El XP de lecciones y el ranking viven en PostgreSQL (SDD-009). Si el
+    // servidor no confirma, se avisa sin bloquear: la lección ya quedó en
+    // Firestore y reintentar con el mismo intento no duplica XP.
+    if (_courseSync.isEnabled &&
+        LessonData.isCourseLessonNumber(widget.lessonNumber)) {
+      try {
+        final receipt = await _courseSync.completeLesson(
+            _serverAttempt, widget.lessonNumber, _firstTryCorrectCount);
+        if (receipt != null) xpEarned = receipt.xpEarned;
+      } catch (e) {
+        debugPrint('No se registró la lección en el servidor: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Tu lección se guardó, pero el ranking no se actualizó. Revisa tu conexión.'),
+          ));
+        }
+      }
     }
 
     try {

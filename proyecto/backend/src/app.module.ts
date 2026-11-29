@@ -20,6 +20,8 @@ import { LessonProgressController } from './modules/progress/presentation/lesson
 import { LessonAttempts } from './modules/lesson-completion/application/lesson-attempts.js';
 import { PostgresLessonCompletionStore } from './modules/lesson-completion/infrastructure/postgres-lesson-completion.store.js';
 import { syntheticLessonCatalog } from './modules/lesson-completion/infrastructure/synthetic-lesson-exercises.js';
+import { courseLessonResults } from './modules/lesson-completion/infrastructure/course-lesson-results.js';
+import { ReportedResultGrader } from './modules/lesson-completion/application/lesson-attempts.js';
 import { LessonAttemptsController } from './modules/lesson-completion/presentation/lesson-attempts.controller.js';
 import { ActivityRewards } from './modules/rewards/application/activity-rewards.js';
 import { ActivityRewardsController } from './modules/rewards/presentation/activity-rewards.controller.js';
@@ -28,6 +30,8 @@ import { syntheticRewardCatalog } from './modules/rewards/infrastructure/synthet
 import { GetLeaderboard } from './modules/leaderboard/application/leaderboard.js';
 import { PostgresLeaderboardRepository } from './modules/leaderboard/infrastructure/postgres-leaderboard.repository.js';
 import { LeaderboardController } from './modules/leaderboard/presentation/leaderboard.controller.js';
+import { SaveRankingProfile } from './modules/leaderboard/application/ranking-profile.js';
+import { PostgresRankingProfileRepository } from './modules/leaderboard/infrastructure/postgres-ranking-profile.repository.js';
 import { TeachingAdministrationController, TeachingPilotContractController } from './modules/teaching-pilot/presentation/administration.controller.js';
 import { PostgresAdministration } from './modules/teaching-pilot/infrastructure/postgres-administration.js';
 import { PostgresContent } from './modules/teaching-pilot/infrastructure/postgres-content.js';
@@ -51,6 +55,7 @@ export class AppModule {
       module: AppModule,
       controllers: [HealthController, AccountsController, OpenApiController, LessonCatalogController, LessonProgressController,
         ...(config.lessonCompletionTrial ? [LessonAttemptsController, ActivityRewardsController, LeaderboardController] : []),
+        ...(config.lessonCompletionReported ? [LessonAttemptsController, LeaderboardController] : []),
         ...(config.teachingPilot ? [TeachingAdministrationController, TeachingPilotContractController,
           TeachingContentController, TeachingEvaluationsController] : [])],
       providers: [
@@ -58,7 +63,8 @@ export class AppModule {
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
         {
           provide: IDENTITY_VERIFIER,
-          useFactory: () => overrides.verifier ?? new ManagedFirebaseIdentityVerifier(config.firebaseProjectId, config.teachingPilotSynthetic),
+          useFactory: () => overrides.verifier ?? new ManagedFirebaseIdentityVerifier(config.firebaseProjectId, config.teachingPilotSynthetic,
+            config.firebaseServiceAccount),
         },
         FirebaseAuthGuard,
         ...(config.teachingPilot ? [{
@@ -129,6 +135,21 @@ export class AppModule {
           useFactory: (account: GetCurrentAccount, sql: DatabaseService) => new GetLeaderboard(account,
             new PostgresLeaderboardRepository(sql), overrides.lessonTrialClock),
           inject: [GetCurrentAccount, DatabaseService],
+        }] : []),
+        ...(config.lessonCompletionReported ? [{
+          provide: LessonAttempts,
+          useFactory: (sql: DatabaseService) => new LessonAttempts(new PostgresLessonCompletionStore(sql, { enroll: true }),
+            new ReportedResultGrader(courseLessonResults), overrides.lessonTrialClock),
+          inject: [DatabaseService],
+        }, {
+          provide: GetLeaderboard,
+          useFactory: (account: GetCurrentAccount, sql: DatabaseService) => new GetLeaderboard(account,
+            new PostgresLeaderboardRepository(sql), overrides.lessonTrialClock),
+          inject: [GetCurrentAccount, DatabaseService],
+        }, {
+          provide: SaveRankingProfile,
+          useFactory: (sql: DatabaseService) => new SaveRankingProfile(new PostgresRankingProfileRepository(sql)),
+          inject: [DatabaseService],
         }] : []),
       ],
     };

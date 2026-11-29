@@ -24,7 +24,9 @@ las [especificaciones SDD](proyecto/specs/README.md) y la
 [guia del backend](proyecto/backend/README.md). Ejecutar Flutter y Docker
 Compose desde `proyecto/`; ejecutar NestJS desde `proyecto/backend/`.
 
-**Despliegue.** Esta reorganizacion no cambia el despliegue activo. Al
-preparar el Sprint 3, configurar el directorio raiz de Vercel como `proyecto`
-antes de publicar la version reorganizada. El `vercel.json` de la raiz
-impide que Vercel despliegue automaticamente desde la raiz antigua.
+**Sprint 3: desplegado.** App en https://apugo-quechua.vercel.app (Vercel) y
+API en https://apugo-quechua-production.up.railway.app (Railway + Supabase).
+Ver el [indice del Sprint 3](docs/06-sprint-3/README.md): plataformas,
+configuracion, procedimiento, C4 de despliegue y evidencia de carga.
+Vercel se publica con `vercel deploy --prod` desde una copia de `proyecto/`;
+el `vercel.json` de la raiz impide despliegues automaticos desde la raiz.

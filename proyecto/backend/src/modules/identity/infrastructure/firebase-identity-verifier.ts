@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { applicationDefault, deleteApp, initializeApp, App } from 'firebase-admin/app';
+import { applicationDefault, cert, deleteApp, initializeApp, App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import {
   IdentityUnavailable, IdentityVerifier, InvalidIdentityToken, VerifiedIdentity,
@@ -71,7 +71,8 @@ export class ManagedFirebaseIdentityVerifier implements IdentityVerifier {
   private app?: App;
   private verifier?: FirebaseIdentityVerifier;
 
-  constructor(private readonly projectId: string, private readonly teachingPilot = false) {}
+  constructor(private readonly projectId: string, private readonly teachingPilot = false,
+    private readonly serviceAccount?: { projectId: string; clientEmail: string; privateKey: string }) {}
 
   async verify(token: string): Promise<VerifiedIdentity> {
     try {
@@ -80,7 +81,7 @@ export class ManagedFirebaseIdentityVerifier implements IdentityVerifier {
           process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099')) throw new IdentityUnavailable();
         const credential = this.teachingPilot ? {
           getAccessToken: async () => ({ access_token: 'owner', expires_in: 300 }),
-        } : applicationDefault();
+        } : this.serviceAccount ? cert(this.serviceAccount) : applicationDefault();
         this.app = initializeApp({ projectId: this.projectId, credential }, `apugo-${randomUUID()}`);
         this.verifier = new FirebaseIdentityVerifier(getAuth(this.app));
       }

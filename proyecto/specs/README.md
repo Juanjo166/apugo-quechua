@@ -26,6 +26,7 @@ Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
 | SDD-005 | [XP compartido y ranking autorizado](005-shared-xp-ranking/spec.md) | [Cerrada](005-shared-xp-ranking/tasks.md) con ensayo y CI; sin corte de produccion |
 | SDD-006 | [Laboratorio Flutter Web y Android](006-flutter-rewards-trial/spec.md) | [Cerrada](006-flutter-rewards-trial/evidence-t05.md) con ensayo local y CI; sin corte de produccion |
 | SDD-007 | [Modulo docente y administracion](007-teacher-administration/spec.md) | [Cerrada](007-teacher-administration/evidence-t06.md) con ensayo local y CI; sin despliegue |
+| SDD-009 | [Integracion desplegada de lecciones y ranking](009-deployed-integration/spec.md) | [Completada y desplegada](009-deployed-integration/tasks.md) en Railway, Supabase y Vercel (Sprint 3) |
 
 Cada entrega especificada incluye `spec.md` (comportamiento), `design.md` (decisiones y
 estructura) y `tasks.md` (ejecucion y evidencias).
@@ -39,8 +40,8 @@ estructura) y `tasks.md` (ejecucion y evidencias).
 - PostgreSQL: datos de negocio; migracion gradual desde Firestore.
 - Redis: cache de contenidos; su implementacion corresponde a otra entrega.
 - Groq: tutor IA mediante el backend; traslado del proxy en otra entrega.
-- Despliegue previsto: Cloudflare Pages/DNS/CDN, Railway para NestJS y Redis,
-  Supabase para PostgreSQL. No hay infraestructura nueva contratada ni validada.
+- Despliegue (Sprint 3): Vercel para Flutter Web, Railway para NestJS y
+  Supabase para PostgreSQL. Ver [docs/06-sprint-3](../../docs/06-sprint-3/README.md).
 
 Referencia academica: [arquitectura objetivo](https://github.com/Juanjo166/ArquitSoft-APUGO-Juan-Huaman).
 Conservar Firebase Auth es una adaptacion de esa propuesta: PostgreSQL no guarda
