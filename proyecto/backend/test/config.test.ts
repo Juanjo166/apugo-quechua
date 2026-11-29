@@ -93,3 +93,14 @@ test('la cuenta de servicio debe pertenecer al proyecto autorizado', () => {
   assert.throws(() => loadConfig({ ...valid, FIREBASE_SERVICE_ACCOUNT_BASE64: Buffer.from('{').toString('base64') }),
     /FIREBASE_SERVICE_ACCOUNT_BASE64/);
 });
+
+test('REDIS_URL es opcional y solo admite redis:// o rediss://', () => {
+  assert.equal(loadConfig(valid).redisUrl, undefined);
+  assert.equal(loadConfig({ ...valid, REDIS_URL: '' }).redisUrl, undefined);
+  assert.equal(loadConfig({ ...valid, REDIS_URL: 'redis://default:x@redis.railway.internal:6379' }).redisUrl,
+    'redis://default:x@redis.railway.internal:6379');
+  assert.equal(loadConfig({ ...valid, REDIS_URL: 'rediss://cache.example:6380' }).redisUrl, 'rediss://cache.example:6380');
+  for (const REDIS_URL of ['http://cache.example', 'redis://', 'no-es-url']) {
+    assert.throws(() => loadConfig({ ...valid, REDIS_URL }), /REDIS_URL/);
+  }
+});

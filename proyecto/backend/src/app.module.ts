@@ -1,5 +1,9 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from './infrastructure/config.js';
+import { RedisSharedCache, SHARED_CACHE, SharedCache } from './infrastructure/shared-cache.js';
+import { CachedLeaderboardRepository } from './modules/leaderboard/infrastructure/cached-leaderboard.repository.js';
+import type { LessonCompletionStore } from './modules/lesson-completion/application/lesson-attempts.js';
+import type { RankingProfileRepository } from './modules/leaderboard/application/ranking-profile.js';
 import { DatabaseService } from './infrastructure/database.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { ACCOUNT_REPOSITORY, AccountRepository } from './modules/identity/application/ports/account.repository.js';
@@ -46,6 +50,7 @@ export interface AppOverrides {
   catalogCacheClock?: () => number;
   progress?: LessonProgressRepository;
   lessonTrialClock?: () => Date;
+  sharedCache?: SharedCache;
 }
 
 @Module({})
@@ -60,6 +65,16 @@ export class AppModule {
           TeachingContentController, TeachingEvaluationsController] : [])],
       providers: [
         { provide: APP_CONFIG, useValue: config },
+        {
+          provide: SHARED_CACHE,
+          useFactory: (): SharedCache | null => {
+            if (overrides.sharedCache) return overrides.sharedCache;
+            if (!config.redisUrl) return null;
+            const cache = new RedisSharedCache(config.redisUrl);
+            cache.start();
+            return cache;
+          },
+        },
         database ? { provide: DatabaseService, useValue: database } : DatabaseService,
         {
           provide: IDENTITY_VERIFIER,
@@ -107,8 +122,9 @@ export class AppModule {
         },
         {
           provide: InMemoryLessonCatalog,
-          useFactory: (catalog: GetLessonCatalog) => new InMemoryLessonCatalog(catalog, overrides.catalogCacheClock),
-          inject: [GetLessonCatalog],
+          useFactory: (catalog: GetLessonCatalog, cache: SharedCache | null) =>
+            new InMemoryLessonCatalog(catalog, overrides.catalogCacheClock, cache ?? undefined),
+          inject: [GetLessonCatalog, SHARED_CACHE],
         },
         {
           provide: LESSON_PROGRESS_REPOSITORY,
@@ -137,21 +153,52 @@ export class AppModule {
           inject: [GetCurrentAccount, DatabaseService],
         }] : []),
         ...(config.lessonCompletionReported ? [{
+          provide: CachedLeaderboardRepository,
+          useFactory: (sql: DatabaseService, cache: SharedCache | null) =>
+            cache ? new CachedLeaderboardRepository(new PostgresLeaderboardRepository(sql), cache) : null,
+          inject: [DatabaseService, SHARED_CACHE],
+        }, {
           provide: LessonAttempts,
-          useFactory: (sql: DatabaseService) => new LessonAttempts(new PostgresLessonCompletionStore(sql, { enroll: true }),
+          useFactory: (sql: DatabaseService, ranking: CachedLeaderboardRepository | null) => new LessonAttempts(
+            invalidatingStore(new PostgresLessonCompletionStore(sql, { enroll: true }), ranking),
             new ReportedResultGrader(courseLessonResults), overrides.lessonTrialClock),
-          inject: [DatabaseService],
+          inject: [DatabaseService, CachedLeaderboardRepository],
         }, {
           provide: GetLeaderboard,
-          useFactory: (account: GetCurrentAccount, sql: DatabaseService) => new GetLeaderboard(account,
-            new PostgresLeaderboardRepository(sql), overrides.lessonTrialClock),
-          inject: [GetCurrentAccount, DatabaseService],
+          useFactory: (account: GetCurrentAccount, sql: DatabaseService, ranking: CachedLeaderboardRepository | null) =>
+            new GetLeaderboard(account, ranking ?? new PostgresLeaderboardRepository(sql), overrides.lessonTrialClock),
+          inject: [GetCurrentAccount, DatabaseService, CachedLeaderboardRepository],
         }, {
           provide: SaveRankingProfile,
-          useFactory: (sql: DatabaseService) => new SaveRankingProfile(new PostgresRankingProfileRepository(sql)),
-          inject: [DatabaseService],
+          useFactory: (sql: DatabaseService, ranking: CachedLeaderboardRepository | null) =>
+            new SaveRankingProfile(invalidatingProfiles(new PostgresRankingProfileRepository(sql), ranking)),
+          inject: [DatabaseService, CachedLeaderboardRepository],
         }] : []),
       ],
     };
   }
+}
+
+/** Tras confirmar en PostgreSQL, invalida el ranking en cache (si existe). */
+function invalidatingStore(store: LessonCompletionStore, ranking: CachedLeaderboardRepository | null): LessonCompletionStore {
+  if (!ranking) return store;
+  return {
+    async forAccount(verifiedUid, work) {
+      const result = await store.forAccount(verifiedUid, work);
+      await ranking.invalidate();
+      return result;
+    },
+  };
+}
+
+function invalidatingProfiles(repository: RankingProfileRepository,
+  ranking: CachedLeaderboardRepository | null): RankingProfileRepository {
+  if (!ranking) return repository;
+  return {
+    async save(verifiedUid, displayName) {
+      const result = await repository.save(verifiedUid, displayName);
+      await ranking.invalidate();
+      return result;
+    },
+  };
 }

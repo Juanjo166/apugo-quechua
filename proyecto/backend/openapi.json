@@ -172,8 +172,8 @@
                 }
               },
               "X-Catalog-Cache": {
-                "description": "HIT: catalogo vigente en memoria. MISS: hubo que cargarlo, o esperar una carga en curso.",
-                "schema": { "type": "string", "enum": ["HIT", "MISS"] }
+                "description": "HIT: catalogo vigente en memoria de la instancia. REDIS: se tomo de la cache compartida (Redis). MISS: hubo que cargarlo desde PostgreSQL, o esperar una carga en curso.",
+                "schema": { "type": "string", "enum": ["HIT", "REDIS", "MISS"] }
               }
             },
             "content": {
