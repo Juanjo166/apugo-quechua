@@ -1,0 +1,83 @@
+
+
+  █ THRESHOLDS 
+
+    final_plateau_vus
+    ✓ 'max>=2000' max=
+
+    http_req_duration{plateau:1000}
+    ✓ 'p(95)<=2000' p(95)=1.07s
+
+    http_req_duration{plateau:2000}
+    ✗ 'p(95)<=2000' p(95)=4.1s
+
+    http_req_duration{plateau:250}
+    ✓ 'p(95)<=2000' p(95)=13.22ms
+
+    http_req_duration{plateau:500}
+    ✓ 'p(95)<=2000' p(95)=607.27ms
+
+    write_flow_failed
+    ✓ 'rate<0.05' rate=1.33%
+
+      {plateau:1000}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:2000}
+      ✗ 'rate<0.01' rate=7.65%
+
+      {plateau:250}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:500}
+      ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 240353 491.847803/s
+    checks_succeeded...: 99.55% 239289 out of 240353
+    checks_failed......: 0.44%  1064 out of 240353
+
+    ✓ alias 200
+    ✗ intento 201
+      ↳  99% — ✓ 79409 / ✗ 63
+    ✗ recibo 200
+      ↳  99% — ✓ 78757 / ✗ 652
+    ✗ ranking 200
+      ↳  99% — ✓ 79123 / ✗ 349
+
+    CUSTOM
+    final_plateau_vus..............: avg=2000     p(95)=2000     p(99)=2000    
+    lesson_flow_duration...........: avg=1.18s    p(95)=4.76s    p(99)=5.45s   
+    write_flow_failed..............: 1.33%   1064 out of 79472
+      { plateau:1000 }.............: 0.00%   0 out of 14167
+      { plateau:2000 }.............: 7.65%   1061 out of 13859
+      { plateau:250 }..............: 0.00%   0 out of 4947
+      { plateau:500 }..............: 0.00%   0 out of 8328
+    xp_credited....................: 5950320 12176.473013/s
+
+    HTTP
+    http_req_duration..............: avg=694.67ms p(95)=2.71s    p(99)=3.98s   
+      { expected_response:true }...: avg=683.16ms p(95)=2.67s    p(99)=3.92s   
+      { plateau:1000 }.............: avg=410.95ms p(95)=1.07s    p(99)=1.35s   
+      { plateau:2000 }.............: avg=2.04s    p(95)=4.1s     p(99)=5.1s    
+      { plateau:250 }..............: avg=8.27ms   p(95)=13.22ms  p(99)=18.27ms 
+      { plateau:500 }..............: avg=213.97ms p(95)=607.27ms p(99)=821.23ms
+    http_req_failed................: 0.44%   1064 out of 240353
+    http_reqs......................: 240353  491.847803/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.1s     p(95)=10.33s   p(99)=11.48s  
+    iterations.....................: 79472   162.628004/s
+    vus............................: 1388    min=3              max=2000
+    vus_max........................: 2000    min=2000           max=2000
+
+    NETWORK
+    data_received..................: 222 MB  453 kB/s
+    data_sent......................: 54 MB   110 kB/s
+
+
+
+time="2026-11-29T18:44:38Z" level=error msg="thresholds on metrics 'http_req_duration{plateau:2000}, write_flow_failed{plateau:2000}' have been crossed"
+exit 99

@@ -1,0 +1,38 @@
+{
+  "accounts": 2000,
+  "profiles": 2000,
+  "attempts": 85713,
+  "receipts": 85553,
+  "totalXp": "6301011",
+  "receiptXp": "6301011",
+  "mismatchedAccounts": 0,
+  "duplicatedReceipts": 0,
+  "consistent": true,
+  "indexes": [
+    {
+      "table": "app_users",
+      "indexScans": 2267727,
+      "seqScans": 2
+    },
+    {
+      "table": "lesson_completion_accounts",
+      "indexScans": 1641149,
+      "seqScans": 17172
+    },
+    {
+      "table": "lesson_completion_attempts",
+      "indexScans": 492920,
+      "seqScans": 3057
+    },
+    {
+      "table": "lesson_completion_receipts",
+      "indexScans": 164645,
+      "seqScans": 422
+    },
+    {
+      "table": "trial_ranking_profiles",
+      "indexScans": 1754951,
+      "seqScans": 14
+    }
+  ]
+}

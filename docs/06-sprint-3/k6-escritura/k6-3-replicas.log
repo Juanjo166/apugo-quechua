@@ -1,0 +1,80 @@
+
+
+  █ THRESHOLDS 
+
+    final_plateau_vus
+    ✓ 'max>=2000' max=
+
+    http_req_duration{plateau:1000}
+    ✓ 'p(95)<=2000' p(95)=1.23s
+
+    http_req_duration{plateau:2000}
+    ✗ 'p(95)<=2000' p(95)=2.82s
+
+    http_req_duration{plateau:250}
+    ✓ 'p(95)<=2000' p(95)=20.6ms
+
+    http_req_duration{plateau:500}
+    ✓ 'p(95)<=2000' p(95)=74.93ms
+
+    write_flow_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+      {plateau:1000}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:2000}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:250}
+      ✓ 'rate<0.01' rate=0.00%
+
+      {plateau:500}
+      ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 268160  549.525272/s
+    checks_succeeded...: 100.00% 268160 out of 268160
+    checks_failed......: 0.00%   0 out of 268160
+
+    ✓ alias 200
+    ✓ intento 201
+    ✓ recibo 200
+    ✓ ranking 200
+
+    CUSTOM
+    final_plateau_vus..............: avg=2000     p(95)=2000    p(99)=2000    
+    lesson_flow_duration...........: avg=919.86ms p(95)=3.37s   p(99)=4.01s   
+    write_flow_failed..............: 0.00%   0 out of 88720
+      { plateau:1000 }.............: 0.00%   0 out of 14638
+      { plateau:2000 }.............: 0.00%   0 out of 17547
+      { plateau:250 }..............: 0.00%   0 out of 4946
+      { plateau:500 }..............: 0.00%   0 out of 9780
+    xp_credited....................: 6568650 13460.766623/s
+
+    HTTP
+    http_req_duration..............: avg=513.16ms p(95)=1.99s   p(99)=2.92s   
+      { expected_response:true }...: avg=513.16ms p(95)=1.99s   p(99)=2.92s   
+      { plateau:1000 }.............: avg=378.22ms p(95)=1.23s   p(99)=1.72s   
+      { plateau:2000 }.............: avg=1.31s    p(95)=2.82s   p(99)=3.54s   
+      { plateau:250 }..............: avg=11.55ms  p(95)=20.6ms  p(99)=29.9ms  
+      { plateau:500 }..............: avg=25.31ms  p(95)=74.93ms p(99)=108.38ms
+    http_req_failed................: 0.00%   0 out of 268160
+    http_reqs......................: 268160  549.525272/s
+
+    EXECUTION
+    iteration_duration.............: avg=4.55s    p(95)=8.47s   p(99)=8.93s   
+    iterations.....................: 88720   181.808928/s
+    vus............................: 511     min=3           max=2000
+    vus_max........................: 2000    min=2000        max=2000
+
+    NETWORK
+    data_received..................: 248 MB  508 kB/s
+    data_sent......................: 60 MB   123 kB/s
+
+
+
+time="2026-11-29T19:01:52Z" level=error msg="thresholds on metrics 'http_req_duration{plateau:2000}' have been crossed"
+exit 99
