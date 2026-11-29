@@ -60,7 +60,8 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: ios
-  image_path: "assets/images/logo.png"
+  image_path: "assets/images/apugo_icon.png"
+  remove_alpha_ios: true
 # The following section is specific to Flutter packages.
 flutter:
 
@@ -71,6 +72,7 @@ flutter:
   assets:
      - assets/audio/
      - assets/images/logo.png
+     - assets/images/apugo_logo.png
 
   # Tipografia del sistema de diseno APUGO (Google Fonts, licencia OFL;
   # ver assets/fonts/*-OFL.txt). Instancias estaticas por peso generadas con

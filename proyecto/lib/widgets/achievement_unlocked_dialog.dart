@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../core/theme/app_theme.dart';
 import '../models/achievement.dart';
 import '../services/audio_service.dart';
 
@@ -227,10 +229,10 @@ class _AchievementUnlockedDialogState extends State<AchievementUnlockedDialog>
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.1),
+                          color: AppColors.success.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: Colors.green.withValues(alpha: 0.3),
+                            color: AppColors.success.withValues(alpha: 0.3),
                           ),
                         ),
                         child: Row(
@@ -247,7 +249,7 @@ class _AchievementUnlockedDialogState extends State<AchievementUnlockedDialog>
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.green,
+                                color: AppColors.success,
                               ),
                             ),
                           ],

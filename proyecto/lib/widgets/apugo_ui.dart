@@ -111,7 +111,7 @@ class ApuCard extends StatelessWidget {
   }
 }
 
-/// Logotipo: montaña en un cuadro turquesa y la marca "APUGO".
+/// Logotipo oficial (assets/images/apugo_logo.png) y la marca "APUGO".
 class ApuLogo extends StatelessWidget {
   const ApuLogo({super.key, this.showName = true, this.size = 36});
 
@@ -123,15 +123,22 @@ class ApuLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        Image.asset(
+          'assets/images/apugo_logo.png',
           width: size,
           height: size,
-          decoration: BoxDecoration(
-            color: AppColors.brand,
-            borderRadius: BorderRadius.circular(AppRadii.md * size / 36),
+          filterQuality: FilterQuality.medium,
+          semanticLabel: 'Logotipo de APUGO',
+          errorBuilder: (_, __, ___) => Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: AppColors.brand,
+              borderRadius: BorderRadius.circular(size * 0.24),
+            ),
+            child: Icon(Icons.landscape_rounded,
+                color: Colors.white, size: size * 0.6),
           ),
-          child: Icon(Icons.landscape_rounded,
-              color: Colors.white, size: size * 0.6),
         ),
         if (showName) ...[
           const SizedBox(width: AppSpacing.sm),

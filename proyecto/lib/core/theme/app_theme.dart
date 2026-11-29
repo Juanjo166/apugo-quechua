@@ -60,19 +60,20 @@ class AppColors {
 
   // ── Modo oscuro ────────────────────────────────────────────────────────
   static const Color darkPrimary = Color(0xFF4CD6FB);
-  static const Color darkBackground = Color(0xFF0E1416);
-  static const Color darkSurface = Color(0xFF171C1F);
-  static const Color darkCard = Color(0xFF1B2023);
-  static const Color darkSurfaceLow = Color(0xFF171C1F);
-  static const Color darkSurfaceContainer = Color(0xFF1B2023);
-  static const Color darkSurfaceHigh = Color(0xFF252B2D);
-  static const Color darkSurfaceHighest = Color(0xFF303638);
-  static const Color darkTextPrimary = Color(0xFFDEE3E6);
-  static const Color darkTextSecondary = Color(0xFFBCC9CE);
+  // Fondos del modo oscuro original de ApuGO (azul petróleo), conservados.
+  static const Color darkBackground = Color(0xFF131F24);
+  static const Color darkSurface = Color(0xFF1A2C34);
+  static const Color darkCard = Color(0xFF1A2C34);
+  static const Color darkSurfaceLow = Color(0xFF172830);
+  static const Color darkSurfaceContainer = Color(0xFF1A2C34);
+  static const Color darkSurfaceHigh = Color(0xFF223943);
+  static const Color darkSurfaceHighest = Color(0xFF2D4A54);
+  static const Color darkTextPrimary = Color(0xFFFFFFFF);
+  static const Color darkTextSecondary = Color(0xFFB4C3C9);
   static const Color darkOutline = Color(0xFF869398);
-  static const Color darkBorder = Color(0xFF3D494D);
-  static const Color darkNavBar = Color(0xFF171C1F);
-  static const Color darkSidebar = Color(0xFF0E1416);
+  static const Color darkBorder = Color(0xFF2D4A54);
+  static const Color darkNavBar = Color(0xFF1A2C34);
+  static const Color darkSidebar = Color(0xFF1A2C34);
 
   // ── Legacy: solo modo claro; no usar en código nuevo ──────────────────
   static const Color successLight = successContainer;
@@ -273,8 +274,8 @@ class AppTheme {
     surface: AppColors.darkBackground,
     onSurface: AppColors.darkTextPrimary,
     surfaceDim: AppColors.darkBackground,
-    surfaceBright: Color(0xFF252B2D),
-    surfaceContainerLowest: Color(0xFF090F11),
+    surfaceBright: AppColors.darkSurfaceHigh,
+    surfaceContainerLowest: Color(0xFF0F1A1F),
     surfaceContainerLow: AppColors.darkSurfaceLow,
     surfaceContainer: AppColors.darkSurfaceContainer,
     surfaceContainerHigh: AppColors.darkSurfaceHigh,
