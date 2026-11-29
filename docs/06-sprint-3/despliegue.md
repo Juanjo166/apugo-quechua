@@ -50,12 +50,32 @@ Vercel: `API_BASE_URL` (Production) = `https://api.apugo.lat`; `GROQ_API_KEY` ya
    `proyecto/backend`; cargar variables; Pre-deploy Command
    `node dist/migrate.js`; Generate Domain. Verificar en logs
    `Migraciones aplicadas: 10.` y `GET /health/ready` = `{"status":"ok"}`.
-4. **Vercel**: `vercel env add API_BASE_URL production` y, desde una copia
-   limpia de `proyecto/` (`git archive HEAD:proyecto`),
-   `vercel deploy --prod`. `vercel.json` compila con
+4. **Vercel**: `vercel env add API_BASE_URL production`. Desde entonces el
+   workflow `deploy-web.yml` ejecuta `vercel deploy --prod` tras cada CI verde en `main`. `vercel.json` compila con
    `--dart-define=API_BASE_URL=${API_BASE_URL}`.
 5. **Verificacion**: el bundle `main.dart.js` contiene la URL de Railway;
    preflight CORS desde el origen de Vercel responde `204`; k6 smoke y full.
+
+## Despliegue continuo (CD)
+
+| Componente | Disparador | Mecanismo |
+|---|---|---|
+| API (Railway) | Push a `main` | Railway construye el Dockerfile, ejecuta `node dist/migrate.js` (pre-deploy) y publica si `/health/ready` responde |
+| Web (Vercel) | `ApuGO CI` termina en verde para un push a `main` | Workflow [`deploy-web.yml`](../../.github/workflows/deploy-web.yml): verifica la API, ejecuta `vercel deploy --prod` y hace smoke test de `apugo.lat` |
+
+El workflow usa el secreto `VERCEL_TOKEN` de GitHub Actions y el entorno
+`production`. `proyecto/.vercelignore` limita la subida a Flutter Web y la funcion
+del tutor. Tambien se puede lanzar a mano con **Run workflow**.
+
+```mermaid
+flowchart LR
+  pr[PR a main] --> ci{ApuGO CI<br/>Flutter, NestJS, E2E, k6}
+  ci -->|verde| m[main]
+  m --> rw[Railway: build, migraciones, healthcheck]
+  ci -->|workflow_run success| dw[deploy-web.yml]
+  dw --> vc[vercel deploy --prod]
+  vc --> sm[Smoke test apugo.lat]
+```
 
 ## Incidencia durante el despliegue
 

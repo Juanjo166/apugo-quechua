@@ -1,0 +1,78 @@
+name: ApuGO deploy web
+
+# CD del frontend: cuando "ApuGO CI" termina en verde para un push a main,
+# publica Flutter Web en Vercel (apugo.lat) y verifica la publicacion.
+# La API la despliega Railway por su cuenta al cambiar main.
+on:
+  workflow_run:
+    workflows: ['ApuGO CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web-production
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_Cbuv8MKHXAV7qL6vV52hIzzO
+  VERCEL_PROJECT_ID: prj_uJsfEOkiEojLTCfJlEwco1mBdfts
+  VERCEL_TELEMETRY_DISABLED: '1'
+  APP_URL: https://apugo.lat
+  API_URL: https://api.apugo.lat
+
+jobs:
+  deploy:
+    name: Deploy Flutter Web to Vercel
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://apugo.lat
+    steps:
+      - name: Checkout the commit that passed CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Check Vercel token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo '::error::Falta el secreto VERCEL_TOKEN (Settings > Secrets and variables > Actions).'
+            exit 1
+          fi
+
+      - name: Check API before publishing
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$API_URL/health/ready"
+
+      - name: Deploy to Vercel production
+        working-directory: proyecto
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # Vercel compila en su infraestructura con proyecto/vercel.json, que
+          # inyecta API_BASE_URL (variable de entorno del proyecto en Vercel).
+          url=$(npx --yes vercel@50.28.0 deploy --prod --yes --token "$VERCEL_TOKEN")
+          echo "Deployment: $url"
+          echo "### Despliegue web" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: \`${{ github.event.workflow_run.head_sha || github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Vercel: $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Produccion: $APP_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test the published app
+        run: |
+          curl -fsS -o /dev/null --retry 5 --retry-delay 10 --retry-all-errors "$APP_URL/"
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$APP_URL/main.dart.js" | grep -q "$API_URL"
+          curl -fsS -o /dev/null "$API_URL/api/v1/catalog/lessons"
+          echo "- Smoke: app y API responden; el bundle apunta a $API_URL" >> "$GITHUB_STEP_SUMMARY"
