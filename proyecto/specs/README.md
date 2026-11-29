@@ -27,6 +27,7 @@ Las decisiones de infraestructura pendientes se resuelven antes de desplegar.
 | SDD-006 | [Laboratorio Flutter Web y Android](006-flutter-rewards-trial/spec.md) | [Cerrada](006-flutter-rewards-trial/evidence-t05.md) con ensayo local y CI; sin corte de produccion |
 | SDD-007 | [Modulo docente y administracion](007-teacher-administration/spec.md) | [Cerrada](007-teacher-administration/evidence-t06.md) con ensayo local y CI; sin despliegue |
 | SDD-009 | [Integracion desplegada de lecciones y ranking](009-deployed-integration/spec.md) | [Completada y desplegada](009-deployed-integration/tasks.md) en Railway, Supabase y Vercel (Sprint 3) |
+| SDD-010 | [Cache compartida con Redis](010-redis-cache/spec.md) | Implementada; [evidencia](../../docs/06-sprint-3/cache-redis.md) |
 
 Cada entrega especificada incluye `spec.md` (comportamiento), `design.md` (decisiones y
 estructura) y `tasks.md` (ejecucion y evidencias).
@@ -38,7 +39,7 @@ estructura) y `tasks.md` (ejecucion y evidencias).
 - Firebase Auth: registro e inicio de sesion; conserva las cuentas existentes.
 - NestJS y TypeScript: monolito modular con Clean Architecture.
 - PostgreSQL: datos de negocio; migracion gradual desde Firestore.
-- Redis: cache de contenidos; su implementacion corresponde a otra entrega.
+- Redis: cache compartida de catalogo y ranking (SDD-010), en Railway.
 - Groq: tutor IA mediante el backend; traslado del proxy en otra entrega.
 - Despliegue (Sprint 3): Vercel para Flutter Web, Railway para NestJS y
   Supabase para PostgreSQL. Ver [docs/06-sprint-3](../../docs/06-sprint-3/README.md).

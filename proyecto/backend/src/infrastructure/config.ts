@@ -13,6 +13,8 @@ export interface AppConfig {
   production?: boolean;
   databaseSslCa?: string;
   firebaseServiceAccount?: FirebaseServiceAccount;
+  /** Cache compartida opcional (Redis). Sin ella, la API usa solo PostgreSQL. */
+  redisUrl?: string;
 }
 
 export interface FirebaseServiceAccount {
@@ -108,6 +110,15 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     throw new Error('DATABASE_SSL_CA_BASE64 debe contener un certificado PEM.');
   }
   const firebaseServiceAccount = parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT_BASE64, firebaseProjectId);
+  const redisUrl = env.REDIS_URL || undefined;
+  if (redisUrl !== undefined) {
+    try {
+      const url = new URL(redisUrl);
+      if (!['redis:', 'rediss:'].includes(url.protocol) || !url.hostname) throw new Error();
+    } catch {
+      throw new Error('REDIS_URL debe ser una URL redis:// o rediss://.');
+    }
+  }
   const swaggerUi = env.APUGO_SWAGGER_UI;
   if (swaggerUi !== undefined && swaggerUi !== '0' &&
       (swaggerUi !== '1' || !['development', 'test'].includes(env.NODE_ENV ?? ''))) {
@@ -120,7 +131,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     ...(completion !== undefined ? { lessonCompletionReported: true } : {}),
     ...(production ? { production: true } : {}),
     ...(databaseSslCa !== undefined ? { databaseSslCa } : {}),
-    ...(firebaseServiceAccount ? { firebaseServiceAccount } : {}) };
+    ...(firebaseServiceAccount ? { firebaseServiceAccount } : {}),
+    ...(redisUrl !== undefined ? { redisUrl } : {}) };
 }
 
 function decodeBase64Setting(value: string | undefined, name: string): string | undefined {
