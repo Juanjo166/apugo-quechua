@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Widget de botón 3D reutilizable estilo Duolingo
+import '../core/theme/app_theme.dart';
+
+/// Botón principal del sistema de diseño APUGO: relleno sólido, radio de
+/// 16 px y un borde inferior táctil de 4 px que se hunde al presionar.
 class Button3D extends StatefulWidget {
   final String text;
   final Color color;
@@ -22,7 +25,8 @@ class Button3D extends StatefulWidget {
   State<Button3D> createState() => _Button3DState();
 }
 
-class _Button3DState extends State<Button3D> with SingleTickerProviderStateMixin {
+class _Button3DState extends State<Button3D>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   late Animation<double> _shadowAnimation;
@@ -70,10 +74,17 @@ class _Button3DState extends State<Button3D> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final isDisabled = widget.onPressed == null;
-    final baseColor = isDisabled ? Colors.grey.shade300 : widget.color;
-    final shadowColor = isDisabled 
-        ? Colors.grey 
-        : Color.lerp(widget.color, Colors.black, 0.4)!;
+    final baseColor = isDisabled
+        ? (context.isDark
+            ? AppColors.darkSurfaceHigh
+            : AppColors.lightSurfaceHigh)
+        : widget.color;
+    final shadowColor = isDisabled
+        ? context.borderColor
+        : widget.color == AppColors.primary
+            ? AppColors.primaryDark
+            : Color.lerp(widget.color, Colors.black, 0.35)!;
+    final foreground = isDisabled ? context.textSecondary : Colors.white;
 
     return GestureDetector(
       onTap: widget.onPressed,
@@ -92,7 +103,7 @@ class _Button3DState extends State<Button3D> with SingleTickerProviderStateMixin
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(
                   color: baseColor,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadii.md),
                   boxShadow: [
                     BoxShadow(
                       color: shadowColor,
@@ -102,11 +113,11 @@ class _Button3DState extends State<Button3D> with SingleTickerProviderStateMixin
                   ],
                 ),
                 child: widget.isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 24,
                         width: 24,
                         child: CircularProgressIndicator(
-                          color: Colors.white,
+                          color: foreground,
                           strokeWidth: 3,
                         ),
                       )
@@ -115,16 +126,18 @@ class _Button3DState extends State<Button3D> with SingleTickerProviderStateMixin
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (widget.icon != null) ...[
-                            Icon(widget.icon, color: Colors.white, size: 20),
+                            Icon(widget.icon, color: foreground, size: 20),
                             const SizedBox(width: 8),
                           ],
                           Text(
                             widget.text,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1,
+                            style: TextStyle(
+                              color: foreground,
+                              fontFamily: AppFonts.display,
+                              fontFamilyFallback: AppFonts.sansFallback,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.1,
                             ),
                           ),
                         ],

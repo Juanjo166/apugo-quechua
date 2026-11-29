@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/apugo_ui.dart';
 import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../main.dart' show themeService;
@@ -166,163 +167,77 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfileHeader(
       String username, String? email, UserProgress? progress) {
+    final text = Theme.of(context).textTheme;
     final joinDate = progress?.joinedAt ?? DateTime.now();
     final level = _calculateLevel(progress?.totalXp ?? 0);
-    final totalXp = progress?.totalXp ?? 0;
-    final streak = progress?.streak ?? 0;
     final completedLessons = _getCompletedLessons(progress);
     final perfectLessons = progress?.perfectLessons ?? 0;
     final league = progress?.league ?? 'Bronce';
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.primary,
-            AppColors.primaryDark,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.24 : 0.10),
-            blurRadius: 24,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Column(
+    return ApuCard(
+      tonal: true,
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.18),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    width: 2,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    username.isNotEmpty ? username[0].toUpperCase() : 'U',
-                    style: const TextStyle(
-                      fontSize: 34,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
+          Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: context.selectedBg,
+              border: Border.all(color: AppColors.brand, width: 2),
+            ),
+            child: Center(
+              child: Text(
+                username.isNotEmpty ? username[0].toUpperCase() : 'U',
+                style:
+                    text.headlineLarge?.copyWith(color: context.primaryAction),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
                   children: [
+                    Text(username, style: text.headlineMedium),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
+                          horizontal: AppSpacing.sm, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
+                        color: context.selectedBg,
+                        borderRadius: BorderRadius.circular(AppRadii.full),
                       ),
                       child: Text(
                         'Nivel $level · Liga $league',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: text.labelSmall
+                            ?.copyWith(color: context.primaryAction),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      username,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        height: 1.05,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      email ?? '',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withValues(alpha: 0.84),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _buildBadge(
-                          _formatDate(joinDate),
-                          Icons.calendar_today_rounded,
-                          Colors.white,
-                          isOnHero: true,
-                        ),
-                        _buildBadge(
-                          '$completedLessons lecciones',
-                          Icons.menu_book_rounded,
-                          Colors.white,
-                          isOnHero: true,
-                        ),
-                        _buildBadge(
-                          '$perfectLessons perfectas',
-                          Icons.auto_awesome_rounded,
-                          Colors.white,
-                          isOnHero: true,
-                        ),
-                      ],
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.16),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildHeroMetric(
-                    '$totalXp',
-                    'XP acumulado',
-                    Icons.bolt_rounded,
-                  ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(email ?? '', style: text.bodyMedium),
+                Text(
+                  'Aprendiendo Quechua Chanka desde ${_formatDate(joinDate)}',
+                  style:
+                      text.labelSmall?.copyWith(color: context.primaryAction),
                 ),
-                Container(
-                  width: 1,
-                  height: 46,
-                  color: Colors.white.withValues(alpha: 0.18),
-                ),
-                Expanded(
-                  child: _buildHeroMetric(
-                    '$streak dias',
-                    'Racha actual',
-                    Icons.local_fire_department_rounded,
-                  ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    _buildBadge('$completedLessons lecciones',
+                        Icons.menu_book_rounded, context.primaryAction),
+                    _buildBadge('$perfectLessons perfectas',
+                        Icons.auto_awesome_rounded, AppColors.tertiary),
+                  ],
                 ),
               ],
             ),
@@ -332,58 +247,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildHeroMetric(String value, String label, IconData icon) {
-    return Column(
-      children: [
-        Icon(icon, color: Colors.white, size: 22),
-        const SizedBox(height: 10),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.white.withValues(alpha: 0.82),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildBadge(
     String text,
     IconData icon,
-    Color color, {
-    bool isOnHero = false,
-  }) {
+    Color color,
+  ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color:
-            isOnHero ? Colors.white.withValues(alpha: 0.14) : context.subtleBg,
-        borderRadius: BorderRadius.circular(20),
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(AppRadii.full),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 6),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              color: isOnHero ? Colors.white : context.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          Text(text, style: Theme.of(context).textTheme.labelSmall),
         ],
       ),
     );
@@ -392,53 +273,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildStatsRow(UserProgress? progress) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 380;
         final isNarrow = constraints.maxWidth < 430;
-        final childAspectRatio = isCompact
-            ? 1.02
-            : isNarrow
-                ? 1.12
-                : 1.28;
-
+        final dark = context.isDark;
         return GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: childAspectRatio,
+          crossAxisSpacing: AppSpacing.md,
+          mainAxisSpacing: AppSpacing.md,
+          childAspectRatio: isNarrow ? 1.9 : 2.6,
           children: [
             _buildStatItem(
-              value: '${progress?.streak ?? 0}',
-              label: 'Racha',
-              subtitle: 'Dias seguidos aprendiendo',
+              value: '${progress?.streak ?? 0} días',
+              label: 'Racha actual',
               icon: Icons.local_fire_department_rounded,
-              color: Colors.orange,
-              compact: isNarrow,
+              color: AppColors.warning,
+              tint: dark ? const Color(0xFF3D2A0A) : AppColors.streakContainer,
             ),
             _buildStatItem(
-              value: '${progress?.totalXp ?? 0}',
-              label: 'XP total',
-              subtitle: 'Experiencia acumulada',
+              value: '${progress?.totalXp ?? 0} XP',
+              label: 'Experiencia total',
               icon: Icons.bolt_rounded,
-              color: Colors.amber.shade700,
-              compact: isNarrow,
+              color: context.primaryAction,
+              tint: context.selectedBg,
             ),
             _buildStatItem(
               value: '${progress?.hearts ?? 5}',
-              label: 'Vidas',
-              subtitle: 'Intentos disponibles',
+              label: 'Vidas disponibles',
               icon: Icons.favorite_rounded,
-              color: Colors.redAccent,
-              compact: isNarrow,
+              color: AppColors.error,
+              tint: dark
+                  ? AppColors.error.withValues(alpha: 0.18)
+                  : AppColors.errorContainer,
             ),
             _buildStatItem(
               value: '${_getCompletedLessons(progress)}',
-              label: 'Lecciones',
-              subtitle: 'Lecciones terminadas',
+              label: 'Lecciones terminadas',
               icon: Icons.menu_book_rounded,
-              color: AppColors.primary,
-              compact: isNarrow,
+              color: AppColors.tertiary,
+              tint:
+                  dark ? const Color(0xFF6E3900) : AppColors.tertiaryContainer,
             ),
           ],
         );
@@ -449,64 +323,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildStatItem({
     required String value,
     required String label,
-    required String subtitle,
     required IconData icon,
     required Color color,
-    bool compact = false,
+    required Color tint,
   }) {
-    return Container(
-      padding: EdgeInsets.all(compact ? 14 : 16),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.borderColor.withValues(alpha: 0.45)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.16 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final text = Theme.of(context).textTheme;
+    return ApuCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
         children: [
           Container(
-            width: compact ? 36 : 40,
-            height: compact ? 36 : 40,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
+              color: tint,
+              borderRadius: BorderRadius.circular(AppRadii.base),
             ),
-            child: Icon(icon, color: color, size: compact ? 20 : 22),
+            child: Icon(icon, color: color, size: 22),
           ),
-          const Spacer(),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: compact ? 20 : 24,
-              fontWeight: FontWeight.bold,
-              color: context.textPrimary,
-            ),
-          ),
-          SizedBox(height: compact ? 3 : 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: compact ? 12 : 13,
-              fontWeight: FontWeight.w700,
-              color: context.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: compact ? 10.5 : 11,
-              color: context.textSecondary,
-              height: 1.3,
+          const SizedBox(width: AppSpacing.sm + 4),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: AppFonts.monoMd
+                        .copyWith(fontSize: 18, color: context.textPrimary),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall),
+              ],
             ),
           ),
         ],
@@ -881,7 +736,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 height: 80,
                 decoration: BoxDecoration(
                   color: achievement.isUnlocked
-                      ? Colors.amber.withValues(alpha: 0.1)
+                      ? AppColors.tertiary.withValues(alpha: 0.1)
                       : context.subtleBg,
                   shape: BoxShape.circle,
                 ),
@@ -925,7 +780,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
                   color: achievement.isUnlocked
-                      ? Colors.green.withValues(alpha: 0.1)
+                      ? AppColors.success.withValues(alpha: 0.1)
                       : context.subtleBg,
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -934,8 +789,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Icon(
                       Icons.star,
-                      color:
-                          achievement.isUnlocked ? Colors.amber : Colors.grey,
+                      color: achievement.isUnlocked
+                          ? AppColors.tertiary
+                          : Colors.grey,
                       size: 20,
                     ),
                     const SizedBox(width: 6),
@@ -946,7 +802,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: achievement.isUnlocked
-                            ? Colors.green
+                            ? AppColors.success
                             : context.textSecondary,
                       ),
                     ),
@@ -1071,7 +927,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     bool isDestructive = false,
     bool isLast = false,
   }) {
-    final color = isDestructive ? Colors.red : context.textPrimary;
+    final color = isDestructive ? AppColors.error : context.textPrimary;
 
     return Material(
       color: Colors.transparent,
@@ -1097,13 +953,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 height: 42,
                 decoration: BoxDecoration(
                   color: isDestructive
-                      ? Colors.red.withValues(alpha: 0.08)
+                      ? AppColors.error.withValues(alpha: 0.08)
                       : AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
                   icon,
-                  color: isDestructive ? Colors.red : AppColors.primary,
+                  color: isDestructive ? AppColors.error : AppColors.primary,
                   size: 22,
                 ),
               ),
@@ -1253,7 +1109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               FirebaseAuth.instance.signOut();
             },
             child: const Text('Cerrar sesión',
-                style: TextStyle(color: Colors.red)),
+                style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -1333,7 +1189,7 @@ class _AllAchievementsScreen extends StatelessWidget {
               gradient: LinearGradient(
                 colors: [
                   AppColors.primary.withValues(alpha: 0.1),
-                  Colors.amber.withValues(alpha: 0.1),
+                  AppColors.tertiary.withValues(alpha: 0.1),
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
@@ -1346,7 +1202,7 @@ class _AllAchievementsScreen extends StatelessWidget {
                   '${unlockedAchievements.length}',
                   'Desbloqueados',
                   Icons.emoji_events,
-                  Colors.amber,
+                  AppColors.tertiary,
                 ),
                 Container(
                   width: 1,
@@ -1444,7 +1300,7 @@ class _AllAchievementsScreen extends StatelessWidget {
             height: 50,
             decoration: BoxDecoration(
               color: achievement.isUnlocked
-                  ? Colors.amber.withValues(alpha: 0.2)
+                  ? AppColors.tertiary.withValues(alpha: 0.2)
                   : Colors.grey.shade100,
               borderRadius: BorderRadius.circular(12),
             ),

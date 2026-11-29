@@ -359,17 +359,17 @@ class _LessonScreenState extends State<LessonScreen>
         backgroundColor: context.surfaceColor,
         elevation: 0,
         title: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadii.full),
           child: AnimatedBuilder(
             animation: _progressAnimation,
             builder: (context, child) {
               return LinearProgressIndicator(
                 value: _progressAnimation.value,
-                minHeight: 16,
-                color: widget.color,
+                minHeight: 12,
+                color: AppColors.brand,
                 backgroundColor: context.isDark
-                    ? Colors.grey.shade700
-                    : Colors.grey.shade200,
+                    ? AppColors.darkSurfaceHighest
+                    : AppColors.lightSurfaceHighest,
               );
             },
           ),
@@ -382,10 +382,10 @@ class _LessonScreenState extends State<LessonScreen>
             decoration: BoxDecoration(
               color: hearts > 0
                   ? (context.isDark
-                      ? Colors.red.withValues(alpha: 0.15)
-                      : Colors.red.shade50)
+                      ? AppColors.error.withValues(alpha: 0.18)
+                      : AppColors.errorContainer)
                   : context.subtleBg,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadii.full),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -404,11 +404,9 @@ class _LessonScreenState extends State<LessonScreen>
                   child: Text(
                     _isLoadingHearts ? '...' : '$hearts',
                     key: ValueKey<int>(hearts),
-                    style: TextStyle(
+                    style: AppFonts.monoMd.copyWith(
                       color:
                           hearts > 0 ? AppColors.error : context.textSecondary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
                     ),
                   ),
                 ),
@@ -427,17 +425,20 @@ class _LessonScreenState extends State<LessonScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 8),
+                    Text(
+                      _exerciseLabel(q),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: context.primaryAction,
+                          ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
                     Row(
                       children: [
                         Expanded(
                           child: Text(
                             q['question'],
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                              color: context.textPrimary,
-                            ),
+                            style: Theme.of(context).textTheme.headlineMedium,
                           ),
                         ),
                         if (_hasQuechuaInQuestion(q['question']))
@@ -448,14 +449,25 @@ class _LessonScreenState extends State<LessonScreen>
                           ),
                       ],
                     ),
-                    const SizedBox(height: 40),
-                    Center(
-                      child: Text(
-                        q['image'] ?? '',
-                        style: const TextStyle(fontSize: 100),
+                    const SizedBox(height: AppSpacing.lg),
+                    if ((q['image'] ?? '').toString().isNotEmpty)
+                      Center(
+                        child: Container(
+                          width: 148,
+                          height: 148,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: context.subtleBg,
+                            borderRadius: BorderRadius.circular(AppRadii.xl),
+                            border: Border.all(color: context.borderColor),
+                          ),
+                          child: Text(
+                            q['image'],
+                            style: const TextStyle(fontSize: 84),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 40),
+                    const SizedBox(height: AppSpacing.xl),
                     if (q['type'] == 'sentence')
                       _buildSentence(q)
                     else
@@ -494,26 +506,24 @@ class _LessonScreenState extends State<LessonScreen>
       borderColor = AppColors.error;
       textColor = context.isDark ? Colors.white : AppColors.error;
     } else if (isSelected) {
-      baseColor = context.isDark
-          ? AppColors.info.withValues(alpha: 0.15)
-          : AppColors.info.withValues(alpha: 0.1);
-      borderColor = AppColors.info;
-      textColor = context.isDark ? Colors.white : AppColors.info;
+      baseColor = context.selectedBg;
+      borderColor = AppColors.brand;
+      textColor = context.primaryAction;
     }
 
     Widget optionContent = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.all(16),
+      duration: AppMotion.stateChange,
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: baseColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 2),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: borderColor, width: 1.5),
         boxShadow: [
           BoxShadow(
             color: context.isDark
                 ? borderColor.withValues(alpha: 0.4)
                 : borderColor,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 2),
             blurRadius: 0,
           )
         ],
@@ -529,12 +539,12 @@ class _LessonScreenState extends State<LessonScreen>
               padding: const EdgeInsets.all(6),
               margin: const EdgeInsets.only(right: 10),
               decoration: BoxDecoration(
-                color: AppColors.info.withValues(alpha: 0.1),
+                color: context.selectedBg,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.volume_up,
-                color: AppColors.info,
+              child: Icon(
+                Icons.volume_up_rounded,
+                color: context.primaryAction,
                 size: 20,
               ),
             ),
@@ -542,11 +552,10 @@ class _LessonScreenState extends State<LessonScreen>
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(color: textColor),
             ),
           ),
           if (showResult && isCorrect)
@@ -579,43 +588,68 @@ class _LessonScreenState extends State<LessonScreen>
     );
   }
 
+  Widget _wordChip(String word, {required bool chosen, VoidCallback? onTap}) {
+    return Material(
+      color: chosen ? context.selectedBg : context.cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.base),
+        side: BorderSide(color: chosen ? AppColors.brand : context.borderColor),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.base),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Text(
+            word,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: chosen ? context.primaryAction : context.textPrimary),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSentence(Map q) {
     List<String> pool = LessonData.getSentenceWords(
       Map<String, dynamic>.from(q),
     )..removeWhere((w) => selectedWords.contains(w));
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Zona de respuesta: fichas elegidas sobre una superficie tonal.
         Container(
-          height: 60,
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: context.borderColor, width: 2),
-            ),
+            color: context.subtleBg,
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            border: Border.all(color: context.borderColor),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: selectedWords
-                .map((w) => Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ActionChip(
-                        label: Text(w),
-                        onPressed: showResult
-                            ? null
-                            : () => setState(() => selectedWords.remove(w)),
-                      ),
+                .map((w) => _wordChip(
+                      w,
+                      chosen: true,
+                      onTap: showResult
+                          ? null
+                          : () => setState(() => selectedWords.remove(w)),
                     ))
                 .toList(),
           ),
         ),
-        const SizedBox(height: 30),
+        const SizedBox(height: AppSpacing.lg),
         Wrap(
-          spacing: 10,
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: pool
-              .map((w) => ActionChip(
-                    label: Text(w),
-                    backgroundColor: context.cardColor,
-                    side: BorderSide(color: context.borderColor),
-                    onPressed: showResult
+              .map((w) => _wordChip(
+                    w,
+                    chosen: false,
+                    onTap: showResult
                         ? null
                         : () => setState(() => selectedWords.add(w)),
                   ))
@@ -630,7 +664,8 @@ class _LessonScreenState extends State<LessonScreen>
         (q['type'] == 'sentence' && selectedWords.join(' ') == q['correct']);
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
       decoration: BoxDecoration(
         color: showResult
             ? (isCorrect
@@ -642,7 +677,7 @@ class _LessonScreenState extends State<LessonScreen>
                     : AppColors.errorLight))
             : context.surfaceColor,
         border: Border(
-          top: BorderSide(color: context.dividerClr, width: 2),
+          top: BorderSide(color: context.dividerClr),
         ),
       ),
       child: Column(
@@ -662,12 +697,12 @@ class _LessonScreenState extends State<LessonScreen>
                     children: [
                       Text(
                         isCorrect ? '¡Excelente!' : 'Incorrecto',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color:
-                              isCorrect ? AppColors.success : AppColors.error,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  color: isCorrect
+                                      ? AppColors.success
+                                      : AppColors.error,
+                                ),
                       ),
                       if (!isCorrect)
                         Text(
@@ -684,10 +719,10 @@ class _LessonScreenState extends State<LessonScreen>
             width: double.infinity,
             height: 50,
             child: Button3D(
-              text: showResult ? 'CONTINUAR' : 'COMPROBAR',
+              text: showResult ? 'Continuar' : 'Comprobar',
               color: showResult
                   ? (isCorrect ? AppColors.success : AppColors.error)
-                  : AppColors.success,
+                  : AppColors.primary,
               isLoading: _isCompletingLesson,
               onPressed: _isCompletingLesson
                   ? null
@@ -709,5 +744,16 @@ class _LessonScreenState extends State<LessonScreen>
         ],
       ),
     );
+  }
+
+  /// Etiqueta corta sobre el enunciado, según el tipo de ejercicio.
+  String _exerciseLabel(Map q) {
+    final kind = switch (q['type']) {
+      'sentence' => 'Ordena la frase',
+      'fill' => 'Completa la frase',
+      'match' => 'Une las parejas',
+      _ => 'Elige la respuesta correcta',
+    };
+    return 'Ejercicio ${currentQuestion + 1} de ${questions.length} · $kind';
   }
 }

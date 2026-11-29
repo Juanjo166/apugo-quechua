@@ -262,7 +262,7 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                                 AppColors.success.withValues(alpha: 0.4),
                           ),
                           child: const Text(
-                            'CONTINUAR',
+                            'Continuar',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,

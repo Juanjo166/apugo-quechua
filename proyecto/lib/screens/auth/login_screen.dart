@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/responsive_utils.dart';
+import '../../widgets/apugo_ui.dart';
 import '../../widgets/button_3d.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -64,206 +64,146 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final wide = MediaQuery.of(context).size.width >= 900;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      isDark ? const Color(0xFF122B0A) : AppColors.primaryDark,
-                      AppColors.primary,
-                      isDark
-                          ? const Color(0xFF1E4921)
-                          : const Color(0xFF8BE24B),
-                    ],
-                  ),
-                ),
+        backgroundColor: context.scaffoldBg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+                child: Row(children: [ApuLogo(size: wide ? 36 : 30)]),
               ),
-            ),
-            Positioned(
-              top: -80,
-              right: -30,
-              child: _buildGlowCircle(
-                size: 220,
-                color: Colors.white.withValues(alpha: 0.12),
-              ),
-            ),
-            Positioned(
-              top: 180,
-              left: -70,
-              child: _buildGlowCircle(
-                size: 180,
-                color: Colors.yellow.withValues(alpha: 0.14),
-              ),
-            ),
-            Positioned(
-              bottom: -60,
-              right: 20,
-              child: _buildGlowCircle(
-                size: 180,
-                color: Colors.white.withValues(alpha: 0.1),
-              ),
-            ),
-            SafeArea(
-              child: Center(
-                child: ResponsiveBody(
-                  maxWidth: 560,
+              Expanded(
+                child: Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-                    child: Column(
-                      children: [
-                        _buildHero(),
-                        const SizedBox(height: 24),
-                        _buildLoginCard(isDark),
-                      ],
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.pageMargin,
+                        vertical: AppSpacing.lg),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: wide ? 1040 : 480),
+                      child: wide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(child: _buildHero(wide: true)),
+                                const SizedBox(width: AppSpacing.section),
+                                SizedBox(
+                                    width: 440, child: _buildLoginCard(isDark)),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                _buildHero(wide: false),
+                                const SizedBox(height: AppSpacing.lg),
+                                _buildLoginCard(isDark),
+                              ],
+                            ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildGlowCircle({required double size, required Color color}) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: color,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHero() {
+  /// Marca a la izquierda (web) o arriba (móvil): mascota cóndor, saludo en
+  /// quechua y propuesta de valor.
+  Widget _buildHero({required bool wide}) {
+    final text = Theme.of(context).textTheme;
     final chips = [
       (Icons.bolt_rounded, 'Lecciones cortas'),
-      (Icons.record_voice_over_rounded, 'Pronunciacion'),
+      (Icons.record_voice_over_rounded, 'Pronunciación'),
       (Icons.emoji_events_rounded, 'Ranking semanal'),
     ];
+    final align = wide ? CrossAxisAlignment.start : CrossAxisAlignment.center;
+    final textAlign = wide ? TextAlign.left : TextAlign.center;
 
     return Column(
+      crossAxisAlignment: align,
       children: [
         TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.9, end: 1),
-          duration: const Duration(milliseconds: 650),
-          curve: Curves.easeOutBack,
-          builder: (context, value, child) {
-            return Transform.scale(scale: value, child: child);
-          },
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  blurRadius: 30,
-                  offset: const Offset(0, 14),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.terrain_rounded,
-              size: 64,
-              color: AppColors.primary,
-            ),
-          ),
+          tween: Tween(begin: 0.94, end: 1),
+          duration: AppMotion.surfaceEnter,
+          curve: AppMotion.enterCurve,
+          builder: (context, value, child) =>
+              Transform.scale(scale: value, child: child),
+          child: ApuMascot(size: wide ? 160 : 112),
         ),
-        const SizedBox(height: 20),
-        const Text(
-          'ApuGo',
-          style: TextStyle(
-            fontSize: 40,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            letterSpacing: 1.2,
+        const SizedBox(height: AppSpacing.md),
+        Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm + 4, vertical: AppSpacing.xs),
+          decoration: BoxDecoration(
+            color: context.selectedBg,
+            borderRadius: BorderRadius.circular(AppRadii.full),
           ),
+          child: Text('Allillanchu · Bienvenido a APUGO',
+              style: text.labelMedium?.copyWith(color: context.primaryAction)),
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Aprende Quechua con retos cortos, practica guiada y progreso visible.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.4,
-            color: Colors.white,
-          ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Aprende quechua a tu ritmo',
+          textAlign: textAlign,
+          style: wide ? text.displayLarge : text.displayMedium,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Lecciones breves con audio, práctica guiada y progreso gamificado.',
+          textAlign: textAlign,
+          style: text.bodyLarge?.copyWith(color: context.textSecondary),
+        ),
+        const SizedBox(height: AppSpacing.md),
         Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 10,
-          runSpacing: 10,
-          children: chips.map((chip) {
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.18),
+          alignment: wide ? WrapAlignment.start : WrapAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final chip in chips)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm + 4, vertical: 6),
+                decoration: BoxDecoration(
+                  color: context.cardColor,
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  border: Border.all(color: context.borderColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(chip.$1, size: 16, color: context.primaryAction),
+                    const SizedBox(width: 6),
+                    Text(chip.$2, style: text.labelMedium),
+                  ],
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(chip.$1, size: 16, color: Colors.white),
-                  const SizedBox(width: 8),
-                  Text(
-                    chip.$2,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
+          ],
         ),
       ],
     );
   }
 
   Widget _buildLoginCard(bool isDark) {
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final subtextColor =
-        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    final cardColor = isDark
-        ? AppColors.darkCard.withValues(alpha: 0.96)
-        : Colors.white.withValues(alpha: 0.96);
-    final fieldColor =
-        isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100;
+    final text = Theme.of(context).textTheme;
+    final textColor = context.textPrimary;
+    final subtextColor = context.textSecondary;
+    final fieldColor = context.cardColor;
 
     return Container(
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.12),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
-          ),
-        ],
+        color: context.subtleBg,
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+        border: Border.all(color: context.borderColor),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Form(
           key: _formKey,
           child: AutofillGroup(
@@ -274,24 +214,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 Text(
                   _isLogin ? 'Retoma tu progreso' : 'Crea tu perfil en minutos',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
+                  style: text.headlineMedium,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   _isLogin
                       ? 'Entra para seguir tus lecciones, practica y ranking semanal.'
                       : 'Guarda tu XP, desbloquea unidades y vuelve cuando quieras.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: subtextColor,
-                  ),
+                  style: text.bodyMedium?.copyWith(color: subtextColor),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.lg),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -351,8 +283,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(18),
+                    color: context.selectedBg,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
                   ),
                   child: Row(
                     children: [
@@ -360,12 +292,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.15),
+                          color: context.cardColor,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.flash_on_rounded,
-                          color: AppColors.primary,
+                          color: context.primaryAction,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -389,7 +321,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   height: 54,
                   child: Button3D(
-                    text: _isLogin ? 'ENTRAR Y CONTINUAR' : 'CREAR MI CUENTA',
+                    text: _isLogin ? 'Entrar y continuar' : 'Crear mi cuenta',
                     color: AppColors.primary,
                     onPressed: _isLoading ? null : _authenticate,
                     isLoading: _isLoading,
@@ -407,10 +339,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       _isLogin
                           ? 'Todavia no tienes cuenta? Registrate'
                           : 'Ya tienes cuenta? Inicia sesion',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: text.labelLarge
+                          ?.copyWith(color: context.primaryAction),
                     ),
                   ),
                 ),
@@ -426,8 +356,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(18),
+        color: context.isDark
+            ? AppColors.darkSurfaceHigh
+            : AppColors.lightSurfaceContainer,
+        borderRadius: BorderRadius.circular(AppRadii.md),
       ),
       child: Row(
         children: [
@@ -459,17 +391,10 @@ class _LoginScreenState extends State<LoginScreen> {
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        color: selected ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
+        color: selected ? context.cardColor : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadii.base),
+        border:
+            Border.all(color: selected ? AppColors.brand : Colors.transparent),
       ),
       child: Material(
         color: Colors.transparent,
@@ -481,11 +406,11 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color:
-                    selected ? AppColors.primaryDark : AppColors.textSecondary,
-              ),
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: selected
+                        ? context.primaryAction
+                        : context.textSecondary,
+                  ),
             ),
           ),
         ),
@@ -507,15 +432,7 @@ class _LoginScreenState extends State<LoginScreen> {
       hintText: hint,
       prefixIcon: Icon(icon),
       suffixIcon: trailing,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     );
   }
 }

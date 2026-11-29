@@ -24,7 +24,7 @@ void main() {
 
     expect(find.text('Pagina 0'), findsOneWidget);
     expect(find.byType(PageView), findsNothing);
-    await tester.tap(find.text('PERFIL'));
+    await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     expect(find.text('Pagina 3'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -37,7 +37,7 @@ void main() {
     tester.view.physicalSize = const Size(1280, 900);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_app);
-    await tester.tap(find.text('PERFIL'));
+    await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
 
     tester.view.physicalSize = const Size(400, 800);
