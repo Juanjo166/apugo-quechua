@@ -1,12 +1,14 @@
 # Vercel solo compila Flutter Web y la funcion api/chatbot.js.
-backend/
-tools/
-build/
-.dart_tool/
-android/
-ios/
-linux/
-macos/
-windows/
-specs/
-*.log
+# Las rutas empiezan con "/" para no excluir carpetas homonimas dentro de lib/
+# (por ejemplo lib/services/backend/).
+/backend/
+/tools/
+/build/
+/.dart_tool/
+/android/
+/ios/
+/linux/
+/macos/
+/windows/
+/specs/
+/*.log
