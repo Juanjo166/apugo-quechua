@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/lesson_data.dart';
+import '../../models/user_progress.dart';
+import '../../services/firestore_service.dart';
+import '../../widgets/apugo_ui.dart';
+import '../../widgets/button_3d.dart';
 
 /// Breakpoints para diseño responsive
 class Breakpoints {
@@ -40,6 +45,10 @@ class ResponsiveUtils {
     final width = MediaQuery.of(context).size.width;
     return width >= Breakpoints.tablet;
   }
+
+  /// Escritorio amplio: barra lateral con texto.
+  static bool isWideDesktop(BuildContext context) =>
+      MediaQuery.of(context).size.width >= Breakpoints.desktop;
 
   /// Verifica si debe mostrar sidebar
   static bool showSidebar(BuildContext context) => isTabletOrLarger(context);
@@ -118,13 +127,31 @@ class ResponsiveBody extends StatelessWidget {
   }
 }
 
-/// Layout principal para web tipo Duolingo
-/// Sidebar izquierdo + Contenido central + Panel derecho (opcional)
+/// Elemento de navegación compartido por la barra lateral (web) y la barra
+/// inferior (móvil).
+class AppNavItem {
+  final IconData icon;
+  final String label;
+  const AppNavItem(this.icon, this.label);
+}
+
+const appNavItems = [
+  AppNavItem(Icons.home_rounded, 'Aprender'),
+  AppNavItem(Icons.fitness_center_rounded, 'Practicar'),
+  AppNavItem(Icons.leaderboard_rounded, 'Ranking'),
+  AppNavItem(Icons.person_rounded, 'Perfil'),
+];
+
+/// Layout web de APUGO: barra lateral fija, columna central enfocada y panel
+/// derecho opcional de progreso (diseño de Stitch, hasta tres zonas).
 class WebLayout extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onNavigate;
   final Widget child;
   final Widget? rightPanel;
+
+  /// Usuario actual para la tarjeta de perfil de la barra lateral.
+  final UserProgress? user;
 
   /// Botón flotante del Scaffold. Se sitúa sobre el panel derecho, fuera del
   /// ConstrainedBox del contenido central.
@@ -136,6 +163,7 @@ class WebLayout extends StatelessWidget {
     required this.onNavigate,
     required this.child,
     this.rightPanel,
+    this.user,
     this.floatingActionButton,
   });
 
@@ -145,7 +173,7 @@ class WebLayout extends StatelessWidget {
     final showRightPanel = ResponsiveUtils.showRightPanel(context);
     final sidebarWidth = ResponsiveUtils.getSidebarWidth(context);
     final rightPanelWidth = ResponsiveUtils.getRightPanelWidth(context);
-    final isExpanded = ResponsiveUtils.isDesktop(context);
+    final isExpanded = ResponsiveUtils.isWideDesktop(context);
 
     if (!showSidebar) {
       // Móvil: solo el contenido (el bottom nav se maneja en HomeScreen)
@@ -157,170 +185,143 @@ class WebLayout extends StatelessWidget {
       floatingActionButton: floatingActionButton,
       body: Row(
         children: [
-          // Sidebar izquierdo
           _Sidebar(
             selectedIndex: selectedIndex,
             onNavigate: onNavigate,
             width: sidebarWidth,
             isExpanded: isExpanded,
+            user: user,
           ),
-
-          // Contenido central
           Expanded(
-            child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: ResponsiveUtils.getMaxContentWidth(context),
-                  ),
-                  child: child,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: ResponsiveUtils.getMaxContentWidth(context),
                 ),
+                child: child,
               ),
             ),
           ),
-
-          // Panel derecho (solo en desktop)
           if (showRightPanel && rightPanel != null)
-            SizedBox(
-              width: rightPanelWidth,
-              child: rightPanel,
-            ),
+            SizedBox(width: rightPanelWidth, child: rightPanel),
         ],
       ),
     );
   }
 }
 
-/// Sidebar de navegación estilo Duolingo
+/// Barra lateral de navegación: logotipo, secciones y tarjeta del usuario.
 class _Sidebar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onNavigate;
   final double width;
   final bool isExpanded;
+  final UserProgress? user;
 
   const _Sidebar({
     required this.selectedIndex,
     required this.onNavigate,
     required this.width,
     required this.isExpanded,
+    required this.user,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final sidebarColor =
-        isDark ? AppColors.darkSidebar : AppColors.lightSidebar;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-
     return Container(
       width: width,
       decoration: BoxDecoration(
-        color: sidebarColor,
-        border: Border(
-          right: BorderSide(
-            color: borderColor.withValues(alpha: 0.3),
-            width: 1,
-          ),
-        ),
+        color: context.isDark ? AppColors.darkSidebar : AppColors.lightSidebar,
+        border: Border(right: BorderSide(color: context.borderColor)),
       ),
       child: SafeArea(
-        child: Column(
-          children: [
-            // Logo
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                mainAxisAlignment: isExpanded
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 45,
-                    height: 45,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        '🦙',
-                        style: TextStyle(fontSize: 24),
-                      ),
-                    ),
-                  ),
-                  if (isExpanded) ...[
-                    const SizedBox(width: 12),
-                    Text(
-                      'ApuGo',
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Items de navegación
-            _SidebarItem(
-              icon: Icons.home_rounded,
-              label: 'APRENDER',
-              isSelected: selectedIndex == 0,
-              isExpanded: isExpanded,
-              onTap: () => onNavigate(0),
-            ),
-            _SidebarItem(
-              icon: Icons.fitness_center_rounded,
-              label: 'PRACTICAR',
-              isSelected: selectedIndex == 1,
-              isExpanded: isExpanded,
-              onTap: () => onNavigate(1),
-            ),
-            _SidebarItem(
-              icon: Icons.emoji_events_rounded,
-              label: 'LIGAS',
-              isSelected: selectedIndex == 2,
-              isExpanded: isExpanded,
-              onTap: () => onNavigate(2),
-            ),
-            _SidebarItem(
-              icon: Icons.person_rounded,
-              label: 'PERFIL',
-              isSelected: selectedIndex == 3,
-              isExpanded: isExpanded,
-              onTap: () => onNavigate(3),
-            ),
-
-            const Spacer(),
-
-            // Más opciones
-            if (isExpanded)
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: isExpanded ? AppSpacing.md : AppSpacing.sm,
+            vertical: AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: isExpanded
+                ? CrossAxisAlignment.stretch
+                : CrossAxisAlignment.center,
+            children: [
               Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Aprende Quechua',
-                  style: TextStyle(
-                    color: textColor.withValues(alpha: 0.5),
-                    fontSize: 12,
-                  ),
+                padding: EdgeInsets.symmetric(
+                    horizontal: isExpanded ? AppSpacing.sm : 0),
+                child: Align(
+                  alignment:
+                      isExpanded ? Alignment.centerLeft : Alignment.center,
+                  child: ApuLogo(showName: isExpanded),
                 ),
               ),
-          ],
+              const SizedBox(height: AppSpacing.xl),
+              for (var i = 0; i < appNavItems.length; i++)
+                _SidebarItem(
+                  icon: appNavItems[i].icon,
+                  label: appNavItems[i].label,
+                  isSelected: selectedIndex == i,
+                  isExpanded: isExpanded,
+                  onTap: () => onNavigate(i),
+                ),
+              const Spacer(),
+              if (isExpanded && (user?.email ?? '').isNotEmpty)
+                _UserCard(
+                    name: FirestoreService.displayNameFromEmail(user!.email)),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Item del sidebar
+class _UserCard extends StatelessWidget {
+  const _UserCard({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: context.subtleBg,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: context.borderColor),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: context.selectedBg,
+            child: Text(
+              name.characters.first.toUpperCase(),
+              style: text.titleMedium?.copyWith(color: context.primaryAction),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelMedium?.copyWith(
+                        color: context.textPrimary,
+                        fontFamily: AppFonts.display)),
+                Text('Quechua Chanka', style: text.labelSmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Elemento de la barra lateral.
 class _SidebarItem extends StatefulWidget {
   final IconData icon;
   final String label;
@@ -345,58 +346,46 @@ class _SidebarItemState extends State<_SidebarItem> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final hoverColor = isDark
-        ? Colors.white.withValues(alpha: 0.05)
-        : Colors.black.withValues(alpha: 0.05);
-
-    final color = widget.isSelected
-        ? AppColors.primary
-        : (_isHovered ? textColor : textColor.withValues(alpha: 0.7));
-
-    return MouseRegion(
+    final selected = widget.isSelected;
+    final color = selected ? context.primaryAction : context.textSecondary;
+    final item = MouseRegion(
+      cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: EdgeInsets.symmetric(
-            horizontal: widget.isExpanded ? 12 : 8,
-            vertical: 4,
-          ),
+          duration: AppMotion.stateChange,
+          margin: const EdgeInsets.symmetric(vertical: 2),
           padding: EdgeInsets.symmetric(
-            horizontal: widget.isExpanded ? 16 : 12,
-            vertical: 14,
+            horizontal: widget.isExpanded ? AppSpacing.md : 12,
+            vertical: 10,
           ),
           decoration: BoxDecoration(
-            color: widget.isSelected
-                ? AppColors.primary.withValues(alpha: 0.15)
-                : (_isHovered ? hoverColor : Colors.transparent),
-            borderRadius: BorderRadius.circular(12),
-            border: widget.isSelected
-                ? Border.all(color: AppColors.primary.withValues(alpha: 0.3))
-                : null,
+            color: selected
+                ? context.selectedBg
+                : (_isHovered ? context.subtleBg : Colors.transparent),
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            border: Border.all(
+              color: selected ? AppColors.brand : Colors.transparent,
+            ),
           ),
           child: Row(
-            mainAxisAlignment: widget.isExpanded
-                ? MainAxisAlignment.start
-                : MainAxisAlignment.center,
+            mainAxisSize:
+                widget.isExpanded ? MainAxisSize.max : MainAxisSize.min,
             children: [
-              Icon(widget.icon, color: color, size: 26),
+              Icon(widget.icon, color: color, size: 22),
               if (widget.isExpanded) ...[
-                const SizedBox(width: 16),
-                Text(
-                  widget.label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 14,
-                    fontWeight:
-                        widget.isSelected ? FontWeight.bold : FontWeight.w500,
-                    letterSpacing: 0.5,
+                const SizedBox(width: AppSpacing.md),
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelLarge
+                        ?.copyWith(color: color),
                   ),
                 ),
               ],
@@ -405,354 +394,156 @@ class _SidebarItemState extends State<_SidebarItem> {
         ),
       ),
     );
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: widget.isExpanded ? null : widget.label,
+      child: widget.isExpanded
+          ? item
+          : Tooltip(message: widget.label, child: item),
+    );
   }
 }
 
-/// Panel derecho con estadísticas estilo Duolingo
+/// Panel derecho: racha, XP y vidas reales del usuario, avance del curso y
+/// acceso al ranking.
 class RightStatsPanel extends StatelessWidget {
-  final int streak;
-  final int xp;
-  final int hearts;
-  final int leaguePosition;
-  final String leagueName;
+  /// Progreso actual; `null` mientras carga (se muestran guiones).
+  final UserProgress? progress;
+  final ValueChanged<int> onNavigate;
 
   const RightStatsPanel({
     super.key,
-    this.streak = 0,
-    this.xp = 0,
-    this.hearts = 5,
-    this.leaguePosition = 1,
-    this.leagueName = 'Bronce',
+    required this.progress,
+    required this.onNavigate,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final bgColor =
-        isDark ? AppColors.darkBackground : AppColors.lightBackground;
-
-    return Container(
-      color: bgColor,
-      padding: const EdgeInsets.all(20),
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            // Stats superiores
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _StatBadge(
-                  icon: Icons.local_fire_department,
-                  value: streak.toString(),
-                  color: Colors.orange,
-                ),
-                _StatBadge(
-                  icon: Icons.bolt,
-                  value: xp.toString(),
-                  color: Colors.amber,
-                ),
-                _StatBadge(
-                  icon: Icons.favorite,
-                  value: hearts.toString(),
-                  color: Colors.red,
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-
-            // Liga card
-            _PanelCard(
-              title: 'División $leagueName',
-              trailing: TextButton(
-                onPressed: () {},
-                child: const Text(
-                  'VER LIGAS',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
+    return Builder(
+      builder: (context) {
+        final data = progress;
+        final text = Theme.of(context).textTheme;
+        final completed = data?.completedLessonsCount ?? 0;
+        final total = LessonData.lessons.length;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ApuCard(
+                tonal: true,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    ApuStatChip(
+                        kind: ApuStatKind.streak,
+                        value: data == null ? '–' : '${data.streak}'),
+                    ApuStatChip(
+                        kind: ApuStatKind.xp,
+                        value: data == null ? '–' : _thousands(data.totalXp)),
+                    ApuStatChip(
+                        kind: ApuStatKind.hearts,
+                        value: data == null ? '–' : '${data.hearts}'),
+                  ],
                 ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.emoji_events,
-                      color: Colors.amber,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: AppSpacing.md),
+              ApuCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        Text(
-                          'Estás en el puesto #$leaguePosition',
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.lightTextPrimary,
-                            fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Tu avance', style: text.titleLarge),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                completed >= total
+                                    ? '¡Completaste el curso! Allinmi.'
+                                    : 'Sigue con tu próxima lección.',
+                                style: text.bodyMedium,
+                              ),
+                            ],
                           ),
                         ),
-                        Text(
-                          leaguePosition <= 10
-                              ? '¡Vas muy bien!'
-                              : 'Sigue practicando',
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        const ApuMascot(size: 56),
                       ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Desafíos del día
-            _PanelCard(
-              title: 'Desafíos del día',
-              trailing: TextButton(
-                onPressed: () {},
-                child: const Text(
-                  'VER TODOS',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Lecciones',
+                            style: AppFonts.monoMd
+                                .copyWith(color: context.primaryAction)),
+                        Text('$completed / $total',
+                            style: AppFonts.monoMd
+                                .copyWith(color: context.primaryAction)),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    ApuProgressBar(value: total == 0 ? 0 : completed / total),
+                    const SizedBox(height: AppSpacing.md),
+                    Button3D(
+                      text: 'Continuar',
+                      color: AppColors.primary,
+                      onPressed: () => onNavigate(0),
+                    ),
+                  ],
                 ),
               ),
-              child: Column(
-                children: [
-                  const _ChallengeItem(
-                    icon: Icons.bolt,
-                    iconColor: Colors.amber,
-                    title: 'Gana 10 XP',
-                    progress: 0,
-                    total: 10,
-                  ),
-                  const SizedBox(height: 12),
-                  const _ChallengeItem(
-                    icon: Icons.check_circle,
-                    iconColor: AppColors.primary,
-                    title: 'Completa 2 lecciones',
-                    progress: 0,
-                    total: 2,
-                  ),
-                  const SizedBox(height: 12),
-                  _ChallengeItem(
-                    icon: Icons.local_fire_department,
-                    iconColor: Colors.orange,
-                    title: 'Mantén tu racha',
-                    progress: streak > 0 ? 1 : 0,
-                    total: 1,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatBadge extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final Color color;
-
-  const _StatBadge({
-    required this.icon,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 22),
-        const SizedBox(width: 4),
-        Text(
-          value,
-          style: TextStyle(
-            color: textColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PanelCard extends StatelessWidget {
-  final String title;
-  final Widget? trailing;
-  final Widget child;
-
-  const _PanelCard({
-    required this.title,
-    this.trailing,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final cardColor = isDark ? AppColors.darkCard : AppColors.lightCard;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: borderColor.withValues(alpha: 0.3),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: textColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                Flexible(flex: 2, child: trailing!),
-              ],
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _ChallengeItem extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final int progress;
-  final int total;
-
-  const _ChallengeItem({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.progress,
-    required this.total,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    final isComplete = progress >= total;
-
-    return Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: iconColor, size: 20),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: textColor,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress / total,
-                  backgroundColor: textSecondary.withValues(alpha: 0.2),
-                  valueColor: AlwaysStoppedAnimation(
-                    isComplete ? AppColors.primary : iconColor,
-                  ),
-                  minHeight: 8,
+              const SizedBox(height: AppSpacing.md),
+              ApuCard(
+                tonal: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                            child: Text('Ranking', style: text.titleLarge)),
+                        const Icon(Icons.emoji_events_rounded,
+                            color: AppColors.tertiary),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Compite con otros estudiantes con el XP de tus '
+                      'lecciones.',
+                      style: text.bodyMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextButton.icon(
+                      onPressed: () => onNavigate(2),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: const Text('Ver ranking'),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          '$progress / $total',
-          style: TextStyle(
-            color: textSecondary,
-            fontSize: 12,
-          ),
-        ),
-        if (isComplete) ...[
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: const Icon(Icons.check, color: Colors.white, size: 14),
-          ),
-        ],
-      ],
+        );
+      },
     );
+  }
+
+  static String _thousands(int value) {
+    final digits = value.toString();
+    final out = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
+      out.write(digits[i]);
+    }
+    return out.toString();
   }
 }
 

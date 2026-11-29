@@ -230,14 +230,13 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
     final lessonInfo = _getLessonInfo(q);
 
     return Scaffold(
-      backgroundColor:
-          context.isDark ? context.scaffoldBg : Colors.green.shade50,
+      backgroundColor: context.scaffoldBg,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close, color: Colors.white),
           onPressed: () => _showExitDialog(),
         ),
-        backgroundColor: Colors.green,
+        backgroundColor: AppColors.primary,
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,7 +277,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
                 Text(
                   '$score',
                   style: const TextStyle(
-                    color: Colors.green,
+                    color: AppColors.success,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -295,7 +294,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-              color: Colors.green.shade100,
+              color: AppColors.successContainer,
               child: Row(
                 children: [
                   Text(
@@ -305,8 +304,8 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
                   const SizedBox(width: 8),
                   Text(
                     lessonInfo['title'],
-                    style: TextStyle(
-                      color: Colors.green.shade700,
+                    style: const TextStyle(
+                      color: AppColors.onSuccessContainer,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -392,8 +391,8 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
       bgColor = AppColors.errorLight;
       borderColor = AppColors.error;
     } else if (isSelected) {
-      bgColor = Colors.green.shade50;
-      borderColor = Colors.green;
+      bgColor = AppColors.successContainer;
+      borderColor = AppColors.success;
     }
 
     return Padding(
@@ -424,7 +423,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: isSelected
-                        ? Colors.green.shade700
+                        ? AppColors.onSuccessContainer
                         : context.textPrimary,
                   ),
                 ),
@@ -473,12 +472,12 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(
-                            color: Colors.green,
+                            color: AppColors.success,
                             borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
+                            boxShadow: const [
                               BoxShadow(
-                                color: Colors.green.shade700,
-                                offset: const Offset(0, 3),
+                                color: AppColors.onSuccessContainer,
+                                offset: Offset(0, 3),
                                 blurRadius: 0,
                               ),
                             ],
@@ -539,7 +538,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
               width: double.infinity,
               child: Button3D(
                 text: 'COMPROBAR',
-                color: Colors.green,
+                color: AppColors.success,
                 onPressed: _checkSentenceAnswer,
               ),
             ),
@@ -641,7 +640,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
     final isPerfect = correctAnswers == questions.length;
 
     return Scaffold(
-      backgroundColor: isPerfect ? Colors.amber : Colors.green,
+      backgroundColor: isPerfect ? Colors.amber : AppColors.success,
       body: SafeArea(
         child: ResponsiveBody(
           maxWidth: 600,
@@ -751,7 +750,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor:
-                          isPerfect ? Colors.amber.shade700 : Colors.green,
+                          isPerfect ? Colors.amber.shade700 : AppColors.success,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),

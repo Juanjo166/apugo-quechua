@@ -142,7 +142,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
           loadOfflineProgress:
               _offlineEnabled ? () => _readOffline(user.uid) : null,
           onSignOut: _auth.signOut,
-          homeBuilder: (_) => const HomeScreen(),
+          homeBuilder: (_) =>
+              HomeScreen(progress: FirestoreService().userProgressStream()),
         );
       },
     );

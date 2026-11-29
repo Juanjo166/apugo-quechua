@@ -194,14 +194,14 @@ class _DialogueScreenState extends State<DialogueScreen>
               height: 80,
               decoration: BoxDecoration(
                 color: percentage >= 70
-                    ? Colors.green.withValues(alpha: 0.2)
+                    ? AppColors.success.withValues(alpha: 0.2)
                     : Colors.orange.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 percentage >= 70 ? Icons.celebration : Icons.thumb_up,
                 size: 40,
-                color: percentage >= 70 ? Colors.green : Colors.orange,
+                color: percentage >= 70 ? AppColors.success : Colors.orange,
               ),
             ),
             const SizedBox(height: 16),
@@ -224,7 +224,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                   Icons.check_circle,
                   '$_correctAnswers/$_totalChoices',
                   'Correctas',
-                  Colors.green,
+                  AppColors.success,
                 ),
                 _buildStatColumn(
                   Icons.star,
@@ -251,7 +251,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                   Navigator.of(context).pop(); // Volver a lista de diálogos
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
+                  backgroundColor: AppColors.success,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -329,7 +329,7 @@ class _DialogueScreenState extends State<DialogueScreen>
                 value: progress,
                 backgroundColor:
                     context.isDark ? Colors.grey.shade700 : Colors.grey[300],
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
+                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.success),
                 minHeight: 6,
               ),
             ),
@@ -774,7 +774,7 @@ class _DialogueScreenState extends State<DialogueScreen>
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.green,
+              backgroundColor: AppColors.success,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

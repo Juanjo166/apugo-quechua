@@ -6,6 +6,7 @@ import '../../models/user_progress.dart';
 import '../../services/backend/backend_failure.dart';
 import '../../services/firestore_service.dart';
 import '../../services/lesson_catalog_repository.dart';
+import '../../widgets/apugo_ui.dart';
 import '../../widgets/loading_states.dart';
 import '../dialogue/dialogues_list_screen.dart';
 import '../lesson/lesson_screen.dart';
@@ -171,6 +172,7 @@ class _LearnScreenState extends State<LearnScreen>
 
   Widget _buildCourse(LessonCatalog catalog, UserProgress? progress) {
     final nodes = <Widget>[];
+    final nextLesson = _getNextLesson(catalog, progress);
     int? previousUnit;
     for (final lesson in catalog.lessons) {
       if (lesson.unit != previousUnit) {
@@ -188,6 +190,7 @@ class _LearnScreenState extends State<LearnScreen>
         offset,
         progress,
         lesson.id - 1,
+        isCurrent: lesson.id == nextLesson?.id,
       ));
     }
     return CustomScrollView(
@@ -282,7 +285,7 @@ class _LearnScreenState extends State<LearnScreen>
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF58cc02), Color(0xFF46a302)],
+          colors: [AppColors.brand, AppColors.primary],
         ),
         borderRadius: BorderRadius.circular(isCompact ? 28 : 32),
         boxShadow: [
@@ -317,7 +320,7 @@ class _LearnScreenState extends State<LearnScreen>
                 height: isCompact ? 72 : 100,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.yellow.withValues(alpha: 0.12),
+                  color: AppColors.brand.withValues(alpha: 0.18),
                 ),
               ),
             ),
@@ -332,19 +335,7 @@ class _LearnScreenState extends State<LearnScreen>
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: EdgeInsets.all(isCompact ? 7 : 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius:
-                              BorderRadius.circular(isCompact ? 12 : 14),
-                        ),
-                        child: Icon(
-                          Icons.terrain_rounded,
-                          color: Colors.white,
-                          size: isCompact ? 18 : 24,
-                        ),
-                      ),
+                      ApuLogo(size: isCompact ? 34 : 44, showName: false),
                       SizedBox(width: isCompact ? 10 : 12),
                       Expanded(
                         child: Column(
@@ -359,7 +350,7 @@ class _LearnScreenState extends State<LearnScreen>
                               ),
                             ),
                             Text(
-                              'ApuGO',
+                              'APUGO',
                               style: TextStyle(
                                 color: Colors.white70,
                                 fontSize: isCompact ? 11.5 : 14,
@@ -369,12 +360,12 @@ class _LearnScreenState extends State<LearnScreen>
                         ),
                       ),
                       _buildMiniStat(
-                          Icons.favorite, '$hearts', Colors.red.shade300),
+                          Icons.favorite, '$hearts', const Color(0xFFFFB4AB)),
                       SizedBox(width: isCompact ? 6 : 8),
                       _buildMiniStat(
                         Icons.local_fire_department,
                         '$streak',
-                        Colors.orange,
+                        const Color(0xFFFCD34D),
                       ),
                     ],
                   ),
@@ -482,7 +473,7 @@ class _LearnScreenState extends State<LearnScreen>
                         Container(
                           padding: EdgeInsets.all(isCompact ? 12 : 18),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.cardColor,
                             borderRadius:
                                 BorderRadius.circular(isCompact ? 20 : 22),
                             boxShadow: [
@@ -512,8 +503,7 @@ class _LearnScreenState extends State<LearnScreen>
                                             width: isUltraCompact ? 42 : 44,
                                             height: isUltraCompact ? 42 : 44,
                                             decoration: BoxDecoration(
-                                              color: AppColors.primary
-                                                  .withValues(alpha: 0.10),
+                                              color: context.selectedBg,
                                               borderRadius:
                                                   BorderRadius.circular(14),
                                             ),
@@ -521,7 +511,7 @@ class _LearnScreenState extends State<LearnScreen>
                                               nextLesson != null
                                                   ? Icons.play_arrow_rounded
                                                   : Icons.verified_rounded,
-                                              color: AppColors.primary,
+                                              color: context.primaryAction,
                                             ),
                                           ),
                                           const SizedBox(width: 12),
@@ -601,8 +591,7 @@ class _LearnScreenState extends State<LearnScreen>
                                         width: 52,
                                         height: 52,
                                         decoration: BoxDecoration(
-                                          color: AppColors.primary
-                                              .withValues(alpha: 0.10),
+                                          color: context.selectedBg,
                                           borderRadius:
                                               BorderRadius.circular(16),
                                         ),
@@ -610,7 +599,7 @@ class _LearnScreenState extends State<LearnScreen>
                                           nextLesson != null
                                               ? Icons.play_arrow_rounded
                                               : Icons.verified_rounded,
-                                          color: AppColors.primary,
+                                          color: context.primaryAction,
                                         ),
                                       ),
                                       const SizedBox(width: 14),
@@ -689,7 +678,7 @@ class _LearnScreenState extends State<LearnScreen>
                             icon: Icons.favorite,
                             value: '$hearts',
                             label: 'Vidas',
-                            color: Colors.red,
+                            color: AppColors.error,
                             compact: isCompact,
                           ),
                           _buildDivider(compact: isCompact),
@@ -697,7 +686,7 @@ class _LearnScreenState extends State<LearnScreen>
                             icon: Icons.local_fire_department,
                             value: '$streak',
                             label: 'Racha',
-                            color: Colors.orange,
+                            color: AppColors.warning,
                             compact: isCompact,
                           ),
                           _buildDivider(compact: isCompact),
@@ -705,7 +694,7 @@ class _LearnScreenState extends State<LearnScreen>
                             icon: Icons.bolt,
                             value: '$totalXp',
                             label: 'XP Total',
-                            color: Colors.amber,
+                            color: AppColors.brand,
                             compact: isCompact,
                           ),
                           _buildDivider(compact: isCompact),
@@ -713,7 +702,7 @@ class _LearnScreenState extends State<LearnScreen>
                             icon: Icons.check_circle,
                             value: '$completedLessons',
                             label: 'Lecciones',
-                            color: AppColors.primary,
+                            color: AppColors.success,
                             compact: isCompact,
                           ),
                         ],
@@ -739,11 +728,10 @@ class _LearnScreenState extends State<LearnScreen>
       decoration: BoxDecoration(
         color: AppColors.primary,
         borderRadius: BorderRadius.circular(999),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.28),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+            color: AppColors.primaryDark,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -752,7 +740,8 @@ class _LearnScreenState extends State<LearnScreen>
         textAlign: TextAlign.center,
         style: TextStyle(
           color: Colors.white,
-          fontWeight: FontWeight.w800,
+          fontFamily: AppFonts.display,
+          fontWeight: FontWeight.w700,
           fontSize: compact ? 14 : 15,
         ),
       ),
@@ -808,9 +797,9 @@ class _LearnScreenState extends State<LearnScreen>
         SizedBox(height: compact ? 6 : 8),
         Text(
           value,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+          style: AppFonts.monoMd.copyWith(
             fontSize: compact ? 16 : 18,
+            color: context.textPrimary,
           ),
         ),
         Text(
@@ -833,82 +822,51 @@ class _LearnScreenState extends State<LearnScreen>
   }
 
   Widget _buildDialoguesSection() {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const DialoguesListScreen(),
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.purple.shade400, Colors.indigo.shade400],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.purple.withValues(alpha: 0.3),
-              blurRadius: 15,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const DialoguesListScreen(),
               ),
-              child: const Icon(
-                Icons.chat_bubble_outline,
-                color: Colors.white,
-                size: 32,
-              ),
-            ),
-            const SizedBox(width: 16),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '💬 Diálogos',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
+            );
+          },
+          child: ApuCard(
+            tonal: true,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm + 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadii.base),
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Practica conversaciones reales',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
+                  child: const Icon(Icons.forum_rounded,
+                      color: AppColors.tertiary, size: 26),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Diálogos', style: text.titleLarge),
+                      const SizedBox(height: 2),
+                      Text('Practica conversaciones reales',
+                          style: text.bodyMedium),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                Icon(Icons.arrow_forward_rounded,
+                    color: context.primaryAction, size: 22),
+              ],
             ),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.arrow_forward,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -1100,8 +1058,9 @@ class _LearnScreenState extends State<LearnScreen>
     Color color,
     double xOffset,
     UserProgress? userProgress,
-    int animationIndex,
-  ) {
+    int animationIndex, {
+    bool isCurrent = false,
+  }) {
     // Determinar si está desbloqueada basándose en el progreso real
     bool isUnlocked =
         userProgress?.isLessonUnlocked(lessonNum) ?? (lessonNum == 1);
@@ -1109,7 +1068,11 @@ class _LearnScreenState extends State<LearnScreen>
     double progressValue =
         userProgress?.getLessonProgressValue(lessonNum) ?? 0.0;
 
-    Color displayColor = isUnlocked ? color : Colors.grey.shade300;
+    Color displayColor = isUnlocked
+        ? color
+        : (context.isDark
+            ? AppColors.darkSurfaceHighest
+            : AppColors.lightSurfaceHigh);
 
     return AnimatedBuilder(
       animation: _animationController,
@@ -1135,6 +1098,22 @@ class _LearnScreenState extends State<LearnScreen>
           offset: Offset(xOffset, 0),
           child: Column(
             children: [
+              if (isCurrent) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: context.selectedBg,
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    border: Border.all(color: AppColors.brand),
+                  ),
+                  child: Text('Lección actual',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontFamily: AppFonts.display,
+                          color: context.primaryAction)),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               GestureDetector(
                 key: ValueKey('catalog-lesson-$lessonNum'),
                 onTap: isUnlocked ? () => _openLesson(lessonNum, color) : null,
@@ -1213,15 +1192,16 @@ class _LearnScreenState extends State<LearnScreen>
               if (isCompleted)
                 Container(
                   margin: const EdgeInsets.only(top: 4),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.star, color: Colors.amber.shade600, size: 16),
-                      const SizedBox(width: 2),
+                      Icon(Icons.star_rounded,
+                          color: Color(0xFFFFC107), size: 16),
+                      SizedBox(width: 2),
                       Text(
                         'Completada',
                         style: TextStyle(
-                          color: Colors.amber.shade700,
+                          color: Color(0xFFF2A900),
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
                         ),

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
+import '../../models/user_progress.dart';
 import '../../widgets/chatbot_fab.dart';
 import '../learn/learn_screen.dart';
 import '../practice/practice_screen.dart';
@@ -17,23 +20,40 @@ class HomeScreen extends StatefulWidget {
       LeaderboardScreen(),
       ProfileScreen(),
     ],
+    this.progress,
   });
 
   final List<Widget> pages;
+
+  /// Progreso real del usuario para el panel derecho y la barra lateral.
+  /// Sin stream (pruebas), el panel muestra guiones.
+  final Stream<UserProgress?>? progress;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _navigation = [
-    (Icons.home_rounded, 'Aprender'),
-    (Icons.fitness_center_rounded, 'Practicar'),
-    (Icons.emoji_events_rounded, 'Ranking'),
-    (Icons.person_rounded, 'Perfil'),
-  ];
-
   int _selectedIndex = 0;
+
+  /// Una sola suscripción al progreso (el stream de Firestore admite un único
+  /// oyente); la barra lateral y el panel usan el último valor recibido.
+  StreamSubscription<UserProgress?>? _progressSub;
+  UserProgress? _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _progressSub = widget.progress?.listen((value) {
+      if (mounted) setState(() => _user = value);
+    });
+  }
+
+  @override
+  void dispose() {
+    _progressSub?.cancel();
+    super.dispose();
+  }
 
   void _onTap(int index) {
     if (_selectedIndex == index) return;
@@ -59,13 +79,8 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _selectedIndex,
         onNavigate: _onTap,
         floatingActionButton: const ChatbotFab(),
-        rightPanel: const RightStatsPanel(
-          streak: 5,
-          xp: 120,
-          hearts: 4,
-          leaguePosition: 7,
-          leagueName: 'Plata',
-        ),
+        user: _user,
+        rightPanel: RightStatsPanel(progress: _user, onNavigate: _onTap),
         child: pages[_selectedIndex],
       );
     }
@@ -100,26 +115,22 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: navBarColor,
             borderRadius: BorderRadius.circular(isCompact ? 24 : 28),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : Colors.black.withValues(alpha: 0.04),
-            ),
+            border: Border.all(color: context.borderColor),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.10),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
+                color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
           child: Row(
             children: [
-              for (var index = 0; index < _navigation.length; index++)
+              for (var index = 0; index < appNavItems.length; index++)
                 Expanded(
                   child: _NavBarItem(
-                    icon: _navigation[index].$1,
-                    label: _navigation[index].$2,
+                    icon: appNavItems[index].icon,
+                    label: appNavItems[index].label,
                     isSelected: _selectedIndex == index,
                     compact: isCompact,
                     veryCompact: isVeryCompact,
@@ -223,10 +234,8 @@ class _NavBarItemState extends State<_NavBarItem>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final unselectedColor =
-        isDark ? AppColors.darkTextSecondary : Colors.grey.shade400;
+    final unselectedColor = context.textSecondary;
+    final selectedColor = context.primaryAction;
     final buttonRadius = widget.compact ? 18.0 : 20.0;
     final itemPadding = EdgeInsets.symmetric(
       horizontal: widget.compact ? (widget.veryCompact ? 8 : 10) : 12,
@@ -263,7 +272,7 @@ class _NavBarItemState extends State<_NavBarItem>
                 padding: itemPadding,
                 decoration: BoxDecoration(
                   color: widget.isSelected
-                      ? AppColors.primary.withValues(alpha: 0.12)
+                      ? context.selectedBg
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(buttonRadius),
                 ),
@@ -274,10 +283,8 @@ class _NavBarItemState extends State<_NavBarItem>
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
                       padding: EdgeInsets.all(iconPadding),
-                      decoration: BoxDecoration(
-                        color: widget.isSelected
-                            ? AppColors.primary.withValues(alpha: 0.14)
-                            : Colors.transparent,
+                      decoration: const BoxDecoration(
+                        color: Colors.transparent,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -285,9 +292,8 @@ class _NavBarItemState extends State<_NavBarItem>
                         size: widget.isSelected
                             ? selectedIconSize
                             : unselectedIconSize,
-                        color: widget.isSelected
-                            ? AppColors.primary
-                            : unselectedColor,
+                        color:
+                            widget.isSelected ? selectedColor : unselectedColor,
                       ),
                     ),
                     SizedBox(height: widget.compact ? 3 : 4),
@@ -301,9 +307,8 @@ class _NavBarItemState extends State<_NavBarItem>
                         fontWeight: widget.isSelected
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: widget.isSelected
-                            ? AppColors.primary
-                            : unselectedColor,
+                        color:
+                            widget.isSelected ? selectedColor : unselectedColor,
                       ),
                       child: Text(
                         widget.label,
@@ -318,7 +323,7 @@ class _NavBarItemState extends State<_NavBarItem>
                       height: indicatorHeight,
                       decoration: BoxDecoration(
                         color: widget.isSelected
-                            ? AppColors.primary
+                            ? AppColors.brand
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(999),
                       ),

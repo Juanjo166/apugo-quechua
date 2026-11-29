@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
+import '../../widgets/apugo_ui.dart';
 import '../../widgets/button_3d.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -77,11 +78,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      isDark ? const Color(0xFF122B0A) : AppColors.primaryDark,
-                      AppColors.primary,
-                      isDark
-                          ? const Color(0xFF1E4921)
-                          : const Color(0xFF8BE24B),
+                      isDark ? const Color(0xFF0B4F66) : AppColors.primary,
+                      isDark ? AppColors.primaryDark : AppColors.brand,
+                      isDark ? AppColors.primary : const Color(0xFF7DD8EE),
                     ],
                   ),
                 ),
@@ -100,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
               left: -70,
               child: _buildGlowCircle(
                 size: 180,
-                color: Colors.yellow.withValues(alpha: 0.14),
+                color: AppColors.brandTint.withValues(alpha: 0.18),
               ),
             ),
             Positioned(
@@ -150,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildHero() {
     final chips = [
       (Icons.bolt_rounded, 'Lecciones cortas'),
-      (Icons.record_voice_over_rounded, 'Pronunciacion'),
+      (Icons.record_voice_over_rounded, 'Pronunciación'),
       (Icons.emoji_events_rounded, 'Ranking semanal'),
     ];
 
@@ -176,26 +175,24 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.terrain_rounded,
-              size: 64,
-              color: AppColors.primary,
-            ),
+            child: const ApuLogo(size: 72, showName: false),
           ),
         ),
         const SizedBox(height: 20),
         const Text(
-          'ApuGo',
+          'APUGO',
           style: TextStyle(
+            fontFamily: AppFonts.display,
+            fontFamilyFallback: AppFonts.sansFallback,
             fontSize: 40,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             color: Colors.white,
             letterSpacing: 1.2,
           ),
         ),
         const SizedBox(height: 8),
         const Text(
-          'Aprende Quechua con retos cortos, practica guiada y progreso visible.',
+          'Aprende quechua con retos cortos, práctica guiada y progreso visible.',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 16,
@@ -247,8 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final cardColor = isDark
         ? AppColors.darkCard.withValues(alpha: 0.96)
         : Colors.white.withValues(alpha: 0.96);
-    final fieldColor =
-        isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100;
+    final fieldColor = context.fieldColor;
 
     return Container(
       decoration: BoxDecoration(
@@ -274,11 +270,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 Text(
                   _isLogin ? 'Retoma tu progreso' : 'Crea tu perfil en minutos',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineMedium
+                      ?.copyWith(color: textColor),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -351,8 +346,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(18),
+                    color: context.selectedBg,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
                   ),
                   child: Row(
                     children: [
@@ -360,12 +355,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.15),
+                          color: context.cardColor,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.flash_on_rounded,
-                          color: AppColors.primary,
+                          color: context.primaryAction,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -389,7 +384,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   height: 54,
                   child: Button3D(
-                    text: _isLogin ? 'ENTRAR Y CONTINUAR' : 'CREAR MI CUENTA',
+                    text: _isLogin ? 'Entrar y continuar' : 'Crear mi cuenta',
                     color: AppColors.primary,
                     onPressed: _isLoading ? null : _authenticate,
                     isLoading: _isLoading,
@@ -407,9 +402,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       _isLogin
                           ? 'Todavia no tienes cuenta? Registrate'
                           : 'Ya tienes cuenta? Inicia sesion',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
+                      style: TextStyle(
+                        color: context.primaryAction,
+                        fontFamily: AppFonts.display,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -426,7 +422,9 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.05),
+        color: context.isDark
+            ? AppColors.darkSurfaceHigh
+            : AppColors.lightSurfaceContainer,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -459,7 +457,7 @@ class _LoginScreenState extends State<LoginScreen> {
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        color: selected ? Colors.white : Colors.transparent,
+        color: selected ? context.cardColor : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         boxShadow: selected
             ? [
@@ -483,8 +481,7 @@ class _LoginScreenState extends State<LoginScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color:
-                    selected ? AppColors.primaryDark : AppColors.textSecondary,
+                color: selected ? context.primaryAction : context.textSecondary,
               ),
             ),
           ),
@@ -513,7 +510,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+        borderSide: const BorderSide(color: AppColors.brand, width: 1.6),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
     );

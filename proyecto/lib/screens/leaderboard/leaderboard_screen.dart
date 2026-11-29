@@ -211,8 +211,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           end: Alignment.bottomCenter,
           colors: [
             context.isDark
-                ? Colors.amber.withValues(alpha: 0.08)
-                : Colors.amber.shade50,
+                ? AppColors.tertiary.withValues(alpha: 0.08)
+                : AppColors.tertiary,
             context.scaffoldBg,
           ],
         ),
@@ -242,7 +242,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     final xp = _getXpValue(user, weekly: weekly);
 
     final colors = {
-      1: Colors.amber,
+      1: AppColors.tertiary,
       2: Colors.grey.shade400,
       3: Colors.brown.shade300,
     };
@@ -479,7 +479,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                     children: [
                       const Icon(
                         Icons.local_fire_department,
-                        color: Colors.orange,
+                        color: AppColors.warning,
                         size: 14,
                       ),
                       Text(

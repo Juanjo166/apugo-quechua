@@ -87,15 +87,15 @@ async function learner(ui) {
     await click(button);
   };
   await click(/^Crear cuenta$/u);
-  await credentials(/^CREAR MI CUENTA$/u);
+  await credentials(/^crear mi cuenta$/iu);
   await expect(/Curso de Quechua/u);
   await click(/Siguiente leccion Saludos/u);
   for (const words of [[/^Napaykullayki$/u], [/Est.s bien/u], [/^Allin$/u, /^punchaw$/u], [/^Sulpayki$/u],
     [/^Hasta luego$/u], [/^Allin$/u, /^tuta$/u], [/^Allichu$/u], [/^sukha$/u]]) {
     for (const word of words) await click(word);
-    await click(/^COMPROBAR$/u);
+    await click(/^comprobar$/iu);
     await expect(/Excelente/u);
-    await click(/^CONTINUAR$/u);
+    await click(/^continuar$/iu);
   }
   for (const achievement of [/Primeros Pasos/u, /Principiante/u]) {
     await expect(achievement);
@@ -103,20 +103,20 @@ async function learner(ui) {
   }
   await expect(/Saludos.*\+160.*8\/8.*100%/u);
   await ui.screenshot(join(report, 'learner-result.png'));
-  await click(/^CONTINUAR$/u);
+  await click(/^continuar$/iu);
   await expect(/1 de 30 lecciones completadas/u);
   await expect(/Siguiente leccion Familia/u);
-  await click(/^LIGAS$/u);
+  await click(/^ranking$/iu);
   await click(/^Todos$/u);
   // El ranking viene de PostgreSQL: solo XP de lecciones (160), sin el bono de logros de Firestore.
   await expect(/\(Tu\).*160 XP/u);
-  await click(/^PERFIL$/u);
+  await click(/^perfil$/iu);
   await expect(/210 XP/u);
   for (let i = 0; i < 3; i++) await ui.scrollDown();
   await click(/^Cerrar sesi.n Salir/u);
   await click(/^Cerrar sesi.n$/u);
-  await expect(/^ENTRAR Y CONTINUAR$/u);
-  await credentials(/^ENTRAR Y CONTINUAR$/u);
+  await expect(/^entrar y continuar$/iu);
+  await credentials(/^entrar y continuar$/iu);
   await expect(/1 de 30 lecciones completadas/u);
   await expect(/Siguiente leccion Familia/u);
   await verifyLearnerStorage();

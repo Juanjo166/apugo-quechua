@@ -99,7 +99,7 @@ class DialoguesListScreen extends StatelessWidget {
               context,
               'Básico',
               '🌱',
-              Colors.green,
+              AppColors.success,
               basicDialogues,
             ),
             const SizedBox(height: 20),

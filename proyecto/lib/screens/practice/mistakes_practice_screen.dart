@@ -296,8 +296,8 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
               children: [
                 Container(
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade50,
+                  decoration: const BoxDecoration(
+                    color: AppColors.successContainer,
                     shape: BoxShape.circle,
                   ),
                   child: const Text('🎉', style: TextStyle(fontSize: 60)),
@@ -500,9 +500,9 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
 
         if (showResult) {
           if (isCorrect) {
-            bgColor = Colors.green.shade50;
-            borderColor = Colors.green;
-            textColor = Colors.green.shade700;
+            bgColor = AppColors.successContainer;
+            borderColor = AppColors.success;
+            textColor = AppColors.onSuccessContainer;
           } else if (isSelected && !isCorrect) {
             bgColor = Colors.red.shade50;
             borderColor = Colors.red;
@@ -537,7 +537,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                   ),
                 ),
                 if (showResult && isCorrect)
-                  const Icon(Icons.check_circle, color: Colors.green),
+                  const Icon(Icons.check_circle, color: AppColors.success),
                 if (showResult && isSelected && !isCorrect)
                   const Icon(Icons.cancel, color: Colors.red),
               ],
@@ -563,7 +563,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
             border: Border.all(
               color: showResult
                   ? (selectedAnswer == questions[currentQuestion]['correct']
-                      ? Colors.green
+                      ? AppColors.success
                       : Colors.red)
                   : context.borderColor,
               width: 2,
@@ -649,7 +649,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: isCorrect ? Colors.green.shade50 : Colors.red.shade50,
+          color: isCorrect ? AppColors.successContainer : Colors.red.shade50,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: SafeArea(
@@ -661,7 +661,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                 children: [
                   Icon(
                     isCorrect ? Icons.check_circle : Icons.cancel,
-                    color: isCorrect ? Colors.green : Colors.red,
+                    color: isCorrect ? AppColors.success : Colors.red,
                     size: 28,
                   ),
                   const SizedBox(width: 12),
@@ -671,7 +671,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: isCorrect
-                          ? Colors.green.shade700
+                          ? AppColors.onSuccessContainer
                           : Colors.red.shade700,
                     ),
                   ),
@@ -692,7 +692,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                 child: ElevatedButton(
                   onPressed: _nextQuestion,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isCorrect ? Colors.green : Colors.red,
+                    backgroundColor: isCorrect ? AppColors.success : Colors.red,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -769,7 +769,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     color: accuracy >= 70
-                        ? Colors.green.shade50
+                        ? AppColors.successContainer
                         : Colors.orange.shade50,
                     shape: BoxShape.circle,
                   ),
@@ -818,7 +818,7 @@ class _MistakesPracticeScreenState extends State<MistakesPracticeScreen>
                         icon: Icons.check_circle,
                         value: '$correctAnswers',
                         label: 'Correctas',
-                        color: Colors.green,
+                        color: AppColors.success,
                       ),
                       Container(
                           width: 1, height: 50, color: context.dividerClr),
