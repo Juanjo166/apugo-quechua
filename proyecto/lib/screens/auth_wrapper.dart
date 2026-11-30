@@ -14,6 +14,7 @@ import '../services/backend/prepare_account_access.dart';
 import '../services/backend/teacher_access.dart';
 import '../services/firestore_service.dart';
 import '../services/offline_progress_store.dart';
+import '../widgets/apugo_ui.dart';
 import '../widgets/profile_access_gate.dart';
 import 'auth/login_screen.dart';
 import 'home/home_screen.dart';
@@ -91,8 +92,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
           .timeout(const Duration(seconds: 15)),
     );
     if (config.isEnabled) {
-      await TeacherAccess()
-          .refresh(RealTeachingAccess(_auth, _tokens, config), session);
+      // El rol docente solo decide una entrada del Perfil: se resuelve en
+      // segundo plano para no retrasar la pantalla de inicio.
+      unawaited(TeacherAccess()
+          .refresh(RealTeachingAccess(_auth, _tokens, config), session));
     } else {
       TeacherAccess().clear();
     }
@@ -131,8 +134,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-              body: Center(child: CircularProgressIndicator()));
+          return const ApuSplash();
         }
         final user = snapshot.data?.user;
         if (user == null) return const LoginScreen();

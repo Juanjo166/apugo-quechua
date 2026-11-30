@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../screens/offline/offline_study_screen.dart';
 import '../services/backend/backend_failure.dart';
 import '../services/offline_progress_store.dart';
+import 'apugo_ui.dart';
 
 /// Inicio permanece fuera del arbol hasta preparar la cuenta.
 class ProfileAccessGate extends StatefulWidget {
@@ -114,6 +115,8 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
       BackendFailureKind.accountInactive,
       BackendFailureKind.configuration,
     }.contains(failure?.kind);
+    // Mismo diseño que la carga web: el usuario ve una sola pantalla continua.
+    if (_loading) return const ApuSplash(message: 'Preparando tu cuenta...');
     return Scaffold(
       body: SafeArea(
           child: Center(
