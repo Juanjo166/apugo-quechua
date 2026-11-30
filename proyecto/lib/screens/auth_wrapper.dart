@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_progress.dart';
 import '../services/backend/backend_account_repository.dart';
@@ -116,6 +117,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
     }, onError: (Object _) {});
   }
 
+  /// Marca local de "cuenta ya preparada en este dispositivo" (inicio rápido).
+  static String _knownKey(String uid) => 'apugo_cuenta_lista_$uid';
+
   Future<OfflineProgress?> _readOffline(String uid) async {
     final session = _tokens.captureSession();
     if (session == null || session.uid != uid) return null;
@@ -144,6 +148,14 @@ class _AuthWrapperState extends State<AuthWrapper> {
           loadOfflineProgress:
               _offlineEnabled ? () => _readOffline(user.uid) : null,
           onSignOut: _auth.signOut,
+          isKnownAccount: () async =>
+              (await SharedPreferences.getInstance())
+                  .getBool(_knownKey(user.uid)) ??
+              false,
+          rememberAccount: () async => (await SharedPreferences.getInstance())
+              .setBool(_knownKey(user.uid), true),
+          forgetAccount: () async => (await SharedPreferences.getInstance())
+              .remove(_knownKey(user.uid)),
           homeBuilder: (_) =>
               HomeScreen(progress: FirestoreService().userProgressStream()),
         );

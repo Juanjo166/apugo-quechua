@@ -16,12 +16,23 @@ class ProfileAccessGate extends StatefulWidget {
   final WidgetBuilder homeBuilder;
   final Future<OfflineProgress?> Function()? loadOfflineProgress;
 
+  /// Inicio inmediato para cuentas ya preparadas en este dispositivo: Inicio
+  /// se muestra al instante y la preparación se confirma en segundo plano.
+  /// Si el servidor la rechaza (cuenta inactiva, sesión expirada), Inicio se
+  /// retira y se muestra el aviso como en la primera carga.
+  final Future<bool> Function()? isKnownAccount;
+  final Future<void> Function()? rememberAccount;
+  final Future<void> Function()? forgetAccount;
+
   const ProfileAccessGate(
       {super.key,
       required this.prepare,
       required this.onSignOut,
       required this.homeBuilder,
-      this.loadOfflineProgress});
+      this.loadOfflineProgress,
+      this.isKnownAccount,
+      this.rememberAccount,
+      this.forgetAccount});
 
   @override
   State<ProfileAccessGate> createState() => _ProfileAccessGateState();
@@ -39,7 +50,47 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
   @override
   void initState() {
     super.initState();
-    _prepare();
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    final isKnown = widget.isKnownAccount;
+    var known = false;
+    if (isKnown != null) {
+      try {
+        known = await isKnown();
+      } catch (_) {
+        known = false;
+      }
+    }
+    if (!mounted) return;
+    if (!known) return _prepare();
+    setState(() {
+      _loading = false;
+      _ready = true;
+    });
+    try {
+      await widget.prepare();
+      unawaited(_remember());
+    } catch (error) {
+      if (!mounted) return;
+      final rejected = error is BackendFailure && _authoritative(error.kind);
+      if (!rejected) return; // Fallo transitorio: se reintenta al recargar.
+      unawaited(widget.forgetAccount?.call().catchError((Object _) {}));
+      setState(() {
+        _ready = false;
+        _loading = false;
+        _error = error;
+      });
+    }
+  }
+
+  Future<void> _remember() async {
+    try {
+      await widget.rememberAccount?.call();
+    } catch (_) {
+      // Recordar la cuenta solo acelera la próxima carga.
+    }
   }
 
   Future<void> _prepare() async {
@@ -54,6 +105,7 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
     try {
       await widget.prepare();
       if (!mounted) return;
+      unawaited(_remember());
       setState(() {
         _loading = false;
         _ready = true;
@@ -167,6 +219,13 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
     );
   }
 }
+
+bool _authoritative(BackendFailureKind kind) => const {
+      BackendFailureKind.sessionExpired,
+      BackendFailureKind.accountInactive,
+      BackendFailureKind.configuration,
+      BackendFailureKind.sessionChanged,
+    }.contains(kind);
 
 bool _canStudyOffline(Object error) => switch (error) {
       TimeoutException() => true,
