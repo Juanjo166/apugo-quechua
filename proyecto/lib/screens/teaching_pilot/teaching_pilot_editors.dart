@@ -365,6 +365,7 @@ class _SubmissionEditor extends StatefulWidget {
 
 class _SubmissionEditorState extends State<_SubmissionEditor> {
   final _answers = <String, String>{};
+  int _current = 0;
   PilotJson? _receipt;
   String get _path => '/student/assignments/${widget.row['id']}/submission';
   late var _existing = _load();
@@ -394,68 +395,195 @@ class _SubmissionEditorState extends State<_SubmissionEditor> {
             return const Center(child: LoadingMascot());
           }
           final result = _receipt ?? snapshot.data;
-          if (result != null) {
-            return _card(
-                context,
-                _iconRow(context,
-                    icon: Icons.check_circle_outline,
-                    title: 'Resultado: ${result['correct']}/${result['total']}',
-                    subtitle:
-                        'Entrega confirmada. Esta evaluación no otorga XP.'));
-          }
+          if (result != null) return _result(context, result);
           final questions = (widget.row['questions'] as List).cast<PilotJson>();
+          if (questions.isEmpty) {
+            return const EmptyState(
+                title: 'Sin preguntas',
+                subtitle: 'Esta evaluación no tiene preguntas.',
+                icon: Icons.inbox_outlined);
+          }
           return _Editor(
-              fields: (busy, run) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(widget.row['title'] as String,
-                            style: Theme.of(context).textTheme.titleLarge),
-                        for (final q in questions)
-                          Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: _select(
-                                  q['prompt'] as String,
-                                  _answers[q['id']] ?? '',
-                                  {
-                                    '': 'Selecciona una respuesta',
-                                    for (final o in (q['options'] as List)
-                                        .cast<PilotJson>())
-                                      o['id'] as String: o['text'] as String
-                                  },
-                                  busy
-                                      ? null
-                                      : (value) => setState(() {
-                                            if (value.isEmpty) {
-                                              _answers.remove(q['id']);
-                                            } else {
-                                              _answers[q['id'] as String] =
-                                                  value;
-                                            }
-                                          }))),
-                        FilledButton(
-                            onPressed:
-                                busy || _answers.length != questions.length
-                                    ? null
-                                    : () => run(() async {
-                                          final result =
-                                              await widget.write(_path, 'PUT', {
-                                            'answers': [
-                                              for (final a in _answers.entries)
-                                                {
-                                                  'questionId': a.key,
-                                                  'optionId': a.value
-                                                },
-                                            ]
-                                          });
-                                          if (mounted) {
-                                            setState(() => _receipt =
-                                                result['data'] as PilotJson);
-                                          }
-                                        }),
-                            child: const Text('Entregar evaluación')),
-                      ]));
+              fields: (busy, run) => _question(context, questions, busy, run));
         },
       );
+
+  /// Una pregunta por pantalla, con el mismo formato que las lecciones.
+  Widget _question(BuildContext context, List<PilotJson> questions, bool busy,
+      Future<void> Function(Future<void> Function()) run) {
+    final text = Theme.of(context).textTheme;
+    final index = _current.clamp(0, questions.length - 1);
+    final q = questions[index];
+    final id = q['id'] as String;
+    final image = q['image'] as String?;
+    final last = index == questions.length - 1;
+    final options = (q['options'] as List).cast<PilotJson>();
+
+    Future<void> submit() => run(() async {
+          final result = await widget.write(_path, 'PUT', {
+            'answers': [
+              for (final a in _answers.entries)
+                {'questionId': a.key, 'optionId': a.value},
+            ]
+          });
+          if (mounted) setState(() => _receipt = result['data'] as PilotJson);
+        });
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(widget.row['title'] as String, style: text.titleLarge),
+      const SizedBox(height: AppSpacing.sm),
+      ApuProgressBar(value: _answers.length / questions.length),
+      const SizedBox(height: AppSpacing.lg),
+      Text(
+          'Pregunta ${index + 1} de ${questions.length} · '
+          'Elige la respuesta correcta',
+          style: text.labelMedium?.copyWith(color: context.primaryAction)),
+      const SizedBox(height: AppSpacing.xs),
+      Text(q['prompt'] as String, style: text.headlineMedium),
+      if (image != null && image.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.lg),
+        Center(
+          child: Container(
+            width: 148,
+            height: 148,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.subtleBg,
+              borderRadius: BorderRadius.circular(AppRadii.xl),
+              border: Border.all(color: context.borderColor),
+            ),
+            child: Text(image, style: const TextStyle(fontSize: 84)),
+          ),
+        ),
+      ],
+      const SizedBox(height: AppSpacing.xl),
+      for (final o in options)
+        _option(context, o['text'] as String,
+            selected: _answers[id] == o['id'],
+            onTap: busy
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _answers[id] = o['id'] as String);
+                  }),
+      const SizedBox(height: AppSpacing.md),
+      Row(children: [
+        if (index > 0) ...[
+          OutlinedButton.icon(
+              onPressed: busy ? null : () => setState(() => _current--),
+              icon: const Icon(Icons.arrow_back_rounded),
+              label: const Text('Anterior')),
+          const SizedBox(width: AppSpacing.md),
+        ],
+        Expanded(
+          child: SizedBox(
+            height: 50,
+            child: Button3D(
+              text: last ? 'Entregar evaluación' : 'Siguiente',
+              color: AppColors.primary,
+              isLoading: busy,
+              onPressed: busy
+                  ? null
+                  : last
+                      ? (_answers.length == questions.length ? submit : null)
+                      : (_answers.containsKey(id)
+                          ? () => setState(() => _current++)
+                          : null),
+            ),
+          ),
+        ),
+      ]),
+      if (last && _answers.length < questions.length) ...[
+        const SizedBox(height: AppSpacing.sm),
+        Text('Responde todas las preguntas para entregar.',
+            textAlign: TextAlign.center, style: text.bodySmall),
+      ],
+    ]);
+  }
+
+  Widget _option(BuildContext context, String label,
+      {required bool selected, VoidCallback? onTap}) {
+    final border = selected ? AppColors.brand : context.borderColor;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppMotion.stateChange,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: selected ? context.selectedBg : context.cardColor,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            border: Border.all(color: border, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                  color:
+                      context.isDark ? border.withValues(alpha: 0.4) : border,
+                  offset: const Offset(0, 2))
+            ],
+          ),
+          child: Row(children: [
+            GestureDetector(
+              onTap: () => PronunciationService().speak(label),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                margin: const EdgeInsets.only(right: 10),
+                decoration: BoxDecoration(
+                    color: context.selectedBg, shape: BoxShape.circle),
+                child: Icon(Icons.volume_up_rounded,
+                    color: context.primaryAction, size: 20),
+              ),
+            ),
+            Expanded(
+              child: Text(label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: selected
+                          ? context.primaryAction
+                          : context.textPrimary)),
+            ),
+            if (selected)
+              const Icon(Icons.check_circle_rounded, color: AppColors.brand),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Resultado con la misma celebración que al terminar una lección.
+  Widget _result(BuildContext context, PilotJson result) {
+    final correct = result['correct'] as int? ?? 0;
+    final total = result['total'] as int? ?? 0;
+    final ratio = total == 0 ? 0.0 : correct / total;
+    final (title, color) = ratio == 1
+        ? ('¡Perfecto! Allinmi', AppColors.success)
+        : ratio >= 0.6
+            ? ('¡Buen trabajo!', AppColors.brand)
+            : ('Sigue practicando', AppColors.warning);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: AppSpacing.md),
+      const Center(child: ApuMascot(size: 112)),
+      const SizedBox(height: AppSpacing.md),
+      Text(title,
+          textAlign: TextAlign.center,
+          style: Theme.of(context)
+              .textTheme
+              .headlineMedium
+              ?.copyWith(color: color)),
+      const SizedBox(height: AppSpacing.sm),
+      Text('${(ratio * 100).round()}% de aciertos',
+          textAlign: TextAlign.center,
+          style: AppFonts.monoMd.copyWith(fontSize: 18, color: color)),
+      const SizedBox(height: AppSpacing.md),
+      ApuProgressBar(value: ratio),
+      const SizedBox(height: AppSpacing.lg),
+      _card(
+          context,
+          _iconRow(context,
+              icon: Icons.check_circle_outline,
+              title: 'Resultado: $correct/$total',
+              subtitle: 'Entrega confirmada. Esta evaluación no otorga XP.')),
+    ]);
+  }
 }
 
 class _ContentEditor extends StatefulWidget {
@@ -737,11 +865,14 @@ class _ElementDialogState extends State<_ElementDialog> {
       .toList();
   late String _correct =
       widget.element?['correctOptionId'] as String? ?? _options.first.$1;
+  late final _image =
+      TextEditingController(text: widget.element?['image'] as String?);
   String? _error;
 
   @override
   void dispose() {
     _text.dispose();
+    _image.dispose();
     for (final option in _options) {
       option.$2.dispose();
     }
@@ -770,6 +901,7 @@ class _ElementDialogState extends State<_ElementDialog> {
                 'kind': 'question',
                 'id': widget.element?['id'] ?? _id(),
                 'prompt': value,
+                if (_image.text.trim().isNotEmpty) 'image': _image.text.trim(),
                 'correctOptionId': _correct,
                 'options': [
                   for (final option in _options)
@@ -799,6 +931,11 @@ class _ElementDialogState extends State<_ElementDialog> {
                 decoration: InputDecoration(
                     labelText: question ? 'Enunciado' : 'Contenido')),
             if (question) ...[
+              TextField(
+                  controller: _image,
+                  maxLength: 8,
+                  decoration: const InputDecoration(
+                      labelText: 'Imagen (emoji, opcional)', hintText: '👋')),
               const SizedBox(height: 8),
               for (var i = 0; i < _options.length; i++)
                 Padding(
@@ -955,9 +1092,12 @@ PilotJson? courseQuestionElement(Map<String, dynamic> question) {
   final options = [
     for (final text in texts) {'id': _id(), 'text': text}
   ];
+  final image = (question['image'] as String?)?.trim();
   return {
     'kind': 'question',
     'id': _id(),
+    if (image != null && image.isNotEmpty && image.runes.length <= 8)
+      'image': image,
     'prompt': prompt.length > 500 ? prompt.substring(0, 500) : prompt,
     'correctOptionId':
         options.firstWhere((o) => o['text'] == correct.trim())['id'],

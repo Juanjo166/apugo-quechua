@@ -8,6 +8,7 @@ export interface Question {
   prompt: string;
   options: { id: string; text: string }[];
   correctOptionId: string;
+  image?: string;
 }
 
 function fields(body: unknown, keys: string[]): Record<string, unknown> {

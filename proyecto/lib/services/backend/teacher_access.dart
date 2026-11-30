@@ -94,8 +94,9 @@ class RealTeachingAccess implements TeachingAccess {
         final response = await http.Response.fromStream(await client.send(req));
         check();
         if (response.statusCode == 401 && pass == 0) continue;
-        if (response.statusCode !=
-            (method == 'POST' && !path.endsWith('/state') ? 201 : 200)) {
+        // Cualquier 2xx es éxito: algunas rutas POST (elegir rol, unirse a
+        // una clase) responden 200 porque son idempotentes.
+        if (response.statusCode < 200 || response.statusCode >= 300) {
           throw PilotHttpError(response.statusCode);
         }
         try {
@@ -107,8 +108,27 @@ class RealTeachingAccess implements TeachingAccess {
       throw const BackendFailure(BackendFailureKind.sessionExpired);
     }
 
+    // Lecturas y entregas (PUT) son idempotentes: ante un fallo transitorio
+    // del servidor o de red se reintentan una vez antes de mostrar el error.
+    final idempotent = method == 'GET' || method == 'PUT';
+    Future<PilotJson> attempt() async {
+      try {
+        return await send().timeout(timeout);
+      } on PilotHttpError catch (error) {
+        if (!idempotent || error.status < 500) rethrow;
+      } on TimeoutException {
+        if (!idempotent) rethrow;
+      } on BackendFailure {
+        rethrow;
+      } catch (_) {
+        if (!idempotent) rethrow;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      return send().timeout(timeout);
+    }
+
     try {
-      return await send().timeout(timeout);
+      return await attempt();
     } on TimeoutException {
       throw const BackendFailure(BackendFailureKind.timeout);
     } on PilotHttpError {

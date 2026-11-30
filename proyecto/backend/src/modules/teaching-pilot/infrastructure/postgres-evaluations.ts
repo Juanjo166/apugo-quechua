@@ -17,6 +17,7 @@ const submission = `SELECT assignment_id AS "assignmentId",correct,total,submitt
 function publicAssignment(a: Assignment) {
   return { id: a.id, groupId: a.groupId, revisionId: a.revisionId, title: a.title,
     questions: a.questions.map(q => ({ kind: q.kind, id: q.id, prompt: q.prompt,
+      ...(q.image ? { image: q.image } : {}),
       options: q.options.map(o => ({ id: o.id, text: o.text })) })) };
 }
 

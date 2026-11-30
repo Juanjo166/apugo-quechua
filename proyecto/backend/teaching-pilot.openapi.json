@@ -1030,6 +1030,12 @@
             "minLength": 1,
             "maxLength": 500
           },
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "description": "SDD-012. Emoji opcional de la pregunta."
+          },
           "options": {
             "type": "array",
             "minItems": 2,
@@ -1157,6 +1163,12 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          },
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "description": "SDD-012. Emoji opcional de la pregunta."
           },
           "options": {
             "type": "array",

@@ -235,7 +235,6 @@ void main() {
     await _mount(tester, access, peer);
     await tester.pumpAndSettle();
     await tap(tester, 'Evaluación demo');
-    await tap(tester, 'Selecciona una respuesta');
     await tap(tester, 'Opción A');
     await tap(tester, 'Entregar evaluación');
     expect(find.text('No pudimos completar la solicitud. Intenta nuevamente.'),
@@ -309,10 +308,11 @@ void main() {
     final dialog = find.byType(AlertDialog);
     final fields =
         find.descendant(of: dialog, matching: find.byType(TextField));
-    expect(fields, findsNWidgets(3));
+    // Enunciado, imagen opcional (SDD-012) y dos opciones.
+    expect(fields, findsNWidgets(4));
     await tester.enterText(fields.at(0), 'Selecciona A');
-    await tester.enterText(fields.at(1), 'A');
-    await tester.enterText(fields.at(2), 'B');
+    await tester.enterText(fields.at(2), 'A');
+    await tester.enterText(fields.at(3), 'B');
     await tap(tester, 'Aplicar');
 
     expect(dialog, findsNothing);
