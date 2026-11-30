@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -204,13 +206,14 @@ class FirestoreService {
         'weeklyXpWeek': _currentWeekKey,
       });
     } else {
-      // Usuario existente - verificar si se rompió la racha
-      await _checkIfStreakBroken(user.uid);
+      // Usuario existente - verificar si se rompió la racha (con el documento
+      // ya leído: evita una segunda lectura al iniciar sesión).
+      await _checkIfStreakBroken(user.uid, existing: doc);
     }
 
-    // Da de alta (o repara) la entrada publica del ranking. Tambien cubre a
-    // los usuarios creados antes de que existiera la coleccion.
-    await syncLeaderboardEntry(expectedUid: user.uid);
+    // Da de alta (o repara) la entrada publica del ranking. No bloquea el
+    // inicio de sesión: es una copia de apoyo y ya maneja sus errores.
+    unawaited(syncLeaderboardEntry(expectedUid: user.uid));
   }
 
   Stream<UserProgress> confirmedProgressStream(String uid) => _usersCollection
@@ -222,11 +225,12 @@ class FirestoreService {
 
   /// Verifica si la racha se rompió (pasó más de 1 día sin actividad)
   /// Si se rompió, la pone en 0
-  Future<void> _checkIfStreakBroken(String uid) async {
+  Future<void> _checkIfStreakBroken(String uid,
+      {DocumentSnapshot<Map<String, dynamic>>? existing}) async {
     if (currentUserId != uid) return;
 
     final docRef = _usersCollection.doc(uid);
-    final doc = await docRef.get();
+    final doc = existing ?? await docRef.get();
 
     if (!doc.exists) return;
 

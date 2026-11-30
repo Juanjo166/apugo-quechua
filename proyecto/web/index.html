@@ -29,43 +29,52 @@
   <title>ApuGo - Aprende Quechua</title>
   <link rel="manifest" href="manifest.json">
   
+  <!-- Carga rápida: la app empieza a descargarse en paralelo al arranque de
+       Flutter, y el motor gráfico (CDN de Google) ya tiene la conexión abierta. -->
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://api.apugo.lat" crossorigin>
+  <script>
+    // Mismo tema que la app (guardado por SharedPreferences) para evitar el
+    // destello blanco al recargar en modo oscuro.
+    (function () {
+      var mode = 'system';
+      try { mode = JSON.parse(localStorage.getItem('flutter.theme_mode') || '"system"'); } catch (e) {}
+      var dark = mode === 'dark' || (mode !== 'light' &&
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.className = dark ? 'dark' : '';
+    })();
+  </script>
   <style>
-    body {
-      margin: 0;
-      padding: 0;
-      background-color: #FFFFFF;
-    }
-    /* Loading spinner */
+    :root { --bg: #FFFFFF; --fg: #0096C7; --track: #DBF5FF; }
+    html.dark { --bg: #131F24; --fg: #4CD6FB; --track: #2D4A54; }
+    html, body { margin: 0; padding: 0; background-color: var(--bg); }
     .loading {
       display: flex;
       justify-content: center;
       align-items: center;
       height: 100vh;
       flex-direction: column;
-      font-family: 'Segoe UI', sans-serif;
-      color: #0096C7;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: var(--fg);
     }
-    .loading h1 {
-      font-size: 2rem;
-      margin-bottom: 1rem;
-    }
+    .loading h1 { font-size: 2rem; margin: 12px 0 16px; letter-spacing: .02em; }
+    .loading p { margin: 16px 0 0; font-size: 14px; }
     .spinner {
-      width: 50px;
-      height: 50px;
-      border: 4px solid #DBF5FF;
-      border-top: 4px solid #00B4D8;
+      width: 44px;
+      height: 44px;
+      box-sizing: border-box;
+      border: 4px solid var(--track);
+      border-top-color: #00B4D8;
       border-radius: 50%;
       animation: spin 1s linear infinite;
     }
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div class="loading" id="loading">
-    <img src="icons/Icon-192.png" alt="APUGO" width="72" height="72" style="border-radius:16px;margin-bottom:12px">
+    <img src="icons/Icon-192.png" alt="APUGO" width="72" height="72" style="border-radius:17px">
     <h1>APUGO</h1>
     <div class="spinner"></div>
     <p>Cargando...</p>

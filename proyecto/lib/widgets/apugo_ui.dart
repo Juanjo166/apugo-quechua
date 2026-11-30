@@ -155,6 +155,45 @@ class ApuLogo extends StatelessWidget {
   }
 }
 
+/// Pantalla de carga con el mismo diseño que la de `web/index.html`, para que
+/// el arranque web y la preparación de la cuenta se vean como una sola carga.
+class ApuSplash extends StatelessWidget {
+  const ApuSplash({super.key, this.message = 'Cargando...'});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.scaffoldBg,
+      body: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const ApuLogo(size: 72, showName: false),
+          const SizedBox(height: 12),
+          Text('APUGO',
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineLarge
+                  ?.copyWith(color: context.primaryAction)),
+          const SizedBox(height: AppSpacing.md),
+          const SizedBox(
+            width: 44,
+            height: 44,
+            child: CircularProgressIndicator(
+                strokeWidth: 4, color: AppColors.brand),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(message,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: context.primaryAction)),
+        ]),
+      ),
+    );
+  }
+}
+
 /// Mascota cóndor de APUGO en un recuadro claro con borde sutil.
 class ApuMascot extends StatelessWidget {
   const ApuMascot({super.key, this.size = 64});
