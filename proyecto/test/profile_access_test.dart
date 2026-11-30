@@ -104,6 +104,57 @@ void main() {
               homeBuilder: (_) =>
                   const Scaffold(body: Text('Inicio de prueba'))));
 
+  Widget knownApp(Future<void> Function() prepare, List<String> calls) =>
+      MaterialApp(
+          home: ProfileAccessGate(
+              prepare: prepare,
+              onSignOut: () async {},
+              isKnownAccount: () async => true,
+              rememberAccount: () async => calls.add('remember'),
+              forgetAccount: () async => calls.add('forget'),
+              homeBuilder: (_) =>
+                  const Scaffold(body: Text('Inicio de prueba'))));
+
+  testWidgets('Cuenta conocida abre Inicio sin esperar la preparacion',
+      (tester) async {
+    final pending = Completer<void>();
+    final calls = <String>[];
+    await tester.pumpWidget(knownApp(() => pending.future, calls));
+    await tester.pump();
+    expect(find.text('Inicio de prueba'), findsOneWidget);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Inicio de prueba'), findsOneWidget);
+    expect(calls, ['remember']);
+  });
+
+  testWidgets('Cuenta conocida rechazada por el servidor retira Inicio',
+      (tester) async {
+    final pending = Completer<void>();
+    final calls = <String>[];
+    await tester.pumpWidget(knownApp(() => pending.future, calls));
+    await tester.pump();
+    expect(find.text('Inicio de prueba'), findsOneWidget);
+    pending.completeError(
+        const BackendFailure(BackendFailureKind.accountInactive));
+    await tester.pumpAndSettle();
+    expect(find.text('Inicio de prueba'), findsNothing);
+    expect(find.text('Reintentar'), findsNothing);
+    expect(calls, ['forget']);
+  });
+
+  testWidgets('Cuenta conocida con fallo transitorio conserva Inicio',
+      (tester) async {
+    final calls = <String>[];
+    await tester.pumpWidget(knownApp(
+        () async =>
+            throw const BackendFailure(BackendFailureKind.unavailable),
+        calls));
+    await tester.pumpAndSettle();
+    expect(find.text('Inicio de prueba'), findsOneWidget);
+    expect(calls, isEmpty);
+  });
+
   testWidgets('Carga bloquea Inicio; exito lo habilita', (tester) async {
     final pending = Completer<void>();
     await tester.pumpWidget(app(prepare: () => pending.future));
