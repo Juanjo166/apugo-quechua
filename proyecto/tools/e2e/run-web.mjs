@@ -150,7 +150,7 @@ async function teacher(ui) {
   await click(/^Asignar revisi.n$/u); await click(/Selecciona un grupo/u);
   await click(/^groupA$/u); await click(/^Asignar evaluaci.n$/u); await expect(evaluation);
   await signOut(); await enter(/^Estudiante A$/u);
-  await click(evaluation); await click(/Selecciona una respuesta/u); await click(/^A$/u);
+  await click(evaluation); await click(/^A$/u);
   await click(/^Entregar evaluaci.n$/u); await expect(/Resultado: 1\/1.*no otorga XP/u);
   await click(/^Volver a la lista$/u); await click(evaluation); await expect(/Resultado: 1\/1/u);
   await ui.screenshot(join(report, 'teaching-receipt.png'));

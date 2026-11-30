@@ -2,7 +2,7 @@ import { isUuid, PilotError } from './administration.js';
 
 type Resource = { kind: 'text' | 'link'; value: string };
 type Option = { id: string; text: string };
-type Question = { kind: 'question'; id: string; prompt: string; options: Option[]; correctOptionId: string };
+type Question = { kind: 'question'; id: string; prompt: string; options: Option[]; correctOptionId: string; image?: string };
 export type Element = Resource | Question;
 export type Draft = { version: number; kind: 'lesson' | 'evaluation'; title: string; position: number; elements: Element[] };
 
@@ -42,7 +42,11 @@ function element(raw: unknown): Element {
     return { kind, value };
   }
   if (kind !== 'question') throw new PilotError('bad_request');
-  const { id, prompt, options, correctOptionId } = record(raw, ['kind', 'id', 'prompt', 'options', 'correctOptionId']);
+  // SDD-012: imagen opcional (emoji de la pregunta del curso o del profesor).
+  const withImage = raw && typeof raw === 'object' && Object.hasOwn(raw, 'image');
+  const fields = record(raw, ['kind', 'id', 'prompt', 'options', 'correctOptionId', ...(withImage ? ['image'] : [])]);
+  const { id, prompt, options, correctOptionId } = fields;
+  const image = withImage ? text(fields.image, 8) : undefined;
   if (!Array.isArray(options) || options.length < 2 || options.length > 6) throw new PilotError('bad_request');
   const parsed = options.map(value => {
     const option = record(value, ['id', 'text']);
@@ -51,7 +55,8 @@ function element(raw: unknown): Element {
   const ids = new Set(parsed.map(option => option.id));
   const correct = contentId(correctOptionId);
   if (ids.size !== parsed.length || !ids.has(correct)) throw new PilotError('bad_request');
-  return { kind, id: contentId(id), prompt: text(prompt, 500), options: parsed, correctOptionId: correct };
+  return { kind, id: contentId(id), prompt: text(prompt, 500), options: parsed, correctOptionId: correct,
+    ...(image !== undefined ? { image } : {}) };
 }
 
 export function readDraft(raw: unknown, creating: boolean): Draft {

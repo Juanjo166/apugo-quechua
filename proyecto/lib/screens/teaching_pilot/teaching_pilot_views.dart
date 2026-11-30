@@ -208,31 +208,15 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
 
   Future<String?> _ask(String title, String label, String action,
       {int maxLength = 80, bool code = false}) async {
-    final controller = TextEditingController();
     final value = await showDialog<String>(
         context: context,
         useRootNavigator: false,
-        builder: (context) => AlertDialog(
-              title: Text(title),
-              content: TextField(
-                  controller: controller,
-                  autofocus: true,
-                  maxLength: maxLength,
-                  textCapitalization: code
-                      ? TextCapitalization.characters
-                      : TextCapitalization.sentences,
-                  decoration: InputDecoration(labelText: label),
-                  onSubmitted: (v) => Navigator.pop(context, v)),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancelar')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(context, controller.text),
-                    child: Text(action)),
-              ],
-            ));
-    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+        builder: (_) => _PromptDialog(
+            title: title,
+            label: label,
+            action: action,
+            maxLength: maxLength,
+            code: code));
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
@@ -605,6 +589,54 @@ class _RoleChooser extends StatelessWidget {
           'Únete a la clase de tu profesor con su código y resuelve sus evaluaciones.'),
     ]);
   }
+}
+
+/// Diálogo de un campo de texto. Es dueño de su controlador y lo libera al
+/// desmontarse, después de la animación de cierre.
+class _PromptDialog extends StatefulWidget {
+  final String title, label, action;
+  final int maxLength;
+  final bool code;
+  const _PromptDialog(
+      {required this.title,
+      required this.label,
+      required this.action,
+      required this.maxLength,
+      required this.code});
+  @override
+  State<_PromptDialog> createState() => _PromptDialogState();
+}
+
+class _PromptDialogState extends State<_PromptDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.title),
+        content: TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLength: widget.maxLength,
+            textCapitalization: widget.code
+                ? TextCapitalization.characters
+                : TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: widget.label),
+            onSubmitted: (v) => Navigator.pop(context, v)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, _controller.text),
+              child: Text(widget.action)),
+        ],
+      );
 }
 
 String _message(Object error) => switch (error) {

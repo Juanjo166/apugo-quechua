@@ -333,6 +333,23 @@ test('T02: administracion docente con HTTP y PostgreSQL', async t => {
         WHERE resource_id=$1 AND action='group.updated'`, [created.id])).rows[0].n;
       assert.equal(joins, 1, 'repetir la union no duplica la auditoria');
 
+      // SDD-012: la imagen opcional de la pregunta llega al estudiante.
+      const opts = [{ id: randomUUID(), text: 'Napaykullayki' }, { id: randomUUID(), text: 'Sulpayki' }];
+      const imaged = { kind: 'question', id: randomUUID(), prompt: 'Como se dice Hola?', image: '👋',
+        options: opts, correctOptionId: opts[0].id };
+      await expect('/teacher/content', 'newteacher', 400, 'POST', { version: 0, kind: 'evaluation', title: 'X',
+        position: 0, elements: [{ ...imaged, image: 'x'.repeat(9) }] });
+      const evalDraft = (await expect('/teacher/content', 'newteacher', 201, 'POST',
+        { version: 0, kind: 'evaluation', title: 'Saludos', position: 0, elements: [imaged] })).data;
+      assert.equal(evalDraft.elements[0].image, '👋');
+      const pub = (await expect('/teacher/content/' + evalDraft.id + '/state', 'newteacher', 200, 'POST',
+        { version: 1, action: 'publish' })).data;
+      const given = (await expect('/teacher/assignments', 'newteacher', 201, 'POST',
+        { groupId: created.id, revisionId: pub.publishedRevisionId })).data;
+      const seen = (await expect('/student/assignments/' + given.id, 'newstudent', 200)).data;
+      assert.equal(seen.questions[0].image, '👋');
+      assert.ok(!Object.hasOwn(seen.questions[0], 'correctOptionId'));
+
       // Cambiar de rol conserva las clases: el profesor las recupera al volver.
       await expect('/me/role', 'newteacher', 200, 'POST', { role: 'student' });
       await expect('/teacher/groups', 'newteacher', 403);

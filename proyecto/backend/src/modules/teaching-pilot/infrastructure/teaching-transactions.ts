@@ -6,7 +6,18 @@ import { PilotError, teachingWriteLock } from '../application/administration.js'
 export class TeachingTransactions {
   constructor(private readonly sql: Pick<DatabaseService, 'connect'>) {}
 
+  /** Las lecturas se reintentan una vez si la conexion falla (el pooler de
+   * Supabase puede cerrar conexiones inactivas); las escrituras no. */
   protected async run<T>(uid: string, role: Role, write: boolean, action: (db: PoolClient, actor: string) => Promise<T>) {
+    try {
+      return await this.runOnce(uid, role, write, action);
+    } catch (error) {
+      if (write || !(error instanceof PilotError) || error.code !== 'database_unavailable') throw error;
+      return this.runOnce(uid, role, write, action);
+    }
+  }
+
+  private async runOnce<T>(uid: string, role: Role, write: boolean, action: (db: PoolClient, actor: string) => Promise<T>) {
     let db: PoolClient | undefined;
     let broken = false;
     try {
