@@ -12,6 +12,8 @@ Fecha de las mediciones: 29 de noviembre de 2026.
 | Base de datos | Pool de conexiones acotado por replica, indices en todas las consultas calientes, transacciones con bloqueo por cuenta y lecturas descargadas en Redis | 88 720 lecciones escritas sin un solo saldo inconsistente; consultas < 1 ms |
 | Lectura publica | Cache L1 + Redis | 2000 usuarios contra produccion, 0 % errores ([evidencia](evidencia.md), [Redis](cache-redis.md)) |
 
+Mediciones posteriores en AWS: [pruebas k6](../07-aws/pruebas-k6.md).
+
 ## 1. Frontend (criterio 8)
 
 Flutter Web se compila a archivos estaticos y Vercel los sirve desde su red de
@@ -127,7 +129,7 @@ Planes (`EXPLAIN ANALYZE`, base con 2000 cuentas y 88 720 intentos, 44 MB):
   multiplexa conexiones de clientes hacia PostgreSQL. Antes de subir replicas, se
   verifica el maximo de conexiones del plan en Supabase → Database → Settings.
 - Redis absorbe las lecturas repetidas: catalogo (memoria + Redis) y ranking (15 s
-  o hasta la siguiente escritura). PostgreSQL solo recibe escrituras y lecturas no
+  o hasta un segundo despues de una escritura). PostgreSQL solo recibe escrituras y lecturas no
   cacheadas.
 - Siguientes pasos si la carga real lo pide, en orden: mas replicas de la API,
   `max` del pool segun el plan, plan de computo mayor en Supabase y, para lecturas,

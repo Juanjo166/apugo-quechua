@@ -1,0 +1,210 @@
+{
+ "root_group": {
+  "name": "",
+  "path": "",
+  "id": "d41d8cd98f00b204e9800998ecf8427e",
+  "groups": {},
+  "checks": {
+   "alias 200": {
+    "name": "alias 200",
+    "path": "::alias 200",
+    "id": "42e99838e2f30fba1eb765cc923a5796",
+    "passes": 2000,
+    "fails": 0
+   },
+   "intento 201": {
+    "fails": 264,
+    "name": "intento 201",
+    "path": "::intento 201",
+    "id": "82b9772e6bcd07dc824f91ea7ece90f6",
+    "passes": 111586
+   },
+   "recibo 200": {
+    "name": "recibo 200",
+    "path": "::recibo 200",
+    "id": "3d8b58ca74221b1be001e7823c7bc19e",
+    "passes": 111343,
+    "fails": 243
+   },
+   "ranking 200": {
+    "id": "97fad363cd27a8b9bd833dd4414e3eef",
+    "passes": 111584,
+    "fails": 266,
+    "name": "ranking 200",
+    "path": "::ranking 200"
+   }
+  }
+ },
+ "metrics": {
+  "data_received": {
+   "count": 296353053,
+   "rate": 607726.2038533697
+  },
+  "http_req_duration{expected_response:true}": {
+   "avg": 178.5306262831616,
+   "p(95)": 881.8692145999987,
+   "p(99)": 2150.5911282800007
+  },
+  "write_flow_failed{plateau:250}": {
+   "passes": 0,
+   "fails": 4968,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0
+  },
+  "final_plateau_vus": {
+   "avg": 2000,
+   "p(95)": 2000,
+   "p(99)": 2000,
+   "thresholds": {
+    "max>=2000": false
+   }
+  },
+  "http_req_blocked": {
+   "avg": 0.007850462355389842,
+   "p(95)": 0.004565,
+   "p(99)": 0.014569150000000024
+  },
+  "http_req_receiving": {
+   "avg": 0.03401176955165649,
+   "p(95)": 0.04648475,
+   "p(99)": 0.06029030000000005
+  },
+  "lesson_flow_duration": {
+   "avg": 364.4397672058414,
+   "p(95)": 1758,
+   "p(99)": 3510
+  },
+  "http_req_duration{plateau:500}": {
+   "avg": 18.269357209203125,
+   "p(95)": 81.4841435499994,
+   "p(99)": 190.00361527999976,
+   "thresholds": {
+    "p(95)<=2000": false
+   }
+  },
+  "write_flow_failed{plateau:500}": {
+   "passes": 0,
+   "fails": 9837,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0
+  },
+  "http_req_sending": {
+   "avg": 0.016598269163262167,
+   "p(95)": 0.02005375,
+   "p(99)": 0.05550585000000044
+  },
+  "http_req_duration": {
+   "p(95)": 897.082287,
+   "p(99)": 2369.929508500007,
+   "avg": 185.1937793467963
+  },
+  "write_flow_failed{plateau:2000}": {
+   "passes": 767,
+   "fails": 25024,
+   "thresholds": {
+    "rate<0.01": true
+   },
+   "value": 0.029739056259935635
+  },
+  "http_req_tls_handshaking": {
+   "avg": 0,
+   "p(95)": 0,
+   "p(99)": 0
+  },
+  "data_sent": {
+   "count": 87461403,
+   "rate": 179355.6229328932
+  },
+  "iterations": {
+   "rate": 229.3689071629014,
+   "count": 111850
+  },
+  "http_reqs": {
+   "count": 337286,
+   "rate": 691.6667073879871
+  },
+  "http_req_duration{plateau:250}": {
+   "p(95)": 10.781343399999999,
+   "p(99)": 71.91156827999875,
+   "avg": 8.21505242354913,
+   "thresholds": {
+    "p(95)<=2000": false
+   }
+  },
+  "http_req_connecting": {
+   "avg": 0.004364503750526262,
+   "p(95)": 0,
+   "p(99)": 0
+  },
+  "vus_max": {
+   "min": 2000,
+   "max": 2000,
+   "value": 2000
+  },
+  "vus": {
+   "value": 18,
+   "min": 2,
+   "max": 2000
+  },
+  "http_req_duration{plateau:1000}": {
+   "p(95)": 173.75136009999977,
+   "p(99)": 391.288618659999,
+   "avg": 34.58106752932267,
+   "thresholds": {
+    "p(95)<=2000": false
+   }
+  },
+  "write_flow_failed": {
+   "passes": 773,
+   "fails": 111077,
+   "thresholds": {
+    "rate<0.05": false
+   },
+   "value": 0.006911041573535986
+  },
+  "http_req_duration{plateau:2000}": {
+   "avg": 552.5091997358039,
+   "p(95)": 2224.491020599995,
+   "p(99)": 3024.3217708800003,
+   "thresholds": {
+    "p(95)<=2000": true
+   }
+  },
+  "http_req_failed": {
+   "passes": 773,
+   "fails": 336513,
+   "value": 0.0022918235562697535
+  },
+  "http_req_waiting": {
+   "avg": 185.14316930808002,
+   "p(95)": 897.02711375,
+   "p(99)": 2369.1955083000003
+  },
+  "iteration_duration": {
+   "p(95)": 6023.121761499997,
+   "p(99)": 7579.291110519998,
+   "avg": 3559.2380307673916
+  },
+  "xp_credited": {
+   "count": 7866026,
+   "rate": 16130.726753106559
+  },
+  "write_flow_failed{plateau:1000}": {
+   "passes": 0,
+   "fails": 19342,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0
+  },
+  "checks": {
+   "fails": 773,
+   "passes": 336513,
+   "value": 0.9977081764437302
+  }
+ }
+}

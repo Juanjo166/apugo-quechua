@@ -1,0 +1,210 @@
+{
+ "metrics": {
+  "http_reqs": {
+   "count": 281523,
+   "rate": 575.0393807110722
+  },
+  "xp_credited": {
+   "count": 6672540,
+   "rate": 13629.342076384017
+  },
+  "iteration_duration": {
+   "p(99)": 11073.154238639992,
+   "avg": 4324.364706505911,
+   "p(95)": 8988.886401599995
+  },
+  "iterations": {
+   "count": 93469,
+   "rate": 190.9199457084615
+  },
+  "http_req_duration{plateau:250}": {
+   "avg": 99.5472782714444,
+   "p(95)": 289.01500829999975,
+   "p(99)": 495.1030556200001,
+   "thresholds": {
+    "p(95)<=2000": false
+   }
+  },
+  "write_flow_failed{plateau:500}": {
+   "passes": 3,
+   "fails": 9730,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0.0003082297338949964
+  },
+  "vus_max": {
+   "value": 2000,
+   "min": 2000,
+   "max": 2000
+  },
+  "http_req_duration{expected_response:true}": {
+   "avg": 407.14234303655877,
+   "p(95)": 2204.1451788999993,
+   "p(99)": 3424.836872579979
+  },
+  "vus": {
+   "value": 134,
+   "min": 2,
+   "max": 2000
+  },
+  "data_sent": {
+   "count": 72957548,
+   "rate": 149023.21735743908
+  },
+  "http_req_duration{plateau:500}": {
+   "p(95)": 129.94445399999992,
+   "p(99)": 306.17204268,
+   "avg": 26.48202707794526,
+   "thresholds": {
+    "p(95)<=2000": false
+   }
+  },
+  "http_req_blocked": {
+   "avg": 0.008434024342593488,
+   "p(95)": 0.004733,
+   "p(99)": 0.01586191999999958
+  },
+  "http_req_connecting": {
+   "avg": 0.004848198122355893,
+   "p(95)": 0,
+   "p(99)": 0
+  },
+  "final_plateau_vus": {
+   "avg": 2000,
+   "p(95)": 2000,
+   "p(99)": 2000,
+   "thresholds": {
+    "max>=2000": false
+   }
+  },
+  "http_req_tls_handshaking": {
+   "avg": 0,
+   "p(95)": 0,
+   "p(99)": 0
+  },
+  "http_req_waiting": {
+   "p(99)": 3667.6821991399725,
+   "avg": 439.37683511373433,
+   "p(95)": 2475.29452879999
+  },
+  "http_req_duration{plateau:1000}": {
+   "p(99)": 583.0021303099994,
+   "avg": 110.52256520785058,
+   "p(95)": 392.80958525,
+   "thresholds": {
+    "p(95)<=2000": false
+   }
+  },
+  "checks": {
+   "passes": 278479,
+   "fails": 3044,
+   "value": 0.9891873843344948
+  },
+  "http_req_sending": {
+   "avg": 0.012903711615036605,
+   "p(95)": 0.019915899999999966,
+   "p(99)": 0.03134889999999985
+  },
+  "http_req_duration": {
+   "p(99)": 3667.733095779973,
+   "avg": 439.4265203671549,
+   "p(95)": 2475.3375922999903
+  },
+  "http_req_failed": {
+   "passes": 3044,
+   "fails": 278479,
+   "value": 0.010812615665505128
+  },
+  "data_received": {
+   "count": 245783868,
+   "rate": 502038.5660975903
+  },
+  "write_flow_failed{plateau:1000}": {
+   "passes": 0,
+   "fails": 18011,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0
+  },
+  "write_flow_failed{plateau:2000}": {
+   "passes": 1733,
+   "fails": 14678,
+   "thresholds": {
+    "rate<0.01": true
+   },
+   "value": 0.10559990250441777
+  },
+  "http_req_duration{plateau:2000}": {
+   "p(99)": 4933.387343800001,
+   "avg": 1385.5009580068547,
+   "p(95)": 3220.964852800001,
+   "thresholds": {
+    "p(95)<=2000": true
+   }
+  },
+  "http_req_receiving": {
+   "avg": 0.03678154181363535,
+   "p(95)": 0.049992,
+   "p(99)": 0.06266911999999988
+  },
+  "write_flow_failed{plateau:250}": {
+   "passes": 1,
+   "fails": 4557,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0.00021939447125932427
+  },
+  "write_flow_failed": {
+   "passes": 2926,
+   "fails": 90543,
+   "thresholds": {
+    "rate<0.05": false
+   },
+   "value": 0.03130449667804299
+  },
+  "lesson_flow_duration": {
+   "avg": 729.0227795649092,
+   "p(95)": 3489,
+   "p(99)": 4808.960000000006
+  }
+ },
+ "root_group": {
+  "name": "",
+  "path": "",
+  "id": "d41d8cd98f00b204e9800998ecf8427e",
+  "groups": {},
+  "checks": {
+   "alias 200": {
+    "fails": 10,
+    "name": "alias 200",
+    "path": "::alias 200",
+    "id": "42e99838e2f30fba1eb765cc923a5796",
+    "passes": 1990
+   },
+   "intento 201": {
+    "fails": 884,
+    "name": "intento 201",
+    "path": "::intento 201",
+    "id": "82b9772e6bcd07dc824f91ea7ece90f6",
+    "passes": 92585
+   },
+   "recibo 200": {
+    "path": "::recibo 200",
+    "id": "3d8b58ca74221b1be001e7823c7bc19e",
+    "passes": 91705,
+    "fails": 880,
+    "name": "recibo 200"
+   },
+   "ranking 200": {
+    "id": "97fad363cd27a8b9bd833dd4414e3eef",
+    "passes": 92199,
+    "fails": 1270,
+    "name": "ranking 200",
+    "path": "::ranking 200"
+   }
+  }
+ }
+}

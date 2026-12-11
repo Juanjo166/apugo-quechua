@@ -3,8 +3,26 @@ import { isPostgresUnavailable, postgresErrorCode } from '../../../infrastructur
 import { PostgresTrialXpBalance } from '../../rewards/infrastructure/postgres-trial-xp-balance.js';
 import { LessonAttemptRejected, LessonCompletionUnavailable } from '../application/lesson-attempts.js';
 import type {
-  CompletionWrite, LessonAttempt, LessonCompletionStore, LessonCompletionTransaction, StoredLessonReceipt,
+  CompletionWrite, LessonAttempt, LessonCompletionStore, LessonCompletionTransaction, LockedLessonAttempt,
 } from '../application/lesson-attempts.js';
+
+interface LockedRow extends LessonAttempt {
+  // Nulos cuando el intento aun no tiene recibo.
+  readonly answersHash: Buffer | null;
+  readonly confirmedAt: Date;
+  readonly score: number;
+  readonly xpEarned: number;
+  readonly firstCompletion: boolean;
+  readonly attemptIsPerfect: boolean;
+  readonly receiptBestScore: number;
+  readonly receiptTimesCompleted: number;
+  readonly progressIsPerfect: boolean;
+  // Nulos cuando la leccion aun no tiene progreso.
+  readonly isCompleted: boolean | null;
+  readonly isPerfect: boolean;
+  readonly bestScore: number;
+  readonly timesCompleted: number;
+}
 
 class PostgresCompletionTransaction implements LessonCompletionTransaction {
   constructor(private readonly sql: PoolClient, private readonly balance: PostgresTrialXpBalance) {}
@@ -14,52 +32,58 @@ class PostgresCompletionTransaction implements LessonCompletionTransaction {
   get lastActivityAt() { return this.balance.lastActivityAt; }
 
   async insertAttempt(attempt: LessonAttempt): Promise<void> {
-    const { rows: [recent] } = await this.sql.query<{ total: number }>(`SELECT count(*)::int AS total FROM (
-      SELECT 1 FROM lesson_completion_attempts WHERE user_id = $1 AND started_at > $2::timestamptz - INTERVAL '1 minute' LIMIT 20
-    ) AS recent`, [this.userId, attempt.startedAt]);
-    if (recent.total === 20) throw new LessonAttemptRejected('trial_rate_limited');
-    await this.sql.query(`INSERT INTO lesson_completion_attempts
-      (id, user_id, lesson_id, exercise_version, policy_version, started_at, expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [attempt.id, this.userId, attempt.lessonId, attempt.exerciseVersion, attempt.policyVersion, attempt.startedAt, attempt.expiresAt]);
+    const { rowCount } = await this.sql.query({ name: 'lesson-attempt-insert', text: `INSERT INTO lesson_completion_attempts
+      (id, user_id, lesson_id, exercise_version, policy_version, started_at, expires_at)
+      SELECT $1::uuid, $2::uuid, $3::int, $4::text, $5::text, $6::timestamptz, $7::timestamptz
+      WHERE (SELECT count(*) FROM (SELECT 1 FROM lesson_completion_attempts
+        WHERE user_id = $2 AND started_at > $6::timestamptz - INTERVAL '1 minute' LIMIT 20) AS recent) < 20`,
+    values: [attempt.id, this.userId, attempt.lessonId, attempt.exerciseVersion, attempt.policyVersion,
+      attempt.startedAt, attempt.expiresAt] });
+    if (rowCount !== 1) throw new LessonAttemptRejected('trial_rate_limited');
   }
 
-  async lockAttempt(attemptId: string): Promise<LessonAttempt | null> {
-    const { rows: [row] } = await this.sql.query<LessonAttempt>(`SELECT id, lesson_id AS "lessonId",
-      exercise_version AS "exerciseVersion", policy_version AS "policyVersion", started_at AS "startedAt", expires_at AS "expiresAt"
-      FROM lesson_completion_attempts WHERE id = $1 AND user_id = $2 FOR UPDATE`, [attemptId, this.userId]);
-    return row ?? null;
+  // La cuenta ya esta bloqueada, asi que recibo y progreso no cambian bajo esta lectura.
+  async lockAttempt(attemptId: string): Promise<LockedLessonAttempt | null> {
+    const { rows: [row] } = await this.sql.query<LockedRow>({ name: 'lesson-attempt-lock', text: `SELECT
+      a.id, a.lesson_id AS "lessonId", a.exercise_version AS "exerciseVersion", a.policy_version AS "policyVersion",
+      a.started_at AS "startedAt", a.expires_at AS "expiresAt",
+      r.answers_hash AS "answersHash", r.confirmed_at AS "confirmedAt", r.score, r.xp_earned AS "xpEarned",
+      r.first_completion AS "firstCompletion", r.attempt_is_perfect AS "attemptIsPerfect",
+      r.best_score AS "receiptBestScore", r.times_completed AS "receiptTimesCompleted",
+      r.progress_is_perfect AS "progressIsPerfect",
+      p.is_completed AS "isCompleted", p.is_perfect AS "isPerfect", p.best_score AS "bestScore",
+      p.times_completed AS "timesCompleted"
+      FROM lesson_completion_attempts a
+      LEFT JOIN lesson_completion_receipts r ON r.attempt_id = a.id
+      LEFT JOIN lesson_completion_progress p ON p.user_id = a.user_id AND p.lesson_id = a.lesson_id
+      WHERE a.id = $1 AND a.user_id = $2 FOR UPDATE OF a`, values: [attemptId, this.userId] });
+    if (!row) return null;
+    return {
+      attempt: { id: row.id, lessonId: row.lessonId, exerciseVersion: row.exerciseVersion,
+        policyVersion: row.policyVersion, startedAt: row.startedAt, expiresAt: row.expiresAt },
+      receipt: row.answersHash === null ? null : { answersHash: row.answersHash, confirmedAt: row.confirmedAt,
+        score: row.score, xpEarned: row.xpEarned, firstCompletion: row.firstCompletion,
+        attemptIsPerfect: row.attemptIsPerfect, bestScore: row.receiptBestScore,
+        timesCompleted: row.receiptTimesCompleted, progressIsPerfect: row.progressIsPerfect },
+      progress: row.isCompleted === null ? null : { isCompleted: row.isCompleted, isPerfect: row.isPerfect,
+        bestScore: row.bestScore, timesCompleted: row.timesCompleted },
+    };
   }
 
-  async findReceipt(attemptId: string): Promise<StoredLessonReceipt | null> {
-    const { rows: [row] } = await this.sql.query<StoredLessonReceipt>(`SELECT r.answers_hash AS "answersHash",
-      r.confirmed_at AS "confirmedAt", r.score, r.xp_earned AS "xpEarned", r.first_completion AS "firstCompletion",
-      r.attempt_is_perfect AS "attemptIsPerfect", r.best_score AS "bestScore", r.times_completed AS "timesCompleted",
-      r.progress_is_perfect AS "progressIsPerfect" FROM lesson_completion_receipts r
-      JOIN lesson_completion_attempts a ON a.id = r.attempt_id WHERE r.attempt_id = $1 AND a.user_id = $2`,
-    [attemptId, this.userId]);
-    return row ?? null;
-  }
-
-  async findProgress(lessonId: number) {
-    const { rows: [row] } = await this.sql.query<{ isCompleted: boolean; isPerfect: boolean; bestScore: number; timesCompleted: number }>(`
-      SELECT is_completed AS "isCompleted", is_perfect AS "isPerfect", best_score AS "bestScore", times_completed AS "timesCompleted"
-      FROM lesson_completion_progress WHERE user_id = $1 AND lesson_id = $2`, [this.userId, lessonId]);
-    return row ?? null;
-  }
-
+  // Progreso, recibo y saldo en una sola sentencia: todo o nada, en un solo viaje.
   async saveCompletion(attempt: LessonAttempt, write: CompletionWrite): Promise<void> {
-    await this.sql.query(`INSERT INTO lesson_completion_progress
+    await this.balance.credit(write, { name: 'lesson-completion-save', sql: `WITH progress AS (
+      INSERT INTO lesson_completion_progress
       (user_id, lesson_id, is_completed, best_score, times_completed, progress_percent, last_completed_at, is_perfect)
-      VALUES ($1,$2,true,$3,$4,1,$5,$6) ON CONFLICT (user_id, lesson_id) DO UPDATE SET
+      VALUES ($1,$8,true,$9,$10,1,$7,$11) ON CONFLICT (user_id, lesson_id) DO UPDATE SET
         is_completed = true, best_score = EXCLUDED.best_score, times_completed = EXCLUDED.times_completed,
-        progress_percent = 1, last_completed_at = EXCLUDED.last_completed_at, is_perfect = EXCLUDED.is_perfect`,
-    [this.userId, attempt.lessonId, write.bestScore, write.timesCompleted, write.confirmedAt, write.progressIsPerfect]);
-    await this.balance.credit(write);
-    await this.sql.query(`INSERT INTO lesson_completion_receipts
+        progress_percent = 1, last_completed_at = EXCLUDED.last_completed_at, is_perfect = EXCLUDED.is_perfect
+    ), receipt AS (
+      INSERT INTO lesson_completion_receipts
       (attempt_id, answers_hash, confirmed_at, score, xp_earned, first_completion, attempt_is_perfect,
-        best_score, times_completed, progress_is_perfect) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-    [attempt.id, write.answersHash, write.confirmedAt, write.score, write.xpEarned, write.firstCompletion,
-      write.attemptIsPerfect, write.bestScore, write.timesCompleted, write.progressIsPerfect]);
+        best_score, times_completed, progress_is_perfect) VALUES ($12,$13,$7,$14,$15,$16,$17,$9,$10,$11)
+    )`, values: [attempt.lessonId, write.bestScore, write.timesCompleted, write.progressIsPerfect, attempt.id,
+      write.answersHash, write.score, write.xpEarned, write.firstCompletion, write.attemptIsPerfect] });
   }
 }
 
