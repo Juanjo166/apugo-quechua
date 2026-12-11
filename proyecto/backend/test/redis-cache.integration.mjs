@@ -40,6 +40,12 @@ test('RedisSharedCache: valores, hash con TTL, invalidacion y fail-open', async 
       // El segundo campo no extendio el TTL del hash.
       assert.equal(await cache.hashGet(`${prefix}:h`, 'all:50'), null);
       await cache.hashSet(`${prefix}:h`, 'x', 'c', 10_000);
+      await cache.expireWithin(`${prefix}:h`, 100);
+      await cache.expireWithin(`${prefix}:h`, 60_000); // Nunca alarga la vida.
+      assert.equal(await cache.hashGet(`${prefix}:h`, 'x'), 'c');
+      await sleep(250);
+      assert.equal(await cache.hashGet(`${prefix}:h`, 'x'), null);
+      await cache.hashSet(`${prefix}:h`, 'x', 'c', 10_000);
       await cache.delete(`${prefix}:h`);
       assert.equal(await cache.hashGet(`${prefix}:h`, 'x'), null);
     });

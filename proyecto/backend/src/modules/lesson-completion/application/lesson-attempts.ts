@@ -53,13 +53,18 @@ export interface CompletionWrite extends StoredLessonReceipt {
   readonly perfectLessonsEarned: number;
 }
 
+/** Intento bloqueado junto con todo lo que hace falta para confirmarlo. */
+export interface LockedLessonAttempt {
+  readonly attempt: LessonAttempt;
+  readonly receipt: StoredLessonReceipt | null;
+  readonly progress: ProgressBeforeCompletion | null;
+}
+
 export interface LessonCompletionTransaction {
   readonly streak: number;
   readonly lastActivityAt: Date | null;
   insertAttempt(attempt: LessonAttempt): Promise<void>;
-  lockAttempt(attemptId: string): Promise<LessonAttempt | null>;
-  findReceipt(attemptId: string): Promise<StoredLessonReceipt | null>;
-  findProgress(lessonId: number): Promise<ProgressBeforeCompletion | null>;
+  lockAttempt(attemptId: string): Promise<LockedLessonAttempt | null>;
   saveCompletion(attempt: LessonAttempt, completion: CompletionWrite): Promise<void>;
 }
 
@@ -178,9 +183,9 @@ export class LessonAttempts {
     const answersHash = createHash('sha256').update(JSON.stringify(submission)).digest();
     return this.store.forAccount(verifiedUid, async tx => {
       if (uuid.exec(attemptId)?.[0] !== attemptId) throw new LessonAttemptRejected('attempt_not_found');
-      const attempt = await tx.lockAttempt(attemptId);
-      if (!attempt) throw new LessonAttemptRejected('attempt_not_found');
-      const receipt = await tx.findReceipt(attempt.id);
+      const locked = await tx.lockAttempt(attemptId);
+      if (!locked) throw new LessonAttemptRejected('attempt_not_found');
+      const { attempt, receipt, progress } = locked;
       if (receipt) {
         if (!receipt.answersHash.equals(answersHash)) throw new LessonAttemptRejected('attempt_conflict');
         return receiptResponse(attempt, receipt);
@@ -191,7 +196,7 @@ export class LessonAttempts {
       const definition = this.grader.findVersion(attempt.lessonId, attempt.exerciseVersion);
       if (!definition || definition.policyVersion !== attempt.policyVersion) throw new LessonCompletionUnavailable();
       const { score, isPerfect } = this.grader.grade(definition, submission);
-      const prior = await tx.findProgress(attempt.lessonId) ??
+      const prior = progress ??
         { isCompleted: false, isPerfect: false, bestScore: 0, timesCompleted: 0 };
       const rewards = lessonRewardDelta(score, isPerfect, prior);
       const { weekKey, streak } = lessonActivityCalendar(confirmedAt, tx.lastActivityAt, tx.streak);

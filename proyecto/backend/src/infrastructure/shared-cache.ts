@@ -12,6 +12,8 @@ export interface SharedCache {
   set(key: string, value: string, ttlMs: number): Promise<void>;
   hashGet(key: string, field: string): Promise<string | null>;
   hashSet(key: string, field: string, value: string, ttlMs: number): Promise<void>;
+  /** Acorta la vida de la clave a `ttlMs` como maximo; nunca la alarga. */
+  expireWithin(key: string, ttlMs: number): Promise<void>;
   delete(key: string): Promise<void>;
 }
 
@@ -77,6 +79,10 @@ export class RedisSharedCache implements SharedCache {
     }, null);
   }
 
+  async expireWithin(key: string, ttlMs: number) {
+    await this.run(() => this.client.pExpire(key, ttlMs, 'LT'), null);
+  }
+
   async delete(key: string) {
     await this.run(() => this.client.del(key), null);
   }
@@ -138,6 +144,14 @@ export class MemorySharedCache implements SharedCache {
       this.hashes.set(key, entry);
     }
     entry.fields.set(field, value);
+  }
+
+  async expireWithin(key: string, ttlMs: number) {
+    if (this.failing) return;
+    const expiresAt = this.now() + ttlMs;
+    for (const entry of [this.values.get(key), this.hashes.get(key)]) {
+      if (entry) entry.expiresAt = Math.min(entry.expiresAt, expiresAt);
+    }
   }
 
   async delete(key: string) {

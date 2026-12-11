@@ -3,15 +3,21 @@ import execution from 'k6/execution';
 import http from 'k6/http';
 import { Counter, Rate, Trend } from 'k6/metrics';
 
-// Sprint 3 · escalabilidad de escritura (criterios 8 y 9). Solo contra el
-// laboratorio local (backend/test/write-scale-lab.manual.mjs), nunca produccion:
-// cada iteracion escribe XP en PostgreSQL.
-if (__ENV.APUGO_CONFIRM_LOCAL_LOAD !== 'write-scale') {
-  throw new Error('Este ensayo requiere APUGO_CONFIRM_LOCAL_LOAD=write-scale.');
+// Escalabilidad de escritura (criterios 8 y 9): cada iteracion guarda XP en
+// PostgreSQL. Solo contra laboratorios con cuentas sinteticas, nunca produccion:
+//   write-scale      local, backend/test/write-scale-lab.manual.mjs
+//   write-scale-aws  balanceador interno de infra/aws/lab
+const confirm = __ENV.APUGO_CONFIRM_LOCAL_LOAD;
+const allowed = {
+  'write-scale': /^http:\/\/(127\.0\.0\.1|host\.docker\.internal):3190$/,
+  'write-scale-aws': /^http:\/\/internal-apugo-writelab-\d+\.us-east-2\.elb\.amazonaws\.com$/,
+}[confirm];
+if (!allowed) {
+  throw new Error('Este ensayo requiere APUGO_CONFIRM_LOCAL_LOAD=write-scale o write-scale-aws.');
 }
 const origin = __ENV.APUGO_WRITE_TARGET ?? 'http://127.0.0.1:3190';
-if (!/^http:\/\/(127\.0\.0\.1|host\.docker\.internal):3190$/.test(origin)) {
-  throw new Error('APUGO_WRITE_TARGET debe ser el laboratorio local (puerto 3190).');
+if (!allowed.test(origin)) {
+  throw new Error('APUGO_WRITE_TARGET debe ser un laboratorio de escritura.');
 }
 const api = `${origin}/api/v1`;
 const profile = __ENV.APUGO_K6_PROFILE === 'smoke' ? 'smoke' : 'full';
