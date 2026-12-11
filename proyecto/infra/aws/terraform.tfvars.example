@@ -1,0 +1,2 @@
+# Copiar a terraform.tfvars (ignorado por Git). Sin secretos.
+alert_email = "correo@ejemplo.com"

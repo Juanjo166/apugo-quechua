@@ -107,7 +107,7 @@ jobs:
       - name: Unit and OpenAPI tests
         run: npm test
       - name: Tutor proxy privacy and provider failure tests
-        run: node --test ../api/*.test.js
+        run: node --test ../api/*.test.js ../infra/aws/lambda/*.test.js
       - name: Jest and Sprint 2 coverage
         run: npm run test:coverage
       - name: Upload Sprint 2 coverage report

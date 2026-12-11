@@ -1,0 +1,146 @@
+name: ApuGO deploy AWS
+
+# Publica la API (ECS Fargate) y Flutter Web (S3 + CloudFront) en AWS.
+# La infraestructura se define en proyecto/infra/aws. El despliegue automatico
+# solo corre si la variable del repositorio AWS_DEPLOY_ENABLED vale "true".
+on:
+  workflow_run:
+    workflows: ['ApuGO CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # credenciales temporales de AWS (OIDC), sin claves guardadas
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-2
+  COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+  APP_URL: https://aws.apugo.lat
+  API_URL: https://api-aws.apugo.lat
+  FLUTTER_VERSION: '3.41.4'
+  FLUTTER_REVISION: ff37bef603469fb030f2b72995ab929ccfc227f0
+
+jobs:
+  deploy:
+    name: Deploy API and web to AWS
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (vars.AWS_DEPLOY_ENABLED == 'true' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment:
+      name: aws
+      url: https://aws.apugo.lat
+    steps:
+      - name: Checkout the commit that passed CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+
+      - name: Install pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Build Flutter Web
+        working-directory: proyecto
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build web --release --no-pub --dart-define=API_BASE_URL="$API_URL"
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Build and push the API image
+        env:
+          ECR: ${{ vars.AWS_ECR }}
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR%%/*}"
+          docker build -t "$ECR:$COMMIT" proyecto/backend
+          docker push "$ECR:$COMMIT"
+
+      - name: Register the new API version
+        id: task
+        env:
+          ECR: ${{ vars.AWS_ECR }}
+        run: |
+          aws ecs describe-task-definition --task-definition apugo-api --query taskDefinition |
+            jq --arg image "$ECR:$COMMIT" '.containerDefinitions[0].image = $image |
+              del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                  .compatibilities, .registeredAt, .registeredBy)' > task.json
+          arn=$(aws ecs register-task-definition --cli-input-json file://task.json \
+            --query taskDefinition.taskDefinitionArn --output text)
+          echo "arn=$arn" >> "$GITHUB_OUTPUT"
+
+      - name: Run database migrations
+        env:
+          TASK: ${{ steps.task.outputs.arn }}
+          NETWORK: awsvpcConfiguration={subnets=[${{ vars.AWS_SUBNETS }}],securityGroups=[${{ vars.AWS_API_SG }}],assignPublicIp=ENABLED}
+        run: |
+          run=$(aws ecs run-task --cluster apugo --launch-type FARGATE \
+            --task-definition "$TASK" --network-configuration "$NETWORK" \
+            --overrides '{"containerOverrides":[{"name":"api","command":["node","dist/migrate.js"]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster apugo --tasks "$run"
+          code=$(aws ecs describe-tasks --cluster apugo --tasks "$run" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          if [ "$code" != 0 ]; then
+            echo '::error::Las migraciones fallaron; la version publicada no cambia.'
+            exit 1
+          fi
+
+      - name: Publish the API
+        env:
+          TASK: ${{ steps.task.outputs.arn }}
+        run: |
+          current=$(aws ecs describe-services --cluster apugo --services apugo-api \
+            --query 'services[0].desiredCount' --output text)
+          count=$(( current > 2 ? current : 2 ))
+          aws ecs update-service --cluster apugo --service apugo-api \
+            --task-definition "$TASK" --desired-count "$count" --query service.status
+          aws ecs wait services-stable --cluster apugo --services apugo-api
+          # Si el circuit breaker revirtio la version, el servicio queda estable
+          # con la anterior: eso cuenta como fallo.
+          live=$(aws ecs describe-services --cluster apugo --services apugo-api \
+            --query 'services[0].taskDefinition' --output text)
+          test "$live" = "$TASK"
+
+      - name: Publish Flutter Web
+        working-directory: proyecto/build/web
+        env:
+          BUCKET: s3://${{ vars.AWS_WEB_BUCKET }}
+        run: |
+          aws s3 sync . "$BUCKET" --delete --only-show-errors \
+            --cache-control 'public, max-age=0, must-revalidate'
+          for dir in assets/assets assets/fonts icons; do
+            aws s3 cp "$dir" "$BUCKET/$dir" --recursive --only-show-errors \
+              --cache-control 'public, max-age=86400, stale-while-revalidate=604800'
+          done
+          aws cloudfront create-invalidation --paths '/*' \
+            --distribution-id '${{ vars.AWS_CLOUDFRONT_ID }}' --query Invalidation.Status
+
+      - name: Smoke test
+        run: |
+          try() { curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$@"; }
+          try "$API_URL/health/ready"
+          try -o /dev/null "$API_URL/api/v1/catalog/lessons"
+          try -o /dev/null "$APP_URL/"
+          try -o main.dart.js "$APP_URL/main.dart.js"
+          grep -q "$API_URL" main.dart.js
+          echo "- AWS: \`$COMMIT\` publicado en $APP_URL" >> "$GITHUB_STEP_SUMMARY"
