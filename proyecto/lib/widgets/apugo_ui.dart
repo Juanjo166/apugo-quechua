@@ -349,6 +349,7 @@ class _ApuPressableState extends State<ApuPressable> {
     final down = _pressed ? widget.depth - 1 : 0.0;
     // Rol de botón para lectores de pantalla cuando es tocable.
     return Semantics(
+        container: true,
         button: widget.onTap != null,
         child: MouseRegion(
           cursor: widget.onTap == null

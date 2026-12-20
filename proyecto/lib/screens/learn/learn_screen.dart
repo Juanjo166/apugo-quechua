@@ -283,6 +283,7 @@ class _LearnScreenState extends State<LearnScreen>
 
     final banner = Semantics(
         container: true,
+        explicitChildNodes: true,
         label: 'Curso de Quechua',
         child: Container(
           decoration: BoxDecoration(
@@ -403,6 +404,7 @@ class _LearnScreenState extends State<LearnScreen>
   Widget _bannerButton(CatalogLesson lesson, Color color, Color depth) {
     // El lector de pantalla anuncia a qué lección lleva el botón.
     return Semantics(
+        container: true,
         button: true,
         label: 'Siguiente lección ${lesson.title}',
         onTap: () => _openLesson(lesson.id, color),
@@ -435,6 +437,7 @@ class _LearnScreenState extends State<LearnScreen>
       // La lista ya tiene margen lateral: así alinea con el encabezado.
       padding: EdgeInsets.zero,
       child: Semantics(
+        container: true,
         button: true,
         label: 'Diálogos. Practica conversaciones reales',
         child: ApuPressable(
