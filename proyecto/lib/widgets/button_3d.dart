@@ -127,6 +127,7 @@ class _Button3DState extends State<Button3D> {
                         Flexible(
                           child: Text(
                             widget.text.toUpperCase(),
+                            semanticsLabel: widget.text,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppFonts.button.copyWith(color: foreground),

@@ -436,6 +436,7 @@ class _DialogueScreenState extends State<DialogueScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name.toUpperCase(),
+                    semanticsLabel: name,
                     style: AppFonts.caps.copyWith(
                         fontSize: 11,
                         color: context.isDark

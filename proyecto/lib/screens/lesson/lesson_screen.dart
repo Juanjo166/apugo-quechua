@@ -423,6 +423,7 @@ class _LessonScreenState extends State<LessonScreen>
                         const SizedBox(height: 8),
                         Text(
                           _exerciseLabel(q).toUpperCase(),
+                          semanticsLabel: _exerciseLabel(q),
                           style: AppFonts.caps.copyWith(
                             color: context.primaryAction,
                           ),

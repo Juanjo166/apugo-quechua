@@ -157,6 +157,7 @@ class ExerciseTag extends StatelessWidget {
         const SizedBox(width: 6),
         Flexible(
           child: Text(label.toUpperCase(),
+              semanticsLabel: label,
               overflow: TextOverflow.ellipsis,
               style: AppFonts.caps.copyWith(fontSize: 12, color: fg)),
         ),
@@ -694,6 +695,7 @@ class ResultStatCard extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(s.label.toUpperCase(),
+                semanticsLabel: s.label,
                 maxLines: 1,
                 style:
                     AppFonts.caps.copyWith(fontSize: 11, color: Colors.white)),

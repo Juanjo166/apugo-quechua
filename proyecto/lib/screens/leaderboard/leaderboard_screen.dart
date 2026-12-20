@@ -113,8 +113,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                   dividerColor: context.borderColor,
                   dividerHeight: 2,
                   tabs: const [
-                    Tab(text: 'ESTA SEMANA'),
-                    Tab(text: 'TODOS'),
+                    Tab(
+                        child:
+                            Text('ESTA SEMANA', semanticsLabel: 'Esta semana')),
+                    Tab(child: Text('TODOS', semanticsLabel: 'Todos')),
                   ],
                 ),
               ],
@@ -242,7 +244,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isMe ? 'Tú' : displayName,
+                  isMe ? '$displayName (Tú)' : displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(

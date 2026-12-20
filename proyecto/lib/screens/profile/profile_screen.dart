@@ -331,46 +331,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final text = Theme.of(context).textTheme;
     // La racha va destacada con relleno de color, como el contador principal.
     final fg = featured ? Colors.white : context.textPrimary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: featured ? color : context.cardColor,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(
-            color: featured ? AppColors.depth(color) : context.borderColor,
-            width: 2),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: featured ? Colors.white : color, size: 30),
-          const SizedBox(width: AppSpacing.sm + 4),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    style: text.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700, color: fg),
-                  ),
-                ),
-                Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(
-                        color: featured
-                            ? Colors.white.withValues(alpha: 0.9)
-                            : context.textSecondary)),
-              ],
-            ),
+    // Se lee como una sola frase, p. ej. «210 XP totales».
+    return Semantics(
+        container: true,
+        label: '$value $label',
+        excludeSemantics: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: featured ? color : context.cardColor,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            border: Border.all(
+                color: featured ? AppColors.depth(color) : context.borderColor,
+                width: 2),
           ),
-        ],
-      ),
-    );
+          child: Row(
+            children: [
+              Icon(icon, color: featured ? Colors.white : color, size: 30),
+              const SizedBox(width: AppSpacing.sm + 4),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        style: text.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700, color: fg),
+                      ),
+                    ),
+                    Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                            color: featured
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : context.textSecondary)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ));
   }
 
   Widget _buildLevelCard(UserProgress? progress) {

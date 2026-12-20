@@ -476,6 +476,7 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
               label.toUpperCase(),
+              semanticsLabel: label,
               textAlign: TextAlign.center,
               style: AppFonts.caps.copyWith(
                 color: selected ? context.primaryAction : context.textSecondary,

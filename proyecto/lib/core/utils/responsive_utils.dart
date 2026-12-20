@@ -504,6 +504,7 @@ class _SidebarItemState extends State<_SidebarItem> {
                 Flexible(
                   child: Text(
                     widget.label.toUpperCase(),
+                    semanticsLabel: widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.caps.copyWith(

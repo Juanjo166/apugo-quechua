@@ -558,6 +558,7 @@ class _HeadingBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(subtitle.toUpperCase(),
+                  semanticsLabel: subtitle,
                   style: AppFonts.caps.copyWith(
                       fontSize: 12,
                       color: Colors.white.withValues(alpha: 0.85))),

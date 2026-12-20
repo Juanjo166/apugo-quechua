@@ -281,82 +281,86 @@ class _LearnScreenState extends State<LearnScreen>
         ? 'Unidad ${nextLesson.unit} · Lección ${nextLesson.id}'
         : 'Curso completado';
 
-    final banner = Container(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        boxShadow: [BoxShadow(color: depth, offset: const Offset(0, 4))],
-      ),
-      padding: EdgeInsets.fromLTRB(
-          isCompact ? 16 : 20, isCompact ? 14 : 18, isCompact ? 16 : 20, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+    final banner = Semantics(
+        container: true,
+        label: 'Curso de Quechua',
+        child: Container(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            boxShadow: [BoxShadow(color: depth, offset: const Offset(0, 4))],
+          ),
+          padding: EdgeInsets.fromLTRB(isCompact ? 16 : 20, isCompact ? 14 : 18,
+              isCompact ? 16 : 20, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(kicker.toUpperCase(),
-                        style: AppFonts.caps.copyWith(
-                            color: Colors.white.withValues(alpha: 0.82))),
-                    const SizedBox(height: 4),
-                    Text(
-                      nextLesson?.title ?? '¡Allinmi! Terminaste el camino',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: isCompact ? 21 : 24),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(kicker.toUpperCase(),
+                            semanticsLabel: kicker,
+                            style: AppFonts.caps.copyWith(
+                                color: Colors.white.withValues(alpha: 0.82))),
+                        const SizedBox(height: 4),
+                        Text(
+                          nextLesson?.title ?? '¡Allinmi! Terminaste el camino',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium
+                              ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: isCompact ? 21 : 24),
+                        ),
+                      ],
                     ),
+                  ),
+                  if (!isCompact && nextLesson != null) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    _bannerButton(nextLesson, color, depth),
                   ],
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    child: LinearProgressIndicator(
+                      value: progressPercent.clamp(0.0, 1.0),
+                      minHeight: 10,
+                      backgroundColor: depth.withValues(alpha: 0.55),
+                      valueColor: const AlwaysStoppedAnimation(Colors.white),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text('${(progressPercent * 100).round()}%',
+                    style: AppFonts.caps.copyWith(color: Colors.white)),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                '$completedLessons de $totalLessons lecciones completadas',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
                 ),
               ),
-              if (!isCompact && nextLesson != null) ...[
-                const SizedBox(width: AppSpacing.md),
+              if (isCompact && nextLesson != null) ...[
+                const SizedBox(height: 14),
                 _bannerButton(nextLesson, color, depth),
               ],
             ],
           ),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadii.full),
-                child: LinearProgressIndicator(
-                  value: progressPercent.clamp(0.0, 1.0),
-                  minHeight: 10,
-                  backgroundColor: depth.withValues(alpha: 0.55),
-                  valueColor: const AlwaysStoppedAnimation(Colors.white),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text('${(progressPercent * 100).round()}%',
-                style: AppFonts.caps.copyWith(color: Colors.white)),
-          ]),
-          const SizedBox(height: 6),
-          Text(
-            '$completedLessons de $totalLessons lecciones completadas',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.9),
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-          if (isCompact && nextLesson != null) ...[
-            const SizedBox(height: 14),
-            _bannerButton(nextLesson, color, depth),
-          ],
-        ],
-      ),
-    );
+        ));
 
     return SafeArea(
       bottom: false,
@@ -397,22 +401,29 @@ class _LearnScreenState extends State<LearnScreen>
 
   /// Botón del encabezado: mismo color de la unidad con borde más oscuro.
   Widget _bannerButton(CatalogLesson lesson, Color color, Color depth) {
-    return ApuPressable(
-      onTap: () => _openLesson(lesson.id, color),
-      color: color,
-      borderColor: depth,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
-          const SizedBox(width: 6),
-          Text('CONTINUAR',
-              style: AppFonts.button.copyWith(color: Colors.white)),
-        ],
-      ),
-    );
+    // El lector de pantalla anuncia a qué lección lleva el botón.
+    return Semantics(
+        button: true,
+        label: 'Siguiente lección ${lesson.title}',
+        onTap: () => _openLesson(lesson.id, color),
+        excludeSemantics: true,
+        child: ApuPressable(
+          onTap: () => _openLesson(lesson.id, color),
+          color: color,
+          borderColor: depth,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.play_arrow_rounded,
+                  color: Colors.white, size: 22),
+              const SizedBox(width: 6),
+              Text('CONTINUAR',
+                  style: AppFonts.button.copyWith(color: Colors.white)),
+            ],
+          ),
+        ));
   }
 
   /// Acceso a Diálogos (en Android no hay barra lateral): tarjeta verde

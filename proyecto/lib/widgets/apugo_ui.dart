@@ -262,6 +262,7 @@ class ApuCapsLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text.toUpperCase(),
+        semanticsLabel: text,
         style: AppFonts.caps.copyWith(color: color ?? context.textSecondary),
       );
 }
@@ -346,37 +347,41 @@ class _ApuPressableState extends State<ApuPressable> {
     final fill = widget.color ??
         (_hover && widget.onTap != null ? context.subtleBg : context.cardColor);
     final down = _pressed ? widget.depth - 1 : 0.0;
-    return MouseRegion(
-      cursor:
-          widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onTapDown: (_) => _press(true),
-        onTapUp: (_) => _press(false),
-        onTapCancel: () => _press(false),
-        child: Padding(
-          padding: EdgeInsets.only(top: down),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 70),
-            padding: widget.padding,
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(widget.radius),
-              border: Border(
-                top: BorderSide(color: border, width: 2),
-                left: BorderSide(color: border, width: 2),
-                right: BorderSide(color: border, width: 2),
-                bottom:
-                    BorderSide(color: border, width: 2 + widget.depth - down),
+    // Rol de botón para lectores de pantalla cuando es tocable.
+    return Semantics(
+        button: widget.onTap != null,
+        child: MouseRegion(
+          cursor: widget.onTap == null
+              ? MouseCursor.defer
+              : SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            onTapDown: (_) => _press(true),
+            onTapUp: (_) => _press(false),
+            onTapCancel: () => _press(false),
+            child: Padding(
+              padding: EdgeInsets.only(top: down),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 70),
+                padding: widget.padding,
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: BorderRadius.circular(widget.radius),
+                  border: Border(
+                    top: BorderSide(color: border, width: 2),
+                    left: BorderSide(color: border, width: 2),
+                    right: BorderSide(color: border, width: 2),
+                    bottom: BorderSide(
+                        color: border, width: 2 + widget.depth - down),
+                  ),
+                ),
+                child: widget.child,
               ),
             ),
-            child: widget.child,
           ),
-        ),
-      ),
-    );
+        ));
   }
 }
