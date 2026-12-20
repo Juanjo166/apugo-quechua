@@ -68,6 +68,17 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
 
   static const _gold = Color(0xFFE8A317);
 
+  String get _summary {
+    final pct = widget.totalQuestions == 0
+        ? 0
+        : (widget.correctAnswers / widget.totalQuestions * 100).round();
+    final title =
+        widget.isPerfect ? '¡Lección perfecta!' : '¡Lección completada!';
+    return '$title ${widget.lessonTitle}. +${widget.xpEarned} XP, '
+        '${widget.correctAnswers}/${widget.totalQuestions} correctas, '
+        '$pct% de precisión.';
+  }
+
   Color get _accent => widget.isPerfect ? _gold : AppColors.success;
 
   int get _starsEarned {
@@ -106,146 +117,164 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Spacer(),
-                            // Icono de celebración
-                            FadeSlideAnimation(
-                              delay: 0,
-                              child: Container(
-                                width: 128,
-                                height: 128,
-                                margin: const EdgeInsets.only(bottom: 8),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color.lerp(_accent, Colors.white, 0.25)!,
-                                      _accent,
-                                    ],
-                                  ),
-                                  border:
-                                      Border.all(color: Colors.white, width: 5),
-                                  boxShadow: [
-                                    BoxShadow(
-                                        color: AppColors.depth(_accent),
-                                        offset: const Offset(0, 8)),
-                                  ],
-                                ),
-                                child: Icon(
-                                  widget.isPerfect
-                                      ? Icons.emoji_events_rounded
-                                      : Icons.check_rounded,
-                                  size: 72,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 32),
-
-                            // Título
-                            FadeSlideAnimation(
-                              delay: 1,
-                              child: Text(
-                                widget.isPerfect
-                                    ? '¡Lección perfecta!'
-                                    : '¡Lección completada!',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: context.isDark
-                                            ? Color.lerp(
-                                                _accent, Colors.white, 0.3)
-                                            : AppColors.depth(_accent)),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-
-                            FadeSlideAnimation(
-                              delay: 2,
-                              child: Text(
-                                widget.lessonTitle,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: context.textSecondary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 40),
-
-                            // Estrellas
-                            FadeSlideAnimation(
-                              delay: 3,
-                              child: AnimatedBuilder(
-                                animation: _starAnimation,
-                                builder: (context, child) {
-                                  return Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: List.generate(3, (index) {
-                                      final isEarned = index < _starsEarned;
-                                      final delay = index * 0.2;
-                                      final progress =
-                                          ((_starAnimation.value - delay) / 0.6)
-                                              .clamp(0.0, 1.0);
-
-                                      return Transform.scale(
-                                        scale: isEarned ? progress : 0.8,
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8),
-                                          child: Icon(
-                                            Icons.star_rounded,
-                                            size: index == 1 ? 80 : 60,
-                                            color: isEarned
-                                                ? _gold
-                                                : (context.isDark
-                                                    ? AppColors
-                                                        .darkSurfaceHighest
-                                                    : AppColors
-                                                        .lightSurfaceHighest),
-                                          ),
+                            // Un solo resumen para lectores de pantalla en vez
+                            // de leer medalla, estrellas y tarjetas por separado.
+                            Semantics(
+                              container: true,
+                              excludeSemantics: true,
+                              label: _summary,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Icono de celebración
+                                  FadeSlideAnimation(
+                                    delay: 0,
+                                    child: Container(
+                                      width: 128,
+                                      height: 128,
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Color.lerp(
+                                                _accent, Colors.white, 0.25)!,
+                                            _accent,
+                                          ],
                                         ),
-                                      );
-                                    }),
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(height: 40),
+                                        border: Border.all(
+                                            color: Colors.white, width: 5),
+                                        boxShadow: [
+                                          BoxShadow(
+                                              color: AppColors.depth(_accent),
+                                              offset: const Offset(0, 8)),
+                                        ],
+                                      ),
+                                      child: Icon(
+                                        widget.isPerfect
+                                            ? Icons.emoji_events_rounded
+                                            : Icons.check_rounded,
+                                        size: 72,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 32),
 
-                            // Stats
-                            FadeSlideAnimation(
-                              delay: 4,
-                              child: Row(children: [
-                                Expanded(
-                                  child: ResultStatCard(
-                                      stat: ResultStat(
-                                          Icons.bolt_rounded,
-                                          '+${widget.xpEarned}',
-                                          'XP total',
-                                          _gold)),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: ResultStatCard(
-                                      stat: ResultStat(
-                                          Icons.check_circle_rounded,
-                                          '${widget.correctAnswers}/${widget.totalQuestions}',
-                                          'Correctas',
-                                          AppColors.success)),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: ResultStatCard(
-                                      stat: ResultStat(
-                                          Icons.track_changes_rounded,
-                                          '${(widget.correctAnswers / widget.totalQuestions * 100).round()}%',
-                                          'Precisión',
-                                          AppColors.primary)),
-                                ),
-                              ]),
+                                  // Título
+                                  FadeSlideAnimation(
+                                    delay: 1,
+                                    child: Text(
+                                      widget.isPerfect
+                                          ? '¡Lección perfecta!'
+                                          : '¡Lección completada!',
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: context.isDark
+                                                  ? Color.lerp(_accent,
+                                                      Colors.white, 0.3)
+                                                  : AppColors.depth(_accent)),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+
+                                  FadeSlideAnimation(
+                                    delay: 2,
+                                    child: Text(
+                                      widget.lessonTitle,
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: context.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 40),
+
+                                  // Estrellas
+                                  FadeSlideAnimation(
+                                    delay: 3,
+                                    child: AnimatedBuilder(
+                                      animation: _starAnimation,
+                                      builder: (context, child) {
+                                        return Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: List.generate(3, (index) {
+                                            final isEarned =
+                                                index < _starsEarned;
+                                            final delay = index * 0.2;
+                                            final progress =
+                                                ((_starAnimation.value -
+                                                            delay) /
+                                                        0.6)
+                                                    .clamp(0.0, 1.0);
+
+                                            return Transform.scale(
+                                              scale: isEarned ? progress : 0.8,
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 8),
+                                                child: Icon(
+                                                  Icons.star_rounded,
+                                                  size: index == 1 ? 80 : 60,
+                                                  color: isEarned
+                                                      ? _gold
+                                                      : (context.isDark
+                                                          ? AppColors
+                                                              .darkSurfaceHighest
+                                                          : AppColors
+                                                              .lightSurfaceHighest),
+                                                ),
+                                              ),
+                                            );
+                                          }),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(height: 40),
+
+                                  // Stats
+                                  FadeSlideAnimation(
+                                    delay: 4,
+                                    child: Row(children: [
+                                      Expanded(
+                                        child: ResultStatCard(
+                                            stat: ResultStat(
+                                                Icons.bolt_rounded,
+                                                '+${widget.xpEarned}',
+                                                'XP total',
+                                                _gold)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: ResultStatCard(
+                                            stat: ResultStat(
+                                                Icons.check_circle_rounded,
+                                                '${widget.correctAnswers}/${widget.totalQuestions}',
+                                                'Correctas',
+                                                AppColors.success)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: ResultStatCard(
+                                            stat: ResultStat(
+                                                Icons.track_changes_rounded,
+                                                '${(widget.correctAnswers / widget.totalQuestions * 100).round()}%',
+                                                'Precisión',
+                                                AppColors.primary)),
+                                      ),
+                                    ]),
+                                  ),
+                                ],
+                              ),
                             ),
 
                             const Spacer(),

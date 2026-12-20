@@ -281,11 +281,12 @@ class ExerciseOption extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: border, width: 2),
             ),
-            child: Text('$number',
-                style: AppFonts.caps.copyWith(
-                    color: state == OptionState.idle
-                        ? context.textSecondary
-                        : fg)),
+            child: ExcludeSemantics(
+                child: Text('$number',
+                    style: AppFonts.caps.copyWith(
+                        color: state == OptionState.idle
+                            ? context.textSecondary
+                            : fg))),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -349,8 +350,9 @@ class ExerciseChoiceCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: context.borderColor, width: 2),
           ),
-          child: Text('$number',
-              style: AppFonts.caps.copyWith(color: context.textSecondary)),
+          child: ExcludeSemantics(
+              child: Text('$number',
+                  style: AppFonts.caps.copyWith(color: context.textSecondary))),
         ),
         const SizedBox(width: 14),
         Expanded(

@@ -541,11 +541,12 @@ class _LessonScreenState extends State<LessonScreen>
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: borderColor, width: 2),
             ),
-            child: Text('$number',
-                style: AppFonts.caps.copyWith(
-                    color: isSelected || (showResult && isCorrect)
-                        ? textColor
-                        : context.textSecondary)),
+            child: ExcludeSemantics(
+                child: Text('$number',
+                    style: AppFonts.caps.copyWith(
+                        color: isSelected || (showResult && isCorrect)
+                            ? textColor
+                            : context.textSecondary))),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -583,7 +584,7 @@ class _LessonScreenState extends State<LessonScreen>
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: optionContent,
+      child: Semantics(selected: isSelected, child: optionContent),
     );
   }
 
