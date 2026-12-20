@@ -94,35 +94,30 @@ class _HomeScreenState extends State<HomeScreen> {
     final isVeryCompact = screenWidth < 370;
 
     return Scaffold(
-      body: _MobileHomePages(
-        selectedIndex: _selectedIndex,
-        pages: pages,
+      // De borde a borde en Android: el contenido se detiene bajo la barra
+      // de estado para que al desplazarse no quede debajo del reloj.
+      body: SafeArea(
+        bottom: false,
+        child: _MobileHomePages(
+          selectedIndex: _selectedIndex,
+          pages: pages,
+        ),
       ),
       // Flutter lo eleva automáticamente por encima de la barra inferior.
       floatingActionButton: const ChatbotFab(),
-      bottomNavigationBar: SafeArea(
-        minimum: EdgeInsets.fromLTRB(
-          isCompact ? 10 : 14,
-          0,
-          isCompact ? 10 : 14,
-          isCompact ? 10 : 14,
-        ),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 6 : 10,
-            vertical: isCompact ? 7 : 10,
+      // Barra inferior plana con borde superior de 2 px.
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: navBarColor,
+          border: Border(
+            top: BorderSide(color: context.borderColor, width: 2),
           ),
-          decoration: BoxDecoration(
-            color: navBarColor,
-            borderRadius: BorderRadius.circular(isCompact ? 24 : 28),
-            border: Border.all(color: context.borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
+        ),
+        child: SafeArea(
+          top: false,
+          minimum: EdgeInsets.symmetric(
+            horizontal: isCompact ? 6 : 10,
+            vertical: isCompact ? 6 : 8,
           ),
           child: Row(
             children: [
@@ -130,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Expanded(
                   child: _NavBarItem(
                     icon: appNavItems[index].icon,
+                    color: appNavItems[index].color,
                     label: appNavItems[index].label,
                     isSelected: _selectedIndex == index,
                     compact: isCompact,
@@ -166,11 +162,9 @@ class _MobileHomePagesState extends State<_MobileHomePages> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedIndex != widget.selectedIndex &&
         _controller.hasClients) {
-      _controller.animateToPage(
-        widget.selectedIndex,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
+      // Salto directo: animar recorrería y construiría las pestañas
+      // intermedias, lo que en Android se nota lento.
+      _controller.jumpToPage(widget.selectedIndex);
     }
   }
 
@@ -190,6 +184,7 @@ class _MobileHomePagesState extends State<_MobileHomePages> {
 
 class _NavBarItem extends StatefulWidget {
   final IconData icon;
+  final Color color;
   final String label;
   final bool isSelected;
   final bool compact;
@@ -198,6 +193,7 @@ class _NavBarItem extends StatefulWidget {
 
   const _NavBarItem({
     required this.icon,
+    required this.color,
     required this.label,
     required this.isSelected,
     required this.compact,
@@ -246,8 +242,6 @@ class _NavBarItemState extends State<_NavBarItem>
     final unselectedIconSize = widget.compact ? 20.0 : 23.0;
     final selectedFontSize = widget.compact ? 10.5 : 12.0;
     final unselectedFontSize = widget.compact ? 10.0 : 11.0;
-    final indicatorWidth = widget.compact ? 14.0 : 18.0;
-    final indicatorHeight = widget.compact ? 3.0 : 4.0;
 
     return AnimatedBuilder(
       animation: _scaleAnimation,
@@ -275,6 +269,11 @@ class _NavBarItemState extends State<_NavBarItem>
                       ? context.selectedBg
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(buttonRadius),
+                  border: Border.all(
+                    color:
+                        widget.isSelected ? selectedColor : Colors.transparent,
+                    width: 2,
+                  ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -292,8 +291,7 @@ class _NavBarItemState extends State<_NavBarItem>
                         size: widget.isSelected
                             ? selectedIconSize
                             : unselectedIconSize,
-                        color:
-                            widget.isSelected ? selectedColor : unselectedColor,
+                        color: widget.color,
                       ),
                     ),
                     SizedBox(height: widget.compact ? 3 : 4),
@@ -314,18 +312,6 @@ class _NavBarItemState extends State<_NavBarItem>
                         widget.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    SizedBox(height: widget.compact ? 3 : 4),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      width: widget.isSelected ? indicatorWidth : 6,
-                      height: indicatorHeight,
-                      decoration: BoxDecoration(
-                        color: widget.isSelected
-                            ? AppColors.brand
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                   ],

@@ -4,6 +4,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../data/lesson_data.dart';
 import '../../widgets/button_3d.dart';
+import '../../widgets/apugo_ui.dart';
+import '../../widgets/exercise_ui.dart';
 import '../../widgets/animations.dart';
 import '../../services/firestore_service.dart';
 import '../../services/course_progress_sync.dart';
@@ -350,218 +352,222 @@ class _LessonScreenState extends State<LessonScreen>
     }
     final q = questions[currentQuestion];
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Icons.close, color: context.iconDefault),
-          onPressed: () => Navigator.pop(context),
-        ),
-        backgroundColor: context.surfaceColor,
-        elevation: 0,
-        title: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadii.full),
-          child: AnimatedBuilder(
-            animation: _progressAnimation,
-            builder: (context, child) {
-              return LinearProgressIndicator(
-                value: _progressAnimation.value,
-                minHeight: 12,
-                color: AppColors.brand,
-                backgroundColor: context.isDark
-                    ? AppColors.darkSurfaceHighest
-                    : AppColors.lightSurfaceHighest,
-              );
-            },
-          ),
-        ),
-        actions: [
-          // Display de corazones
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: hearts > 0
-                  ? (context.isDark
-                      ? AppColors.error.withValues(alpha: 0.18)
-                      : AppColors.errorContainer)
-                  : context.subtleBg,
-              borderRadius: BorderRadius.circular(AppRadii.full),
+    return ExerciseExitGuard(
+        enabled: !_isCompletingLesson,
+        title: '¿Salir de la lección?',
+        message: 'Perderás el avance de esta lección.',
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: Icon(Icons.close, color: context.iconDefault),
+              onPressed: () => Navigator.maybePop(context),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  hearts > 0 ? Icons.favorite : Icons.favorite_border,
-                  color: hearts > 0 ? AppColors.error : context.textSecondary,
-                  size: 20,
-                ),
-                const SizedBox(width: 4),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  transitionBuilder: (child, animation) {
-                    return ScaleTransition(scale: animation, child: child);
-                  },
-                  child: Text(
-                    _isLoadingHearts ? '...' : '$hearts',
-                    key: ValueKey<int>(hearts),
-                    style: AppFonts.monoMd.copyWith(
-                      color:
-                          hearts > 0 ? AppColors.error : context.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      body: ResponsiveBody(
-        maxWidth: 600,
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 8),
-                    Text(
-                      _exerciseLabel(q),
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: context.primaryAction,
-                          ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            q['question'],
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                        ),
-                        if (_hasQuechuaInQuestion(q['question']))
-                          AudioButton(
-                            text: _extractQuechuaFromQuestion(q['question']),
-                            size: 28,
-                            color: widget.color,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    if ((q['image'] ?? '').toString().isNotEmpty)
-                      Center(
-                        child: Container(
-                          width: 148,
-                          height: 148,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: context.subtleBg,
-                            borderRadius: BorderRadius.circular(AppRadii.xl),
-                            border: Border.all(color: context.borderColor),
-                          ),
-                          child: Text(
-                            q['image'],
-                            style: const TextStyle(fontSize: 84),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: AppSpacing.xl),
-                    if (q['type'] == 'sentence')
-                      _buildSentence(q)
-                    else
-                      ...q['options']
-                          .map((opt) => _buildOption(opt, q['correct']))
-                          .toList(),
-                  ],
+            backgroundColor: context.scaffoldBg,
+            elevation: 0,
+            titleSpacing: 0,
+            title: AnimatedBuilder(
+              animation: _progressAnimation,
+              builder: (context, child) => Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: _LessonProgressBar(
+                      value: _progressAnimation.value.clamp(0.0, 1.0)),
                 ),
               ),
             ),
-            _buildBottomPanel(q),
-          ],
-        ),
-      ),
-    );
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      hearts > 0 ? Icons.favorite_rounded : Icons.heart_broken,
+                      color: hearts > 0
+                          ? const Color(0xFFE5484D)
+                          : context.textSecondary,
+                      size: 28,
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      transitionBuilder: (child, animation) =>
+                          ScaleTransition(scale: animation, child: child),
+                      child: Text(
+                        _isLoadingHearts ? '...' : '$hearts',
+                        key: ValueKey<int>(hearts),
+                        style: AppFonts.button.copyWith(
+                          fontSize: 18,
+                          letterSpacing: 0,
+                          color: hearts > 0
+                              ? const Color(0xFFE5484D)
+                              : context.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: ResponsiveBody(
+                  maxWidth: 600,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 8),
+                        Text(
+                          _exerciseLabel(q).toUpperCase(),
+                          style: AppFonts.caps.copyWith(
+                            color: context.primaryAction,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                q['question'],
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            if (_hasQuechuaInQuestion(q['question']))
+                              AudioButton(
+                                text:
+                                    _extractQuechuaFromQuestion(q['question']),
+                                size: 28,
+                                color: widget.color,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        if ((q['image'] ?? '').toString().isNotEmpty)
+                          Center(
+                            child: Container(
+                              width: 148,
+                              height: 148,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: context.subtleBg,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.xl),
+                                border: Border(
+                                  top: BorderSide(
+                                      color: context.borderColor, width: 2),
+                                  left: BorderSide(
+                                      color: context.borderColor, width: 2),
+                                  right: BorderSide(
+                                      color: context.borderColor, width: 2),
+                                  bottom: BorderSide(
+                                      color: context.borderColor, width: 5),
+                                ),
+                              ),
+                              child: Text(
+                                q['image'],
+                                style: const TextStyle(fontSize: 84),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: AppSpacing.xl),
+                        if (q['type'] == 'sentence')
+                          _buildSentence(q)
+                        else
+                          for (final (i, opt) in (q['options'] as List).indexed)
+                            _buildOption(opt, q['correct'], i + 1),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              _buildBottomPanel(q),
+            ],
+          ),
+        ));
   }
 
-  Widget _buildOption(String text, String correct) {
-    bool isSelected = selectedAnswer == text;
-    bool isCorrect = text == correct;
+  Widget _buildOption(String text, String correct, int number) {
+    final isSelected = selectedAnswer == text;
+    final isCorrect = text == correct;
 
-    Color baseColor = context.cardColor;
+    Color? fill;
     Color borderColor = context.borderColor;
     Color textColor = context.textPrimary;
 
     if (showResult && isCorrect) {
-      baseColor = context.isDark
-          ? AppColors.success.withValues(alpha: 0.15)
+      fill = context.isDark
+          ? AppColors.success.withValues(alpha: 0.18)
           : AppColors.successLight;
       borderColor = AppColors.success;
-      textColor = context.isDark ? Colors.white : AppColors.success;
+      textColor = context.isDark ? const Color(0xFF86EFAC) : AppColors.success;
     } else if (showResult && isSelected && !isCorrect) {
-      baseColor = context.isDark
-          ? AppColors.error.withValues(alpha: 0.15)
+      fill = context.isDark
+          ? AppColors.error.withValues(alpha: 0.18)
           : AppColors.errorLight;
       borderColor = AppColors.error;
-      textColor = context.isDark ? Colors.white : AppColors.error;
+      textColor = context.isDark ? const Color(0xFFFFB4AB) : AppColors.error;
     } else if (isSelected) {
-      baseColor = context.selectedBg;
-      borderColor = AppColors.brand;
+      fill = context.selectedBg;
+      borderColor = context.isDark ? AppColors.darkPrimary : AppColors.brand;
       textColor = context.primaryAction;
     }
 
-    Widget optionContent = AnimatedContainer(
-      duration: AppMotion.stateChange,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: baseColor,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: borderColor, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: context.isDark
-                ? borderColor.withValues(alpha: 0.4)
-                : borderColor,
-            offset: const Offset(0, 2),
-            blurRadius: 0,
-          )
-        ],
-      ),
+    Widget optionContent = ApuPressable(
+      color: fill,
+      borderColor: borderColor,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: showResult
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              setState(() => selectedAnswer = text);
+            },
       child: Row(
         children: [
-          // Botón de audio para la opción
-          GestureDetector(
-            onTap: () {
-              PronunciationService().speak(text);
-            },
-            child: Container(
-              padding: const EdgeInsets.all(6),
-              margin: const EdgeInsets.only(right: 10),
-              decoration: BoxDecoration(
-                color: context.selectedBg,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.volume_up_rounded,
-                color: context.primaryAction,
-                size: 20,
-              ),
+          // Tecla numerada, como en los ejercicios de los cursos gamificados.
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: borderColor, width: 2),
             ),
+            child: Text('$number',
+                style: AppFonts.caps.copyWith(
+                    color: isSelected || (showResult && isCorrect)
+                        ? textColor
+                        : context.textSecondary)),
           ),
+          const SizedBox(width: 14),
           Expanded(
             child: Text(
               text,
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
-                  ?.copyWith(color: textColor),
+                  ?.copyWith(color: textColor, fontWeight: FontWeight.w700),
             ),
           ),
           if (showResult && isCorrect)
-            const Icon(Icons.check_circle, color: AppColors.success),
-          if (showResult && isSelected && !isCorrect)
-            const Icon(Icons.cancel, color: AppColors.error),
+            const Icon(Icons.check_circle_rounded, color: AppColors.success)
+          else if (showResult && isSelected && !isCorrect)
+            const Icon(Icons.cancel_rounded, color: AppColors.error)
+          else
+            IconButton(
+              tooltip: 'Escuchar',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => PronunciationService().speak(text),
+              icon: Icon(Icons.volume_up_rounded,
+                  color: context.primaryAction, size: 22),
+            ),
         ],
       ),
     );
@@ -575,37 +581,26 @@ class _LessonScreenState extends State<LessonScreen>
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: GestureDetector(
-        onTap: showResult
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                setState(() => selectedAnswer = text);
-              },
-        child: optionContent,
-      ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: optionContent,
     );
   }
 
   Widget _wordChip(String word, {required bool chosen, VoidCallback? onTap}) {
-    return Material(
-      color: chosen ? context.selectedBg : context.cardColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.base),
-        side: BorderSide(color: chosen ? AppColors.brand : context.borderColor),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.base),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Text(
-            word,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: chosen ? context.primaryAction : context.textPrimary),
-          ),
-        ),
+    return ApuPressable(
+      onTap: onTap,
+      radius: AppRadii.base,
+      depth: 3,
+      color: chosen ? context.selectedBg : null,
+      borderColor: chosen
+          ? (context.isDark ? AppColors.darkPrimary : AppColors.brand)
+          : null,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      child: Text(
+        word,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: chosen ? context.primaryAction : context.textPrimary),
       ),
     );
   }
@@ -622,9 +617,10 @@ class _LessonScreenState extends State<LessonScreen>
           constraints: const BoxConstraints(minHeight: 72),
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: context.subtleBg,
-            borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: context.borderColor),
+            border: Border(
+              top: BorderSide(color: context.borderColor, width: 2),
+              bottom: BorderSide(color: context.borderColor, width: 2),
+            ),
           ),
           child: Wrap(
             spacing: AppSpacing.sm,
@@ -660,88 +656,107 @@ class _LessonScreenState extends State<LessonScreen>
   }
 
   Widget _buildBottomPanel(Map q) {
-    bool isCorrect = selectedAnswer == q['correct'] ||
+    final isCorrect = selectedAnswer == q['correct'] ||
         (q['type'] == 'sentence' && selectedWords.join(' ') == q['correct']);
+    final tone = isCorrect ? AppColors.success : AppColors.error;
+    final toneText = context.isDark
+        ? (isCorrect ? const Color(0xFF86EFAC) : const Color(0xFFFFB4AB))
+        : tone;
+    final hasAnswer = q['type'] == 'sentence'
+        ? selectedWords.isNotEmpty
+        : selectedAnswer != null;
 
-    return Container(
+    final button = Button3D(
+      text: showResult ? 'Continuar' : 'Comprobar',
+      color: showResult ? tone : AppColors.primary,
+      isLoading: _isCompletingLesson,
+      onPressed: _isCompletingLesson || (!showResult && !hasAnswer)
+          ? null
+          : () {
+              if (!showResult) {
+                if (q['type'] == 'sentence') {
+                  checkAnswer(selectedWords.join(' '));
+                } else {
+                  checkAnswer(selectedAnswer!);
+                }
+              } else {
+                nextQuestion();
+              }
+            },
+    );
+
+    final feedback = Row(
+      children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: context.isDark ? context.cardColor : Colors.white,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            isCorrect ? Icons.check_rounded : Icons.close_rounded,
+            color: tone,
+            size: 42,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isCorrect ? '¡Excelente!' : 'Solución correcta:',
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineSmall
+                    ?.copyWith(color: toneText, fontWeight: FontWeight.w700),
+              ),
+              if (!isCorrect)
+                Text(
+                  '${q['correct']}',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(color: toneText),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return AnimatedContainer(
+      duration: AppMotion.surfaceEnter,
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
+          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.lg),
       decoration: BoxDecoration(
         color: showResult
-            ? (isCorrect
-                ? (context.isDark
-                    ? AppColors.success.withValues(alpha: 0.15)
-                    : AppColors.successLight)
-                : (context.isDark
-                    ? AppColors.error.withValues(alpha: 0.15)
-                    : AppColors.errorLight))
-            : context.surfaceColor,
+            ? (context.isDark
+                ? tone.withValues(alpha: 0.16)
+                : (isCorrect ? AppColors.successLight : AppColors.errorLight))
+            : context.scaffoldBg,
         border: Border(
-          top: BorderSide(color: context.dividerClr),
+          top: BorderSide(
+              color: showResult ? Colors.transparent : context.dividerClr,
+              width: 2),
         ),
       ),
-      child: Column(
-        children: [
-          if (showResult)
-            Row(
+      child: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  isCorrect ? Icons.check_circle : Icons.cancel,
-                  color: isCorrect ? AppColors.success : AppColors.error,
-                  size: 40,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isCorrect ? '¡Excelente!' : 'Incorrecto',
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  color: isCorrect
-                                      ? AppColors.success
-                                      : AppColors.error,
-                                ),
-                      ),
-                      if (!isCorrect)
-                        Text(
-                          'Respuesta: ${q['correct']}',
-                          style: const TextStyle(color: AppColors.error),
-                        ),
-                    ],
-                  ),
-                ),
+                if (showResult) ...[feedback, const SizedBox(height: 16)],
+                SizedBox(width: double.infinity, child: button),
               ],
             ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: Button3D(
-              text: showResult ? 'Continuar' : 'Comprobar',
-              color: showResult
-                  ? (isCorrect ? AppColors.success : AppColors.error)
-                  : AppColors.primary,
-              isLoading: _isCompletingLesson,
-              onPressed: _isCompletingLesson
-                  ? null
-                  : () {
-                      if (!showResult) {
-                        if (q['type'] == 'sentence') {
-                          if (selectedWords.isNotEmpty) {
-                            checkAnswer(selectedWords.join(' '));
-                          }
-                        } else if (selectedAnswer != null) {
-                          checkAnswer(selectedAnswer!);
-                        }
-                      } else {
-                        nextQuestion();
-                      }
-                    },
-            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -751,9 +766,53 @@ class _LessonScreenState extends State<LessonScreen>
     final kind = switch (q['type']) {
       'sentence' => 'Ordena la frase',
       'fill' => 'Completa la frase',
-      'match' => 'Une las parejas',
+      'match' => 'Elige la traducción',
       _ => 'Elige la respuesta correcta',
     };
     return 'Ejercicio ${currentQuestion + 1} de ${questions.length} · $kind';
+  }
+}
+
+/// Barra de avance gruesa con un reflejo claro sobre el relleno.
+class _LessonProgressBar extends StatelessWidget {
+  const _LessonProgressBar({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 16,
+      child: LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth * value;
+        return Stack(children: [
+          Container(
+            decoration: BoxDecoration(
+              color: context.isDark
+                  ? AppColors.darkSurfaceHighest
+                  : AppColors.lightSurfaceHighest,
+              borderRadius: BorderRadius.circular(AppRadii.full),
+            ),
+          ),
+          if (w > 0)
+            Container(
+              width: w.clamp(16.0, c.maxWidth),
+              decoration: BoxDecoration(
+                color: AppColors.brand,
+                borderRadius: BorderRadius.circular(AppRadii.full),
+              ),
+              padding: const EdgeInsets.fromLTRB(8, 3, 8, 0),
+              alignment: Alignment.topCenter,
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                ),
+              ),
+            ),
+        ]);
+      }),
+    );
   }
 }

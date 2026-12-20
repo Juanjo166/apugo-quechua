@@ -236,10 +236,10 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'Evaluación demo');
     await tap(tester, 'Opción A');
-    await tap(tester, 'Entregar evaluación');
+    await tap(tester, 'ENTREGAR EVALUACIÓN');
     expect(find.text('No pudimos completar la solicitud. Intenta nuevamente.'),
         findsOneWidget);
-    await tap(tester, 'Entregar evaluación');
+    await tap(tester, 'ENTREGAR EVALUACIÓN');
     expect(find.text('Resultado: 1/1'), findsOneWidget);
     expect(attempts, 2);
   });

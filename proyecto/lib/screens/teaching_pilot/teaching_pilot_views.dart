@@ -300,8 +300,12 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
     return Scaffold(
       backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: context.surfaceColor,
+        backgroundColor: context.scaffoldBg,
         elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2),
+          child: Container(height: 2, color: context.borderColor),
+        ),
         title: Text(
             widget.synthetic ? 'ApuGO · Piloto docente' : 'ApuGO · Docente',
             style: TextStyle(color: context.textPrimary)),
@@ -330,32 +334,21 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 820),
                   child: ListView(padding: const EdgeInsets.all(20), children: [
-                    Text(heading,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium
-                            ?.copyWith(color: context.textPrimary)),
-                    Text(
-                        widget.synthetic
-                            ? 'Entorno local · datos sintéticos'
-                            : 'Tu cuenta real de ApuGO',
-                        style: TextStyle(color: context.textSecondary)),
-                    const SizedBox(height: 16),
+                    _HeadingBanner(
+                      role: _role,
+                      title: heading,
+                      subtitle: widget.synthetic
+                          ? 'Entorno local · datos sintéticos'
+                          : 'Tu cuenta real de ApuGO',
+                    ),
+                    const SizedBox(height: 18),
                     if (_sections.isNotEmpty)
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         for (final entry in _sections.entries)
-                          ChoiceChip(
-                              label: Text(entry.key),
+                          _SectionTab(
+                              label: entry.key,
                               selected: _path == entry.value,
-                              selectedColor: AppColors.primary,
-                              labelStyle: TextStyle(
-                                  color: _path == entry.value
-                                      ? Colors.white
-                                      : context.textPrimary,
-                                  fontWeight: FontWeight.w600),
-                              backgroundColor: context.subtleBg,
-                              side: BorderSide.none,
-                              onSelected: (_) {
+                              onTap: () {
                                 _notice = null;
                                 unawaited(_load(entry.value));
                               }),
@@ -437,9 +430,10 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
         color: context.cardColor,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: context.borderColor.withValues(alpha: 0.45)),
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          side: BorderSide(color: context.borderColor, width: 2),
         ),
+        clipBehavior: Clip.antiAlias,
         margin: const EdgeInsets.only(bottom: 10),
         child: switch (_path) {
           '/admin/accounts' => ListTile(
@@ -525,6 +519,108 @@ class _TeachingWorkspaceState extends State<TeachingWorkspace> {
   }
 }
 
+/// Color de cada rol del módulo de clases.
+Color _roleColor(String? role) => switch (role) {
+      'admin' => const Color(0xFF7A5AC8),
+      'student' => const Color(0xFFE8892B),
+      _ => const Color(0xFFD9608C),
+    };
+
+/// Encabezado de color del espacio de clases, con el ícono del rol.
+class _HeadingBanner extends StatelessWidget {
+  const _HeadingBanner(
+      {required this.role, required this.title, required this.subtitle});
+
+  final String? role;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _roleColor(role);
+    final icon = switch (role) {
+      'admin' => Icons.admin_panel_settings_rounded,
+      'student' => Icons.backpack_rounded,
+      _ => Icons.school_rounded,
+    };
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        boxShadow: [
+          BoxShadow(color: AppColors.depth(color), offset: const Offset(0, 5)),
+        ],
+      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(subtitle.toUpperCase(),
+                  style: AppFonts.caps.copyWith(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.85))),
+              const SizedBox(height: 4),
+              Text(title,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+        Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Icon(icon, color: Colors.white, size: 34),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Pestaña de sección: mayúsculas, borde de 2 px y relleno al elegirla.
+class _SectionTab extends StatelessWidget {
+  const _SectionTab(
+      {required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.isDark ? AppColors.darkPrimary : AppColors.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? context.selectedBg : context.cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.base),
+          side: BorderSide(
+              color: selected ? accent : context.borderColor, width: 2),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.base),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Text(label,
+                style: AppFonts.caps.copyWith(
+                    fontSize: 13,
+                    letterSpacing: 0.4,
+                    color: selected ? accent : context.textPrimary)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// SDD-011: elección de rol. Un rol a la vez; cambiarlo conserva las clases.
 class _RoleChooser extends StatelessWidget {
   final String? current;
@@ -537,6 +633,7 @@ class _RoleChooser extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget option(String role, IconData icon, String title, String body) {
       final selected = current == role;
+      final color = _roleColor(role);
       return Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.md),
         child: Material(
@@ -548,13 +645,23 @@ class _RoleChooser extends StatelessWidget {
               highlighted: selected,
               child: Row(children: [
                 Container(
-                  width: 52,
-                  height: 52,
+                  width: 56,
+                  height: 56,
+                  margin: const EdgeInsets.only(bottom: 4),
                   decoration: BoxDecoration(
-                    color: context.selectedBg,
-                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color.lerp(color, Colors.white, 0.2)!, color],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                          color: AppColors.depth(color),
+                          offset: const Offset(0, 4)),
+                    ],
                   ),
-                  child: Icon(icon, color: context.primaryAction, size: 28),
+                  child: Icon(icon, color: Colors.white, size: 30),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(

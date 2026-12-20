@@ -9,6 +9,7 @@ import '../../models/chatbot_context.dart';
 import '../../models/user_progress.dart';
 import '../../services/chatbot_service.dart';
 import '../../services/firestore_service.dart';
+import '../../widgets/apugo_ui.dart';
 import '../../widgets/markdown_text.dart';
 
 /// Chat con el tutor de quechua.
@@ -128,31 +129,48 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     return Scaffold(
       backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        backgroundColor: context.surfaceColor,
+        backgroundColor: context.scaffoldBg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2),
+          child: Container(height: 2, color: context.borderColor),
+        ),
+        title: Row(
           children: [
-            Text(
-              'Tutor de quechua',
-              style: TextStyle(
-                color: context.textPrimary,
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
+            const _TutorAvatar(size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tutor de quechua',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    _context.lessonTitle.isNotEmpty
+                        ? 'Lección ${_context.lessonNumber}: ${_context.lessonTitle}'
+                        : 'Asistente con IA · te da pistas, no respuestas',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        TextStyle(color: context.textSecondary, fontSize: 12),
+                  ),
+                ],
               ),
             ),
-            if (_context.lessonTitle.isNotEmpty)
-              Text(
-                'Lección ${_context.lessonNumber}: ${_context.lessonTitle}',
-                style: TextStyle(color: context.textSecondary, fontSize: 12),
-              ),
           ],
         ),
         actions: [
           if (messages.isNotEmpty)
             IconButton(
               tooltip: 'Borrar conversación',
-              icon: Icon(Icons.delete_outline_rounded, color: context.iconDefault),
+              icon: Icon(Icons.delete_outline_rounded,
+                  color: context.iconDefault),
               onPressed: () {
                 setState(_chatbot.clear);
               },
@@ -192,24 +210,15 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.forum_rounded,
-                size: 44, color: AppColors.primary),
-          ),
+          const _TutorAvatar(size: 104),
           const SizedBox(height: 20),
           Text(
             '¿Tienes dudas con el quechua?',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: context.textPrimary,
-            ),
+            style: Theme.of(context)
+                .textTheme
+                .headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
@@ -222,20 +231,26 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           ..._suggestions.map(
             (s) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: OutlinedButton(
-                onPressed: _isSending ? null : () => _send(s),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                  side: BorderSide(color: context.borderColor),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+              child: ApuPressable(
+                onTap: _isSending ? null : () => _send(s),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(children: [
+                  Icon(Icons.chat_bubble_outline_rounded,
+                      size: 20, color: context.primaryAction),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      s,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                   ),
-                ),
-                child: Text(
-                  s,
-                  style: TextStyle(color: context.textPrimary),
-                  textAlign: TextAlign.center,
-                ),
+                  Icon(Icons.chevron_right_rounded,
+                      color: context.textSecondary),
+                ]),
               ),
             ),
           ),
@@ -251,8 +266,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       decoration: BoxDecoration(
-        color: context.surfaceColor,
-        border: Border(top: BorderSide(color: context.dividerClr)),
+        color: context.scaffoldBg,
+        border: Border(top: BorderSide(color: context.borderColor, width: 2)),
       ),
       child: SafeArea(
         top: false,
@@ -279,39 +294,93 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide:
+                        BorderSide(color: context.borderColor, width: 2),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide:
+                        BorderSide(color: context.borderColor, width: 2),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide:
+                        const BorderSide(color: AppColors.brand, width: 2),
                   ),
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: blocked ? null : () => _send(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: context.borderColor,
-                  shape: const CircleBorder(),
-                  padding: EdgeInsets.zero,
+            Semantics(
+              button: true,
+              label: 'Enviar',
+              child: GestureDetector(
+                onTap: blocked ? null : () => _send(),
+                child: AnimatedContainer(
+                  duration: AppMotion.stateChange,
+                  width: 50,
+                  height: 50,
+                  margin: const EdgeInsets.only(bottom: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: blocked ? context.borderColor : AppColors.primary,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: blocked
+                            ? context.borderColor
+                            : AppColors.primaryDark,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: cooldown > Duration.zero
+                      ? Text(
+                          '${cooldown.inSeconds + 1}',
+                          style: TextStyle(
+                            color: context.textSecondary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                      : const Icon(Icons.send_rounded,
+                          color: Colors.white, size: 22),
                 ),
-                child: cooldown > Duration.zero
-                    ? Text(
-                        '${cooldown.inSeconds + 1}',
-                        style: TextStyle(
-                          color: context.textSecondary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      )
-                    : const Icon(Icons.send_rounded,
-                        color: Colors.white, size: 20),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Avatar del tutor: círculo turquesa con relieve y globo de chat.
+class _TutorAvatar extends StatelessWidget {
+  const _TutorAvatar({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    const color = Color(0xFF00A6C8);
+    return Container(
+      width: size,
+      height: size,
+      margin: EdgeInsets.only(bottom: size * 0.06),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(color, Colors.white, 0.2)!, color],
+        ),
+        boxShadow: [
+          BoxShadow(
+              color: AppColors.depth(color), offset: Offset(0, size * 0.06)),
+        ],
+      ),
+      child: Icon(Icons.forum_rounded, color: Colors.white, size: size * 0.5),
     );
   }
 }
@@ -329,7 +398,8 @@ class _MessageBubble extends StatelessWidget {
     final Color textColor;
 
     if (message.isError) {
-      background = AppColors.error.withValues(alpha: context.isDark ? 0.18 : 0.10);
+      background =
+          AppColors.error.withValues(alpha: context.isDark ? 0.18 : 0.10);
       textColor = context.isDark ? Colors.white : AppColors.error;
     } else if (isUser) {
       background = AppColors.primary;
@@ -357,7 +427,12 @@ class _MessageBubble extends StatelessWidget {
           ),
           border: isUser || message.isError
               ? null
-              : Border.all(color: context.borderColor),
+              : Border.all(color: context.borderColor, width: 2),
+          boxShadow: isUser
+              ? const [
+                  BoxShadow(color: AppColors.primaryDark, offset: Offset(0, 3))
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -407,7 +482,7 @@ class _TypingBubble extends StatelessWidget {
             bottomLeft: Radius.circular(4),
             bottomRight: Radius.circular(16),
           ),
-          border: Border.all(color: context.borderColor),
+          border: Border.all(color: context.borderColor, width: 2),
         ),
         child: SizedBox(
           width: 18,

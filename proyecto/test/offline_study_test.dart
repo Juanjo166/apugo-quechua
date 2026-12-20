@@ -101,21 +101,21 @@ void main() {
       final options = question['options'];
       if (options is! List || !options.contains(correct)) continue;
       expect(find.text(question['question'] as String), findsOneWidget);
-      await tester.tap(find.widgetWithText(OutlinedButton, correct as String));
+      await tester.tap(find.text(correct as String));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Continuar'));
-      await tester.tap(find.text('Continuar'));
+      await tester.ensureVisible(find.text('CONTINUAR'));
+      await tester.tap(find.text('CONTINUAR'));
       await tester.pumpAndSettle();
       answered++;
     }
     expect(answered, greaterThan(0));
     expect(
         find.text('Práctica terminada: $answered/$answered'), findsOneWidget);
-    await tester.tap(find.text('Volver al catálogo'));
+    await tester.tap(find.text('VOLVER AL CATÁLOGO'));
     await tester.pumpAndSettle();
     expect(summary, findsOneWidget);
     connected = true;
-    await tester.tap(find.text('Reintentar conexión'));
+    await tester.tap(find.text('REINTENTAR CONEXIÓN'));
     await tester.pumpAndSettle();
     expect(find.text('Inicio con conexión'), findsOneWidget);
   });

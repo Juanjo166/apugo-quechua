@@ -5,6 +5,8 @@ import '../../data/dialogue_data.dart';
 import '../../services/audio_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/pronunciation_service.dart';
+import '../../widgets/button_3d.dart';
+import '../../widgets/exercise_ui.dart';
 
 class DialogueScreen extends StatefulWidget {
   final int dialogueId;
@@ -176,124 +178,103 @@ class _DialogueScreenState extends State<DialogueScreen>
     AudioService().playLessonComplete();
   }
 
+  static const _green = Color(0xFF2E9E57);
+  static const _gold = Color(0xFFE8A317);
+
   Widget _buildCompletionDialog(int earnedXp) {
     final percentage = _totalChoices == 0
         ? 0
         : (_correctAnswers / _totalChoices * 100).round();
+    final good = percentage >= 70;
+    final color = good ? _green : const Color(0xFFE8892B);
+    final text = Theme.of(context).textTheme;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Icono y título
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: percentage >= 70
-                    ? AppColors.success.withValues(alpha: 0.2)
-                    : Colors.orange.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                percentage >= 70 ? Icons.celebration : Icons.thumb_up,
-                size: 40,
-                color: percentage >= 70 ? AppColors.success : Colors.orange,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              percentage >= 70 ? '¡Excelente!' : '¡Buen intento!',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Completaste el diálogo',
-              style: TextStyle(fontSize: 16, color: context.textSecondary),
-            ),
-            const SizedBox(height: 24),
-
-            // Estadísticas
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildStatColumn(
-                  Icons.check_circle,
-                  '$_correctAnswers/$_totalChoices',
-                  'Correctas',
-                  AppColors.success,
-                ),
-                _buildStatColumn(
-                  Icons.star,
-                  '+$earnedXp',
-                  'XP',
-                  Colors.amber,
-                ),
-                _buildStatColumn(
-                  Icons.percent,
-                  '$percentage%',
-                  'Precisión',
-                  Colors.blue,
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // Botón continuar
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).pop(); // Cerrar diálogo
-                  Navigator.of(context).pop(); // Volver a lista de diálogos
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.success,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Continuar',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+      backgroundColor: context.scaffoldBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(color: context.borderColor, width: 2),
       ),
-    );
-  }
-
-  Widget _buildStatColumn(
-    IconData icon,
-    String value,
-    String label,
-    Color color,
-  ) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 28),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: color,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 104,
+                height: 104,
+                margin: const EdgeInsets.only(bottom: 6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color.lerp(color, Colors.white, 0.25)!, color],
+                  ),
+                  border: Border.all(color: Colors.white, width: 4),
+                  boxShadow: [
+                    BoxShadow(
+                        color: AppColors.depth(color),
+                        offset: const Offset(0, 6)),
+                  ],
+                ),
+                child: Icon(
+                    good ? Icons.forum_rounded : Icons.thumb_up_alt_rounded,
+                    color: Colors.white,
+                    size: 50),
+              ),
+              const SizedBox(height: 18),
+              Text(good ? '¡Conversación lograda!' : '¡Buen intento!',
+                  textAlign: TextAlign.center,
+                  style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: context.isDark
+                          ? Color.lerp(color, Colors.white, 0.3)
+                          : AppColors.depth(color))),
+              const SizedBox(height: 4),
+              Text('Completaste «${widget.dialogueTitle}»',
+                  textAlign: TextAlign.center, style: text.bodyLarge),
+              const SizedBox(height: 22),
+              Row(children: [
+                Expanded(
+                  child: ResultStatCard(
+                      stat: ResultStat(
+                          Icons.bolt_rounded, '+$earnedXp', 'XP', _gold)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ResultStatCard(
+                      stat: ResultStat(
+                          Icons.check_circle_rounded,
+                          '$_correctAnswers/$_totalChoices',
+                          'Correctas',
+                          _green)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ResultStatCard(
+                      stat: ResultStat(Icons.track_changes_rounded,
+                          '$percentage%', 'Precisión', AppColors.primary)),
+                ),
+              ]),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: Button3D(
+                  text: 'Continuar',
+                  color: _green,
+                  onPressed: () {
+                    Navigator.of(context).pop(); // Cerrar diálogo
+                    Navigator.of(context).pop(); // Volver a lista de diálogos
+                  },
+                ),
+              ),
+            ],
           ),
         ),
-        Text(label,
-            style: TextStyle(fontSize: 12, color: context.textSecondary)),
-      ],
+      ),
     );
   }
 
@@ -303,63 +284,53 @@ class _DialogueScreenState extends State<DialogueScreen>
         _currentStepIndex < _steps.length ? _steps[_currentStepIndex] : null;
     final progress = (_currentStepIndex + 1) / _steps.length;
 
-    return Scaffold(
-      backgroundColor: context.scaffoldBg,
-      appBar: AppBar(
-        backgroundColor: context.surfaceColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.close, color: context.iconDefault),
-          onPressed: () => _showExitConfirmation(),
-        ),
-        title: Column(
-          children: [
-            Text(
-              widget.dialogueTitle,
-              style: TextStyle(
-                color: context.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+    return ExerciseExitGuard(
+        enabled: !_isFinishing,
+        title: '¿Salir del diálogo?',
+        message: 'Perderás tu progreso en esta conversación.',
+        child: Scaffold(
+          backgroundColor: context.scaffoldBg,
+          appBar: ExerciseTopBar(
+            progress: progress,
+            color: _green,
+            onClose: _showExitConfirmation,
+            trailing: ExerciseCounter(
+                icon: Icons.check_circle_rounded,
+                value: '$_correctAnswers',
+                color: _green),
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: ResponsiveBody(
+                  maxWidth: 640,
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                    itemCount: _conversationHistory.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: ExerciseTag(
+                                icon: Icons.forum_rounded,
+                                label: 'Diálogo · ${widget.dialogueTitle}',
+                                color: _green),
+                          ),
+                        );
+                      }
+                      return _buildConversationItem(
+                          _conversationHistory[index - 1]);
+                    },
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                backgroundColor:
-                    context.isDark ? Colors.grey.shade700 : Colors.grey[300],
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.success),
-                minHeight: 6,
-              ),
-            ),
-          ],
-        ),
-        centerTitle: true,
-      ),
-      body: ResponsiveBody(
-        maxWidth: 600,
-        child: Column(
-          children: [
-            // Historial de conversación
-            Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16),
-                itemCount: _conversationHistory.length,
-                itemBuilder: (context, index) {
-                  final item = _conversationHistory[index];
-                  return _buildConversationItem(item);
-                },
-              ),
-            ),
-
-            // Área de interacción
-            if (currentStep != null) _buildInteractionArea(currentStep),
-          ],
-        ),
-      ),
-    );
+              if (currentStep != null) _buildInteractionArea(currentStep),
+            ],
+          ),
+        ));
   }
 
   Widget _buildConversationItem(Map<String, dynamic> item) {
@@ -375,27 +346,73 @@ class _DialogueScreenState extends State<DialogueScreen>
     }
   }
 
+  /// Color estable por personaje, a partir de su nombre.
+  Color _speakerColor(String name) {
+    const palette = [
+      Color(0xFF7A5AC8),
+      Color(0xFFE8892B),
+      AppColors.primary,
+      Color(0xFFD9608C),
+    ];
+    return palette[name.hashCode.abs() % palette.length];
+  }
+
+  Widget _avatar(String letter, Color color, {IconData? icon}) => Container(
+        width: 44,
+        height: 44,
+        margin: const EdgeInsets.only(bottom: 3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(color, Colors.white, 0.2)!, color],
+          ),
+          boxShadow: [
+            BoxShadow(
+                color: AppColors.depth(color), offset: const Offset(0, 3)),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: icon != null
+            ? Icon(icon, color: Colors.white, size: 24)
+            : Text(letter,
+                style: const TextStyle(
+                    fontFamily: AppFonts.display,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white)),
+      );
+
   Widget _buildNarration(Map<String, dynamic> item) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 12),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.blue.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: context.borderColor, width: 2),
       ),
       child: Row(
         children: [
-          Text(item['image'] ?? '📝', style: const TextStyle(fontSize: 28)),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.auto_stories_rounded,
+                color: context.primaryAction, size: 20),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               item['text'],
-              style: TextStyle(
-                fontSize: 15,
-                color: Colors.blue[800],
-                fontStyle: FontStyle.italic,
-              ),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyLarge
+                  ?.copyWith(fontStyle: FontStyle.italic),
             ),
           ),
         ],
@@ -404,90 +421,62 @@ class _DialogueScreenState extends State<DialogueScreen>
   }
 
   Widget _buildNpcMessage(Map<String, dynamic> item) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12, right: 50),
+    final name = '${item['speaker'] ?? 'Personaje'}';
+    final color = _speakerColor(name);
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14, right: 48),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Avatar
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.purple.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(item['avatar'] ?? '👤',
-                  style: const TextStyle(fontSize: 24)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Mensaje
+          _avatar(name.characters.first.toUpperCase(), color),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  item['speaker'] ?? 'NPC',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: context.textSecondary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text(name.toUpperCase(),
+                    style: AppFonts.caps.copyWith(
+                        fontSize: 11,
+                        color: context.isDark
+                            ? Color.lerp(color, Colors.white, 0.35)
+                            : color)),
                 const SizedBox(height: 4),
+                // Globo con borde de 2 px y esquina inferior izquierda recta.
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
                   decoration: BoxDecoration(
                     color: context.cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 5,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                      bottomRight: Radius.circular(18),
+                      bottomLeft: Radius.circular(4),
+                    ),
+                    border: Border.all(color: context.borderColor, width: 2),
                   ),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item['quechua'],
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              PronunciationService().speak(item['quechua']);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Colors.purple.withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.volume_up,
-                                color: Colors.purple[600],
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item['quechua'],
+                                style: text.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 2),
+                            Text(item['spanish'], style: text.bodyMedium),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        item['spanish'],
-                        style: TextStyle(
-                            fontSize: 14, color: context.textSecondary),
+                      IconButton(
+                        tooltip: 'Escuchar',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () =>
+                            PronunciationService().speak(item['quechua']),
+                        icon: Icon(Icons.volume_up_rounded,
+                            color: context.primaryAction, size: 22),
                       ),
                     ],
                   ),
@@ -502,46 +491,53 @@ class _DialogueScreenState extends State<DialogueScreen>
 
   Widget _buildUserMessage(Map<String, dynamic> item) {
     final isCorrect = item['correct'] == true;
+    final color = isCorrect ? _green : AppColors.error;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12, left: 50),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14, left: 48),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  'Tú',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: context.textSecondary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text('TÚ',
+                    style: AppFonts.caps
+                        .copyWith(fontSize: 11, color: context.textSecondary)),
                 const SizedBox(height: 4),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
                   decoration: BoxDecoration(
-                    color: isCorrect ? AppColors.success : AppColors.error,
-                    borderRadius: BorderRadius.circular(16),
+                    color: color,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                      bottomLeft: Radius.circular(18),
+                      bottomRight: Radius.circular(4),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                          color: AppColors.depth(color),
+                          offset: const Offset(0, 3)),
+                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
                         item['quechua'],
+                        textAlign: TextAlign.right,
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
                         item['spanish'],
+                        textAlign: TextAlign.right,
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.white.withValues(alpha: 0.9),
@@ -553,22 +549,9 @@ class _DialogueScreenState extends State<DialogueScreen>
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          // Avatar usuario
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: isCorrect
-                  ? AppColors.success.withValues(alpha: 0.2)
-                  : AppColors.error.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isCorrect ? Icons.check : Icons.close,
-              color: isCorrect ? AppColors.success : AppColors.error,
-            ),
-          ),
+          const SizedBox(width: 10),
+          _avatar('', color,
+              icon: isCorrect ? Icons.check_rounded : Icons.close_rounded),
         ],
       ),
     );
@@ -585,238 +568,137 @@ class _DialogueScreenState extends State<DialogueScreen>
     return const SizedBox.shrink();
   }
 
+  /// Contenedor del panel inferior, alineado al ancho de la conversación.
+  Widget _bottomPanel({required Widget child, Color? color}) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        color: color ?? context.scaffoldBg,
+        border: Border(
+          top: BorderSide(
+              color: color == null ? context.borderColor : Colors.transparent,
+              width: 2),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildChoiceArea(Map<String, dynamic> step) {
     final options = step['options'] as List<dynamic>;
+    final text = Theme.of(context).textTheme;
 
     return FadeTransition(
       opacity: _fadeAnimation,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: context.cardColor,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(
-                alpha: context.isDark ? 0.2 : 0.1,
-              ),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                step['prompt'],
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+      child: _bottomPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(step['prompt'],
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < options.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ExerciseChoiceCard(
+                  number: i + 1,
+                  onTap: () =>
+                      _handleOptionSelected(options[i] as Map<String, dynamic>),
+                  title: options[i]['quechua'],
+                  subtitle: options[i]['spanish'],
+                  titleStyle:
+                      text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  subtitleStyle: text.bodyMedium,
                 ),
               ),
-              const SizedBox(height: 12),
-              ...options.map((option) {
-                final opt = option as Map<String, dynamic>;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _handleOptionSelected(opt),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: context.borderColor),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              opt['quechua'],
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              opt['spanish'],
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: context.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildFeedbackArea() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _isCorrect
-            ? (context.isDark
-                ? AppColors.success.withValues(alpha: 0.15)
-                : AppColors.successLight)
-            : (context.isDark
-                ? AppColors.error.withValues(alpha: 0.15)
-                : AppColors.errorLight),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  _isCorrect ? Icons.check_circle : Icons.info,
-                  color: _isCorrect ? AppColors.success : AppColors.error,
-                  size: 28,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    _isCorrect ? '¡Correcto!' : 'Casi, sigue practicando',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: _isCorrect ? AppColors.success : AppColors.error,
-                    ),
-                  ),
-                ),
-              ],
+    final tone = _isCorrect ? _green : AppColors.error;
+    final toneText = context.isDark
+        ? (_isCorrect ? const Color(0xFF86EFAC) : const Color(0xFFFFB4AB))
+        : tone;
+    final isLast = _currentStepIndex >= _steps.length - 1;
+    return _bottomPanel(
+      color: context.isDark
+          ? tone.withValues(alpha: 0.16)
+          : (_isCorrect ? AppColors.successLight : AppColors.errorLight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: context.isDark ? context.cardColor : Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                  _isCorrect ? Icons.check_rounded : Icons.close_rounded,
+                  color: tone,
+                  size: 36),
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  if (_currentStepIndex >= _steps.length - 1) {
-                    _finishDialogue();
-                  } else {
-                    _continueDialogue();
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      _isCorrect ? AppColors.success : AppColors.error,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  _currentStepIndex >= _steps.length - 1
-                      ? 'Finalizar'
-                      : 'Continuar',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                _isCorrect ? '¡Correcto!' : 'Casi, sigue practicando',
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineSmall
+                    ?.copyWith(color: toneText, fontWeight: FontWeight.w700),
               ),
             ),
-          ],
-        ),
+          ]),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: Button3D(
+              text: isLast ? 'Finalizar' : 'Continuar',
+              color: tone,
+              isLoading: _isFinishing,
+              onPressed: isLast ? _finishDialogue : _continueDialogue,
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildContinueButton() {
     final isLastStep = _currentStepIndex >= _steps.length - 1;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(
-              alpha: context.isDark ? 0.2 : 0.1,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () {
-              if (isLastStep) {
-                _finishDialogue();
-              } else {
-                _continueDialogue();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.success,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              isLastStep ? 'Finalizar' : 'Continuar',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
+    return _bottomPanel(
+      child: SizedBox(
+        width: double.infinity,
+        child: Button3D(
+          text: isLastStep ? 'Finalizar' : 'Continuar',
+          color: _green,
+          isLoading: _isFinishing,
+          onPressed: isLastStep ? _finishDialogue : _continueDialogue,
         ),
       ),
     );
   }
 
-  void _showExitConfirmation() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('¿Salir del diálogo?'),
-        content: const Text('Perderás tu progreso en esta conversación.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: const Text(
-              'Salir',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
-    );
+  Future<void> _showExitConfirmation() async {
+    if (await confirmExerciseExit(context,
+            title: '¿Salir del diálogo?',
+            message: 'Perderás tu progreso en esta conversación.') &&
+        mounted) {
+      Navigator.pop(context);
+    }
   }
 }

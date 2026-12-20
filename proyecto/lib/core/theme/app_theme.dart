@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Paleta de APUGO, tomada del sistema de diseño de Stitch
 /// ("APUGO Design System"): blanco puro como lienzo, turquesa profundo para
@@ -46,6 +47,21 @@ class AppColors {
 
   /// Información y pistas.
   static const Color info = brand;
+
+  /// Color de cada unidad del camino de aprendizaje (1 a 4).
+  static const List<Color> unitColors = [
+    primary,
+    Color(0xFFE8892B),
+    Color(0xFF2E9E57),
+    Color(0xFF7A5AC8),
+  ];
+
+  static Color unitColor(int unit) =>
+      unitColors[(unit - 1).clamp(0, unitColors.length - 1)];
+
+  /// Versión oscura de un color para el borde inferior "táctil".
+  static Color depth(Color color) =>
+      color == primary ? primaryDark : Color.lerp(color, Colors.black, 0.28)!;
 
   // ── Modo claro ─────────────────────────────────────────────────────────
   static const Color lightBackground = Color(0xFFFFFFFF);
@@ -148,6 +164,26 @@ class AppFonts {
     height: 18 / 14,
     fontWeight: FontWeight.w600,
     fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Texto de botones: mayúsculas con espaciado amplio.
+  static const TextStyle button = TextStyle(
+    fontFamily: display,
+    fontFamilyFallback: sansFallback,
+    fontSize: 15,
+    height: 20 / 15,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.9,
+  );
+
+  /// Rótulo corto en mayúsculas (navegación, cabeceras de tarjeta).
+  static const TextStyle caps = TextStyle(
+    fontFamily: display,
+    fontFamilyFallback: sansFallback,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.8,
   );
 
   static TextTheme textTheme(Color onSurface, Color onSurfaceVariant) =>
@@ -297,13 +333,33 @@ class AppTheme {
   static ThemeData get lightTheme => _build(_lightScheme);
   static ThemeData get darkTheme => _build(_darkScheme);
 
+  /// Barras del sistema (Android): transparentes para el modo de borde a
+  /// borde, con los íconos en el contraste que corresponde al tema.
+  static SystemUiOverlayStyle overlayStyle(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      // Transparente: la barra inferior, el panel de respuesta o el fondo
+      // de cada pantalla se ven detrás de la barra de gestos.
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+      systemNavigationBarIconBrightness:
+          dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarDividerColor: Colors.transparent,
+    );
+  }
+
   static ThemeData _build(ColorScheme scheme) {
     final isDark = scheme.brightness == Brightness.dark;
     final text = FontsTheme.text(scheme);
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadii.md),
     );
-    final buttonText = text.labelLarge;
+    // Texto de botón grueso y espaciado, como los botones con relieve.
+    final buttonText = AppFonts.button.copyWith(fontSize: 14);
+    final border2 = BorderSide(color: scheme.outlineVariant, width: 2);
     // Botón principal: turquesa profundo en claro; en oscuro se mantiene el
     // turquesa de marca para conservar el contraste del texto blanco.
     final buttonBg = isDark ? AppColors.brand : AppColors.primary;
@@ -332,7 +388,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
-          side: BorderSide(color: scheme.outlineVariant),
+          side: border2,
         ),
       ),
       appBarTheme: AppBarTheme(
@@ -342,6 +398,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleTextStyle: text.titleLarge,
+        systemOverlayStyle: overlayStyle(scheme.brightness),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: isDark ? AppColors.darkNavBar : AppColors.lightNavBar,
@@ -379,7 +436,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.primary,
           textStyle: buttonText,
-          side: BorderSide(color: scheme.outlineVariant),
+          side: border2,
           padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md, vertical: 14),
           shape: buttonShape,
@@ -399,24 +456,24 @@ class AppTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.base),
-          borderSide: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderSide: border2,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.base),
-          borderSide: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderSide: border2,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.base),
+          borderRadius: BorderRadius.circular(AppRadii.md),
           borderSide: const BorderSide(color: AppColors.brand, width: 2),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: scheme.surfaceContainerLow,
         selectedColor: isDark ? scheme.secondaryContainer : AppColors.brandTint,
-        side: BorderSide(color: scheme.outlineVariant),
+        side: border2,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.full)),
+            borderRadius: BorderRadius.circular(AppRadii.base)),
         labelStyle: text.labelMedium,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -436,7 +493,19 @@ class AppTheme {
         backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.xl)),
+            borderRadius: BorderRadius.circular(AppRadii.lg), side: border2),
+        titleTextStyle: text.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface),
+      ),
+      listTileTheme: ListTileThemeData(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.md)),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelStyle: AppFonts.caps,
+        unselectedLabelStyle: AppFonts.caps,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: scheme.outlineVariant,
       ),
     );
   }

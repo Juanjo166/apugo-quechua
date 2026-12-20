@@ -23,48 +23,43 @@ class ApuStatChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
-    final (IconData icon, Color bg, Color fg, String label) = switch (kind) {
+    // Estilo de barra superior: ícono a color y número en negrita, sin
+    // fondo, como los contadores de los cursos gamificados.
+    final (IconData icon, Color color, String label) = switch (kind) {
       ApuStatKind.streak => (
           Icons.local_fire_department_rounded,
-          dark ? const Color(0xFF3D2A0A) : AppColors.streakContainer,
-          dark ? const Color(0xFFFCD34D) : AppColors.onStreakContainer,
-          'Racha',
+          AppColors.warning,
+          'Racha'
         ),
       ApuStatKind.xp => (
           Icons.bolt_rounded,
-          context.selectedBg,
-          context.primaryAction,
-          'XP',
+          dark ? AppColors.darkPrimary : AppColors.primary,
+          'XP'
         ),
       ApuStatKind.hearts => (
           Icons.favorite_rounded,
-          dark ? AppColors.onErrorContainer : AppColors.errorContainer,
-          dark ? AppColors.errorContainer : AppColors.onErrorContainer,
-          'Vidas',
+          const Color(0xFFE5484D),
+          'Vidas'
         ),
       ApuStatKind.crowns => (
           Icons.workspace_premium_rounded,
-          dark ? const Color(0xFF6E3900) : AppColors.tertiaryContainer,
-          dark ? AppColors.tertiaryContainer : AppColors.onTertiaryContainer,
-          'Coronas',
+          const Color(0xFFE8A317),
+          'Coronas'
         ),
     };
     return Semantics(
       label: '$label: $value',
       excludeSemantics: true,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-            horizontal: dense ? 8 : 10, vertical: dense ? 3 : 5),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(AppRadii.full),
-        ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: dense ? 4 : 6, vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: dense ? 14 : 16, color: fg),
-            const SizedBox(width: AppSpacing.xs),
-            Text(value, style: AppFonts.monoMd.copyWith(color: fg)),
+            Icon(icon, size: dense ? 22 : 26, color: color),
+            const SizedBox(width: 6),
+            Text(value,
+                style: AppFonts.button.copyWith(
+                    fontSize: dense ? 15 : 17, letterSpacing: 0, color: color)),
           ],
         ),
       ),
@@ -72,7 +67,7 @@ class ApuStatChip extends StatelessWidget {
   }
 }
 
-/// Tarjeta plana: superficie, borde de 1 px en outline-variant y radio 20.
+/// Tarjeta plana: superficie, borde de 2 px en outline-variant y radio 16.
 class ApuCard extends StatelessWidget {
   const ApuCard({
     super.key,
@@ -101,9 +96,10 @@ class ApuCard extends StatelessWidget {
             : tonal
                 ? context.subtleBg
                 : context.cardColor,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
+        borderRadius: BorderRadius.circular(AppRadii.md),
         border: Border.all(
           color: highlighted ? AppColors.brand : context.borderColor,
+          width: 2,
         ),
       ),
       child: child,
@@ -226,10 +222,14 @@ class ApuMascot extends StatelessWidget {
 
 /// Barra de progreso del sistema (pista surface-highest, relleno de marca).
 class ApuProgressBar extends StatelessWidget {
-  const ApuProgressBar({super.key, required this.value, this.height = 12});
+  const ApuProgressBar(
+      {super.key, required this.value, this.height = 12, this.color});
 
   final double value;
   final double height;
+
+  /// Color del relleno; por defecto, el de marca.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -242,10 +242,139 @@ class ApuProgressBar extends StatelessWidget {
         builder: (context, v, _) => LinearProgressIndicator(
           value: v,
           minHeight: height,
-          color: AppColors.brand,
+          color: color ?? AppColors.brand,
           backgroundColor: context.isDark
               ? AppColors.darkSurfaceHighest
               : AppColors.lightSurfaceHighest,
+        ),
+      ),
+    );
+  }
+}
+
+/// Rótulo pequeño en mayúsculas para encabezar tarjetas ("RANKING").
+class ApuCapsLabel extends StatelessWidget {
+  const ApuCapsLabel(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text.toUpperCase(),
+        style: AppFonts.caps.copyWith(color: color ?? context.textSecondary),
+      );
+}
+
+/// Separador con texto centrado entre dos líneas, para dividir unidades.
+class ApuSectionDivider extends StatelessWidget {
+  const ApuSectionDivider({super.key, required this.label, this.color});
+
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final line =
+        Expanded(child: Container(height: 2, color: context.borderColor));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      // En teléfonos angostos el título largo de la unidad ocupa como máximo
+      // el 70 % del ancho y se ajusta en varias líneas; las líneas laterales
+      // siempre llenan el resto, así el título queda centrado.
+      child: LayoutBuilder(
+        builder: (context, box) => Row(children: [
+          line,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.7),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: color ?? context.textSecondary,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          line,
+        ]),
+      ),
+    );
+  }
+}
+
+/// Superficie presionable con borde de 2 px y borde inferior de 4 px que se
+/// hunde al tocarla: opciones de ejercicio, modos de práctica y fichas.
+class ApuPressable extends StatefulWidget {
+  const ApuPressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.color,
+    this.borderColor,
+    this.padding = const EdgeInsets.all(AppSpacing.md),
+    this.radius = AppRadii.md,
+    this.depth = 4,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+  final Color? borderColor;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final double depth;
+
+  @override
+  State<ApuPressable> createState() => _ApuPressableState();
+}
+
+class _ApuPressableState extends State<ApuPressable> {
+  bool _pressed = false;
+  bool _hover = false;
+
+  void _press(bool v) {
+    if (widget.onTap == null || _pressed == v) return;
+    setState(() => _pressed = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final border = widget.borderColor ?? context.borderColor;
+    final fill = widget.color ??
+        (_hover && widget.onTap != null ? context.subtleBg : context.cardColor);
+    final down = _pressed ? widget.depth - 1 : 0.0;
+    return MouseRegion(
+      cursor:
+          widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: (_) => _press(true),
+        onTapUp: (_) => _press(false),
+        onTapCancel: () => _press(false),
+        child: Padding(
+          padding: EdgeInsets.only(top: down),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 70),
+            padding: widget.padding,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(widget.radius),
+              border: Border(
+                top: BorderSide(color: border, width: 2),
+                left: BorderSide(color: border, width: 2),
+                right: BorderSide(color: border, width: 2),
+                bottom:
+                    BorderSide(color: border, width: 2 + widget.depth - down),
+              ),
+            ),
+            child: widget.child,
+          ),
         ),
       ),
     );

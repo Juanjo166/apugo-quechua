@@ -74,7 +74,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tutor de quechua'), findsNothing);
       expectProgress();
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.text('CONTINUAR'));
       expect(opened, [2]);
       expect(requests, hasLength(1));
     }, () => client);

@@ -3,14 +3,19 @@ import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// Botón principal del sistema de diseño APUGO: relleno sólido, radio de
-/// 16 px y un borde inferior táctil de 4 px que se hunde al presionar.
+/// Botón principal de APUGO al estilo de los cursos gamificados: relleno
+/// sólido, texto en mayúsculas y un borde inferior "táctil" de 4 px que se
+/// hunde por completo al presionar.
+///
+/// Con [outlined] se dibuja la variante secundaria: fondo de tarjeta, borde de
+/// 2 px y texto en el color de acción.
 class Button3D extends StatefulWidget {
   final String text;
   final Color color;
   final VoidCallback? onPressed;
   final bool isLoading;
   final IconData? icon;
+  final bool outlined;
 
   const Button3D({
     super.key,
@@ -19,133 +24,119 @@ class Button3D extends StatefulWidget {
     this.onPressed,
     this.isLoading = false,
     this.icon,
+    this.outlined = false,
   });
+
+  /// Variante secundaria (contorno de 2 px).
+  const Button3D.outlined({
+    super.key,
+    required this.text,
+    this.color = AppColors.primary,
+    this.onPressed,
+    this.isLoading = false,
+    this.icon,
+  }) : outlined = true;
+
+  /// Color del borde inferior de un relleno dado.
+  static Color depthOf(Color color) => color == AppColors.primary
+      ? AppColors.primaryDark
+      : Color.lerp(color, Colors.black, 0.28)!;
 
   @override
   State<Button3D> createState() => _Button3DState();
 }
 
-class _Button3DState extends State<Button3D>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _shadowAnimation;
+class _Button3DState extends State<Button3D> {
+  static const double _depth = 4;
+  bool _pressed = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-    );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.98).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-    _shadowAnimation = Tween<double>(begin: 4.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handleTapDown(TapDownDetails details) {
-    if (widget.onPressed != null) {
-      _controller.forward();
-      HapticFeedback.lightImpact();
-    }
-  }
-
-  void _handleTapUp(TapUpDetails details) {
-    if (widget.onPressed != null) {
-      _controller.reverse();
-    }
-  }
-
-  void _handleTapCancel() {
-    if (widget.onPressed != null) {
-      _controller.reverse();
-    }
+  void _setPressed(bool value) {
+    if (widget.onPressed == null || _pressed == value) return;
+    if (value) HapticFeedback.lightImpact();
+    setState(() => _pressed = value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDisabled = widget.onPressed == null;
-    final baseColor = isDisabled
-        ? (context.isDark
-            ? AppColors.darkSurfaceHigh
-            : AppColors.lightSurfaceHigh)
-        : widget.color;
-    final shadowColor = isDisabled
-        ? context.borderColor
-        : widget.color == AppColors.primary
-            ? AppColors.primaryDark
-            : Color.lerp(widget.color, Colors.black, 0.35)!;
-    final foreground = isDisabled ? context.textSecondary : Colors.white;
+    final isDisabled = widget.onPressed == null && !widget.isLoading;
+    final Color fill;
+    final Color depth;
+    final Color foreground;
+    Border? border;
+    if (isDisabled) {
+      fill = context.isDark
+          ? AppColors.darkSurfaceHigh
+          : AppColors.lightSurfaceHigh;
+      depth = fill;
+      foreground = context.textSecondary;
+    } else if (widget.outlined) {
+      fill = context.cardColor;
+      depth = context.borderColor;
+      foreground = context.isDark ? AppColors.darkPrimary : widget.color;
+      border = Border.all(color: context.borderColor, width: 2);
+    } else {
+      fill = widget.color;
+      depth = Button3D.depthOf(widget.color);
+      foreground = Colors.white;
+    }
+    final down = _pressed ? _depth : 0.0;
 
-    return GestureDetector(
-      onTap: widget.onPressed,
-      onTapDown: _handleTapDown,
-      onTapUp: _handleTapUp,
-      onTapCancel: _handleTapCancel,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _scaleAnimation.value,
-            child: Transform.translate(
-              offset: Offset(0, 4 - _shadowAnimation.value),
-              child: Container(
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: baseColor,
-                  borderRadius: BorderRadius.circular(AppRadii.md),
-                  boxShadow: [
-                    BoxShadow(
-                      color: shadowColor,
-                      offset: Offset(0, _shadowAnimation.value),
-                      blurRadius: 0,
-                    )
-                  ],
-                ),
-                child: widget.isLoading
-                    ? SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: CircularProgressIndicator(
-                          color: foreground,
-                          strokeWidth: 3,
-                        ),
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (widget.icon != null) ...[
-                            Icon(widget.icon, color: foreground, size: 20),
-                            const SizedBox(width: 8),
-                          ],
-                          Text(
-                            widget.text,
-                            style: TextStyle(
-                              color: foreground,
-                              fontFamily: AppFonts.display,
-                              fontFamilyFallback: AppFonts.sansFallback,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.1,
-                            ),
-                          ),
-                        ],
-                      ),
+    return Semantics(
+      button: true,
+      enabled: !isDisabled,
+      child: MouseRegion(
+        cursor: isDisabled ? MouseCursor.defer : SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          child: Padding(
+            padding: EdgeInsets.only(top: down, bottom: _depth - down),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 70),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 18),
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                border: border,
+                boxShadow: [
+                  BoxShadow(
+                    color: depth,
+                    offset: Offset(0, _depth - down),
+                    blurRadius: 0,
+                  ),
+                ],
               ),
+              child: widget.isLoading
+                  ? SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                          color: foreground, strokeWidth: 3),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(widget.icon, color: foreground, size: 20),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.text.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppFonts.button.copyWith(color: foreground),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

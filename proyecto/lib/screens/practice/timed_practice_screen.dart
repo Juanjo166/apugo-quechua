@@ -5,11 +5,11 @@ import 'dart:math';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../data/lesson_data.dart';
-import '../../widgets/button_3d.dart';
 import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
 import '../../widgets/practice_xp_notice.dart';
+import '../../widgets/exercise_ui.dart';
 
 class TimedPracticeScreen extends StatefulWidget {
   const TimedPracticeScreen({super.key});
@@ -241,12 +241,22 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     }
   }
 
+  Future<void> _confirmExit() async {
+    if (await confirmExerciseExit(context, title: '¿Salir del contrarreloj?') &&
+        mounted) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
     _timerAnimationController.dispose();
     super.dispose();
   }
+
+  static const _violet = Color(0xFF7A5AC8);
+  static const _gold = Color(0xFFE8A317);
 
   @override
   Widget build(BuildContext context) {
@@ -255,476 +265,155 @@ class _TimedPracticeScreenState extends State<TimedPracticeScreen>
     }
 
     final q = questions[currentQuestion];
+    final isSentence = q['type'] == 'sentence';
+    final urgent = timeLeft <= 10;
+    final timerColor = urgent ? AppColors.error : _violet;
 
-    return Scaffold(
-      backgroundColor:
-          context.isDark ? context.scaffoldBg : Colors.blue.shade50,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        backgroundColor: Colors.blue,
-        elevation: 0,
-        title: Row(
-          children: [
-            // Timer
-            Expanded(
-              child: Container(
-                height: 20,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Stack(
-                  children: [
-                    FractionallySizedBox(
-                      widthFactor: timeLeft / 60,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: timeLeft > 10 ? Colors.white : Colors.red,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                    Center(
-                      child: Text(
-                        '$timeLeft s',
-                        style: TextStyle(
-                          color: timeLeft > 10 ? Colors.blue : Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            // Score
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.bolt, color: Colors.amber, size: 18),
-                  Text(
-                    '$score',
-                    style: const TextStyle(
-                      color: Colors.blue,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: ResponsiveBody(
-        maxWidth: 600,
-        child: Column(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Pregunta
-                    Center(
-                      child: Text(
-                        q['image'] ?? '❓',
-                        style: const TextStyle(fontSize: 80),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      q['question'],
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: context.textPrimary,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 30),
-                    // Opciones según tipo de pregunta
-                    if (q['type'] == 'sentence')
-                      _buildSentenceExercise(q)
-                    else
-                      ...q['options'].map<Widget>((opt) => _buildOption(
-                            opt,
-                            q['correct'],
-                          )),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOption(String text, String correct) {
-    bool isSelected = selectedAnswer == text;
-    bool isCorrect = text == correct;
-
-    Color bgColor = context.cardColor;
-    Color borderColor = context.borderColor;
-
-    if (showResult && isCorrect) {
-      bgColor = AppColors.successLight;
-      borderColor = AppColors.success;
-    } else if (showResult && isSelected && !isCorrect) {
-      bgColor = AppColors.errorLight;
-      borderColor = AppColors.error;
-    } else if (isSelected) {
-      bgColor = Colors.blue.shade50;
-      borderColor = Colors.blue;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GestureDetector(
-        onTap: showResult ? null : () => _checkAnswer(text),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: borderColor,
-                offset: const Offset(0, 3),
-                blurRadius: 0,
-              )
-            ],
+    return ExerciseExitGuard(
+        title: '¿Salir del contrarreloj?',
+        child: Scaffold(
+          backgroundColor: context.scaffoldBg,
+          appBar: ExerciseTopBar(
+            progress: timeLeft / 60,
+            color: timerColor,
+            onClose: _confirmExit,
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              ExerciseCounter(
+                  icon: Icons.timer_rounded,
+                  value: '${timeLeft}s',
+                  color: timerColor),
+              const SizedBox(width: 14),
+              ExerciseCounter(
+                  icon: Icons.bolt_rounded, value: '$score', color: _gold),
+            ]),
           ),
-          child: Row(
+          body: Column(
             children: [
               Expanded(
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.blue : context.textPrimary,
+                child: ResponsiveBody(
+                  maxWidth: 600,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ExerciseTag(
+                            icon: Icons.bolt_rounded,
+                            label: 'Contrarreloj · $correctAnswers correctas',
+                            color: _violet,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ExerciseHeading(
+                          kicker: isSentence
+                              ? 'Ordena la frase'
+                              : 'Toca la respuesta correcta',
+                          question: q['question'],
+                          image: q['image'],
+                        ),
+                        const SizedBox(height: 24),
+                        if (isSentence)
+                          ExerciseSentenceBuilder(
+                            selected: selectedWords,
+                            available: availableWords,
+                            locked: showResult,
+                            onAdd: _selectWord,
+                            onRemove: _removeWord,
+                          )
+                        else
+                          for (var i = 0; i < q['options'].length; i++)
+                            _buildOption(q['options'][i], q['correct'], i + 1),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              if (showResult && isCorrect)
-                const Icon(Icons.check_circle, color: AppColors.success),
-              if (showResult && isSelected && !isCorrect)
-                const Icon(Icons.cancel, color: AppColors.error),
+              // En contrarreloj las opciones se califican al tocarlas; solo las
+              // frases necesitan COMPROBAR.
+              if (isSentence)
+                ExerciseFeedbackPanel(
+                  showResult: showResult,
+                  isCorrect: selectedAnswer == q['correct'],
+                  correctAnswer: '${q['correct']}',
+                  canCheck: selectedWords.isNotEmpty,
+                  onCheck: _checkSentenceAnswer,
+                  onContinue: () {},
+                  checkColor: _violet,
+                ),
             ],
           ),
-        ),
-      ),
-    );
+        ));
   }
 
-  Widget _buildSentenceExercise(Map<String, dynamic> q) {
-    final isCorrect = selectedWords.join(' ') == q['correct'];
-
-    return Expanded(
-      child: Column(
-        children: [
-          // Área de respuesta (palabras seleccionadas)
-          Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 60),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: showResult
-                  ? (isCorrect ? AppColors.successLight : AppColors.errorLight)
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: showResult
-                    ? (isCorrect ? AppColors.success : AppColors.error)
-                    : context.borderColor,
-                width: 2,
-              ),
-            ),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: selectedWords
-                  .map((word) => GestureDetector(
-                        onTap: showResult ? null : () => _removeWord(word),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.blue,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0xFF1565C0),
-                                offset: Offset(0, 3),
-                                blurRadius: 0,
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            word,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ),
-          const SizedBox(height: 20),
-          // Palabras disponibles
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: availableWords
-                .map((word) => GestureDetector(
-                      onTap: showResult ? null : () => _selectWord(word),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: context.cardColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border:
-                              Border.all(color: context.borderColor, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: context.borderColor,
-                              offset: const Offset(0, 3),
-                              blurRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          word,
-                          style: TextStyle(
-                            color: context.textPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ))
-                .toList(),
-          ),
-          const Spacer(),
-          // Botón comprobar
-          if (!showResult && selectedWords.isNotEmpty)
-            SizedBox(
-              width: double.infinity,
-              child: Button3D(
-                text: 'COMPROBAR',
-                color: AppColors.success,
-                onPressed: _checkSentenceAnswer,
-              ),
-            ),
-          if (showResult)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color:
-                    isCorrect ? AppColors.successLight : AppColors.errorLight,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    isCorrect ? Icons.check_circle : Icons.cancel,
-                    color: isCorrect ? AppColors.success : AppColors.error,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      isCorrect ? '¡Correcto!' : 'Respuesta: ${q['correct']}',
-                      style: TextStyle(
-                        color: isCorrect ? AppColors.success : AppColors.error,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+  Widget _buildOption(String text, String correct, int number) {
+    final state = !showResult
+        ? OptionState.idle
+        : (text == correct
+            ? OptionState.correct
+            : (selectedAnswer == text ? OptionState.wrong : OptionState.idle));
+    return ExerciseOption(
+      text: text,
+      number: number,
+      state: state,
+      onTap: showResult ? null : () => _checkAnswer(text),
     );
   }
 
   Widget _buildGameOverScreen() {
-    return Scaffold(
-      backgroundColor: completedAllQuestions ? AppColors.success : Colors.blue,
-      body: SafeArea(
-        child: ResponsiveBody(
-          maxWidth: 600,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  completedAllQuestions ? '🎉' : '⏱️',
-                  style: const TextStyle(fontSize: 80),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  completedAllQuestions
-                      ? '¡Práctica Completada!'
-                      : '¡Tiempo Agotado!',
-                  style: const TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 40),
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: context.cardColor,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _buildStatItem(
-                            icon: Icons.bolt,
-                            value: _isSavingProgress
-                                ? '...'
-                                : '${_xpResult?.grantedXp ?? 0}',
-                            label: 'XP Ganado',
-                            color: Colors.amber,
-                          ),
-                          Container(
-                            width: 1,
-                            height: 50,
-                            color: context.dividerClr,
-                          ),
-                          _buildStatItem(
-                            icon: Icons.check_circle,
-                            value: '$correctAnswers',
-                            label: 'Correctas',
-                            color: AppColors.success,
-                          ),
-                        ],
-                      ),
-                      PracticeXpCapNotice(result: _xpResult),
-                      PracticeSaveStatus(
-                        isSaving: _isSavingProgress,
-                        errorMessage: _saveError,
-                        onRetry: _saveProgress,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 40),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isSavingProgress || _saveError != null
-                        ? null
-                        : () {
-                            setState(() {
-                              _loadQuestions();
-                              currentQuestion = 0;
-                              score = 0;
-                              correctAnswers = 0;
-                              timeLeft = 60;
-                              selectedAnswer = null;
-                              showResult = false;
-                              gameOver = false;
-                              completedAllQuestions = false;
-                              _xpResult = null;
-                              _saveError = null;
-                            });
-                            _timerAnimationController.reset();
-                            _startTimer();
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: completedAllQuestions
-                          ? AppColors.success
-                          : Colors.blue,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 4,
-                    ),
-                    child: const Text(
-                      'JUGAR DE NUEVO',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: _isSavingProgress || _saveError != null
-                      ? null
-                      : () => Navigator.pop(context),
-                  child: const Text(
-                    'Volver al menú',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatItem({
-    required IconData icon,
-    required String value,
-    required String label,
-    required Color color,
-  }) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 32),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: context.textSecondary,
-          ),
+    final blocked = _isSavingProgress || _saveError != null;
+    return ExerciseResultView(
+      icon: completedAllQuestions
+          ? Icons.emoji_events_rounded
+          : Icons.timer_off_rounded,
+      color: completedAllQuestions ? AppColors.success : _violet,
+      title:
+          completedAllQuestions ? '¡Práctica completada!' : '¡Tiempo agotado!',
+      subtitle: completedAllQuestions
+          ? 'Respondiste todo antes de que acabara el reloj.'
+          : 'Respondiste $correctAnswers bien en 60 segundos.',
+      stats: [
+        ResultStat(
+            Icons.bolt_rounded,
+            _isSavingProgress ? '...' : '${_xpResult?.grantedXp ?? 0}',
+            'XP total',
+            _gold),
+        ResultStat(Icons.check_circle_rounded, '$correctAnswers', 'Correctas',
+            AppColors.success),
+        ResultStat(Icons.timer_rounded, '${60 - timeLeft.clamp(0, 60)}s',
+            'Tiempo', _violet),
+      ],
+      extra: [
+        PracticeXpCapNotice(result: _xpResult),
+        PracticeSaveStatus(
+          isSaving: _isSavingProgress,
+          errorMessage: _saveError,
+          onRetry: _saveProgress,
         ),
       ],
+      primaryText: 'Jugar de nuevo',
+      onPrimary: blocked
+          ? null
+          : () {
+              setState(() {
+                _loadQuestions();
+                currentQuestion = 0;
+                score = 0;
+                correctAnswers = 0;
+                timeLeft = 60;
+                selectedAnswer = null;
+                showResult = false;
+                gameOver = false;
+                completedAllQuestions = false;
+                _xpResult = null;
+                _saveError = null;
+              });
+              _timerAnimationController.reset();
+              _startTimer();
+            },
+      secondaryText: 'Volver al menú',
+      onSecondary: blocked ? null : () => Navigator.pop(context),
     );
   }
 }
