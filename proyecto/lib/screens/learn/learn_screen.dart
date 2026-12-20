@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../models/lesson_catalog.dart';
 import '../../models/user_progress.dart';
 import '../../services/backend/backend_failure.dart';
@@ -30,44 +31,45 @@ class LearnScreen extends StatefulWidget {
 class _LearnScreenState extends State<LearnScreen>
     with SingleTickerProviderStateMixin {
   static const _unitStyles = {
-    1: ('Introducción básica', Icons.star, Colors.amber),
-    2: ('Nivel intermedio', Icons.rocket_launch, Colors.deepPurple),
-    3: ('Nivel avanzado', Icons.auto_awesome, Colors.indigo),
-    4: ('Conversacional', Icons.chat, Colors.deepPurple),
+    1: 'Introducción básica',
+    2: 'Nivel intermedio',
+    3: 'Nivel avanzado',
+    4: 'Conversacional',
   };
 
-  // El catalogo aporta datos; la geometria y los iconos son de Aprender.
-  static const _nodeStyles = {
-    1: (Icons.back_hand, Colors.purple, 0.0),
-    2: (Icons.family_restroom, Colors.blue, -40.0),
-    3: (Icons.filter_1, Colors.green, 0.0),
-    4: (Icons.palette, Colors.pink, 40.0),
-    5: (Icons.pets, Colors.orange, 0.0),
-    6: (Icons.restaurant, Colors.red, -40.0),
-    7: (Icons.eco, Colors.green, 0.0),
-    8: (Icons.accessibility_new, Colors.pink, 40.0),
-    9: (Icons.home, Colors.brown, 0.0),
-    10: (Icons.directions_run, Colors.blue, -40.0),
-    11: (Icons.schedule, Colors.indigo, 0.0),
-    12: (Icons.location_city, Colors.teal, 40.0),
-    13: (Icons.person, Colors.purple, 0.0),
-    14: (Icons.star, Colors.amber, -40.0),
-    15: (Icons.help_outline, Colors.cyan, 0.0),
-    16: (Icons.favorite, Colors.red, 40.0),
-    17: (Icons.cloud, Colors.lightBlue, 0.0),
-    18: (Icons.checkroom, Colors.deepPurple, -40.0),
-    19: (Icons.work, Colors.blueGrey, 0.0),
-    20: (Icons.flight, Colors.orange, 40.0),
-    21: (Icons.shopping_cart, Colors.teal, 0.0),
-    22: (Icons.local_hospital, Colors.red, -40.0),
-    23: (Icons.celebration, Colors.pink, 0.0),
-    24: (Icons.directions, Colors.blue, 40.0),
-    25: (Icons.grass, Colors.green, 0.0),
-    26: (Icons.music_note, Colors.purple, -40.0),
-    27: (Icons.menu_book, Colors.brown, 0.0),
-    28: (Icons.nights_stay, Colors.indigo, 40.0),
-    29: (Icons.directions_bus, Colors.orange, 0.0),
-    30: (Icons.restaurant_menu, Colors.red, -40.0),
+  // El catálogo aporta los datos; el ícono de cada nodo es de Aprender. El
+  // color sale de la unidad (AppColors.unitColor).
+  static const _nodeIcons = {
+    1: Icons.back_hand,
+    2: Icons.family_restroom,
+    3: Icons.filter_1,
+    4: Icons.palette,
+    5: Icons.pets,
+    6: Icons.restaurant,
+    7: Icons.eco,
+    8: Icons.accessibility_new,
+    9: Icons.home,
+    10: Icons.directions_run,
+    11: Icons.schedule,
+    12: Icons.location_city,
+    13: Icons.person,
+    14: Icons.star,
+    15: Icons.help_outline,
+    16: Icons.favorite,
+    17: Icons.cloud,
+    18: Icons.checkroom,
+    19: Icons.work,
+    20: Icons.flight,
+    21: Icons.shopping_cart,
+    22: Icons.local_hospital,
+    23: Icons.celebration,
+    24: Icons.directions,
+    25: Icons.grass,
+    26: Icons.music_note,
+    27: Icons.menu_book,
+    28: Icons.nights_stay,
+    29: Icons.directions_bus,
+    30: Icons.restaurant_menu,
   };
 
   late final AnimationController _animationController;
@@ -174,20 +176,21 @@ class _LearnScreenState extends State<LearnScreen>
     final nodes = <Widget>[];
     final nextLesson = _getNextLesson(catalog, progress);
     int? previousUnit;
+    var indexInUnit = 0;
     for (final lesson in catalog.lessons) {
       if (lesson.unit != previousUnit) {
-        final (subtitle, icon, color) = _unitStyles[lesson.unit]!;
-        nodes.add(
-            _buildUnitHeader('Unidad ${lesson.unit}', subtitle, icon, color));
+        final subtitle = _unitStyles[lesson.unit] ?? '';
+        nodes.add(_buildUnitHeader(lesson.unit, subtitle));
         previousUnit = lesson.unit;
+        indexInUnit = 0;
       }
-      final (icon, color, offset) = _nodeStyles[lesson.id]!;
+      final icon = _nodeIcons[lesson.id] ?? Icons.star_rounded;
       nodes.add(_buildPathNode(
         lesson.id,
         lesson.subtitle,
         icon,
-        color,
-        offset,
+        AppColors.unitColor(lesson.unit),
+        indexInUnit++,
         progress,
         lesson.id - 1,
         isCurrent: lesson.id == nextLesson?.id,
@@ -207,10 +210,17 @@ class _LearnScreenState extends State<LearnScreen>
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
+              // En el teléfono no hay barra lateral: Diálogos va arriba,
+              // a la vista, y no al final de las 30 lecciones.
+              if (!ResponsiveUtils.showSidebar(context)) ...[
+                const SizedBox(height: 4),
+                _buildDialoguesSection(),
+                const SizedBox(height: 4),
+              ],
               ...nodes,
-              const SizedBox(height: 40),
-              _buildDialoguesSection(),
-              const SizedBox(height: 30),
+              // Espacio para que el botón del Tutor IA no tape la última
+              // lección.
+              const SizedBox(height: 112),
             ]),
           ),
         ),
@@ -257,11 +267,6 @@ class _LearnScreenState extends State<LearnScreen>
   Widget _buildHeader(LessonCatalog catalog, UserProgress? userProgress) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 430;
-    final isVeryCompact = screenWidth < 380;
-    final isUltraCompact = screenWidth < 360;
-    final hearts = userProgress?.hearts ?? 5;
-    final streak = userProgress?.streak ?? 0;
-    final totalXp = userProgress?.totalXp ?? 0;
     final completedLessons = catalog.lessons
         .where((lesson) => userProgress?.isLessonCompleted(lesson.id) ?? false)
         .length;
@@ -269,601 +274,212 @@ class _LearnScreenState extends State<LearnScreen>
     final progressPercent =
         totalLessons == 0 ? 0.0 : completedLessons / totalLessons;
     final nextLesson = _getNextLesson(catalog, userProgress);
-    final nextLessonTitle = nextLesson?.title ?? 'Curso completado';
-    final nextLessonSubtitle = nextLesson != null
-        ? 'Unidad ${nextLesson.unit} · Sigue tu camino'
-        : 'Repasa dialogos o vuelve a tus lecciones favoritas';
+    final unit = nextLesson?.unit ?? catalog.lessons.last.unit;
+    final color = AppColors.unitColor(unit);
+    final depth = AppColors.depth(color);
+    final kicker = nextLesson != null
+        ? 'Unidad ${nextLesson.unit} · Lección ${nextLesson.id}'
+        : 'Curso completado';
 
-    return Container(
-      margin: EdgeInsets.fromLTRB(
-        isCompact ? 8 : 12,
-        isCompact ? 8 : 12,
-        isCompact ? 8 : 12,
-        0,
-      ),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.brand, AppColors.primary],
-        ),
-        borderRadius: BorderRadius.circular(isCompact ? 28 : 32),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.24 : 0.10),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+    final banner = Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: 'Curso de Quechua',
+        child: Container(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            boxShadow: [BoxShadow(color: depth, offset: const Offset(0, 4))],
           ),
-        ],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            Positioned(
-              top: -42,
-              right: -24,
-              child: Container(
-                width: isCompact ? 118 : 150,
-                height: isCompact ? 118 : 150,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.10),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 110,
-              left: -40,
-              child: Container(
-                width: isCompact ? 72 : 100,
-                height: isCompact ? 72 : 100,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.brand.withValues(alpha: 0.18),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                isCompact ? 16 : 20,
-                isCompact ? 12 : 16,
-                isCompact ? 16 : 20,
-                isCompact ? 18 : 28,
-              ),
-              child: Column(
+          padding: EdgeInsets.fromLTRB(isCompact ? 16 : 20, isCompact ? 14 : 18,
+              isCompact ? 16 : 20, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      ApuLogo(size: isCompact ? 34 : 44, showName: false),
-                      SizedBox(width: isCompact ? 10 : 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Curso de Quechua',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: isCompact ? 16 : 20,
-                              ),
-                            ),
-                            Text(
-                              'APUGO',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: isCompact ? 11.5 : 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _buildMiniStat(
-                          Icons.favorite, '$hearts', const Color(0xFFFFB4AB)),
-                      SizedBox(width: isCompact ? 6 : 8),
-                      _buildMiniStat(
-                        Icons.local_fire_department,
-                        '$streak',
-                        const Color(0xFFFCD34D),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: isCompact ? 12 : 20),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isCompact ? 10 : 12,
-                        vertical: isCompact ? 5 : 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '$completedLessons de $totalLessons lecciones completadas',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: isCompact ? 12.5 : 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: isCompact ? 10 : 16),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Sigue tu camino',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: isCompact ? 22 : 30,
-                        fontWeight: FontWeight.w900,
-                        height: 1.05,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: isCompact ? 6 : 10),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Tu progreso queda claro, tu siguiente paso tambien.',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: isCompact ? 13 : 15,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: isCompact ? 12 : 18),
-                  Container(
-                    padding: EdgeInsets.all(isCompact ? 12 : 18),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(isCompact ? 22 : 24),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.18),
-                      ),
-                    ),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.insights_rounded,
-                              color: Colors.white,
-                              size: isCompact ? 16 : 18,
-                            ),
-                            SizedBox(width: isCompact ? 6 : 8),
-                            Text(
-                              'Progreso general',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: isCompact ? 12.5 : 14,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              '${(progressPercent * 100).round()}%',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: isCompact ? 12.5 : 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: isCompact ? 8 : 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: progressPercent.clamp(0.0, 1.0),
-                            minHeight: isCompact ? 7 : 10,
-                            backgroundColor:
-                                Colors.white.withValues(alpha: 0.18),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white.withValues(alpha: 0.92),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: isCompact ? 10 : 16),
-                        Container(
-                          padding: EdgeInsets.all(isCompact ? 12 : 18),
-                          decoration: BoxDecoration(
-                            color: context.cardColor,
-                            borderRadius:
-                                BorderRadius.circular(isCompact ? 20 : 22),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.10),
-                                blurRadius: 18,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: nextLesson != null
-                                ? () => _openLesson(
-                                    nextLesson.id, AppColors.primary)
-                                : null,
-                            child: isCompact
-                                ? Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Container(
-                                            width: isUltraCompact ? 42 : 44,
-                                            height: isUltraCompact ? 42 : 44,
-                                            decoration: BoxDecoration(
-                                              color: context.selectedBg,
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                            ),
-                                            child: Icon(
-                                              nextLesson != null
-                                                  ? Icons.play_arrow_rounded
-                                                  : Icons.verified_rounded,
-                                              color: context.primaryAction,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  nextLesson != null
-                                                      ? 'Siguiente leccion'
-                                                      : 'Ya completaste el recorrido',
-                                                  style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    color:
-                                                        context.textSecondary,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  nextLessonTitle,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: isUltraCompact
-                                                        ? 14
-                                                        : isVeryCompact
-                                                            ? 15
-                                                            : 16,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: context.textPrimary,
-                                                    height: 1.15,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  nextLessonSubtitle,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 11.5,
-                                                    color:
-                                                        context.textSecondary,
-                                                    height: 1.3,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Align(
-                                        alignment: isUltraCompact
-                                            ? Alignment.center
-                                            : Alignment.centerRight,
-                                        child: SizedBox(
-                                          width: isUltraCompact
-                                              ? double.infinity
-                                              : null,
-                                          child: _buildContinuePill(
-                                            nextLesson != null
-                                                ? 'Continuar'
-                                                : 'Listo',
-                                            compact: true,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : Row(
-                                    children: [
-                                      Container(
-                                        width: 52,
-                                        height: 52,
-                                        decoration: BoxDecoration(
-                                          color: context.selectedBg,
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                        ),
-                                        child: Icon(
-                                          nextLesson != null
-                                              ? Icons.play_arrow_rounded
-                                              : Icons.verified_rounded,
-                                          color: context.primaryAction,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              nextLesson != null
-                                                  ? 'Siguiente leccion'
-                                                  : 'Ya completaste el recorrido',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
-                                                color: context.textSecondary,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              nextLessonTitle,
-                                              style: TextStyle(
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                                color: context.textPrimary,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              nextLessonSubtitle,
-                                              style: TextStyle(
-                                                color: context.textSecondary,
-                                                height: 1.35,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      _buildContinuePill(
-                                        nextLesson != null
-                                            ? 'Continuar'
-                                            : 'Listo',
-                                      ),
-                                    ],
-                                  ),
-                          ),
+                        Text(kicker.toUpperCase(),
+                            semanticsLabel: kicker,
+                            style: AppFonts.caps.copyWith(
+                                color: Colors.white.withValues(alpha: 0.82))),
+                        const SizedBox(height: 4),
+                        Text(
+                          nextLesson?.title ?? '¡Allinmi! Terminaste el camino',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium
+                              ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: isCompact ? 21 : 24),
                         ),
                       ],
                     ),
                   ),
-                  Transform.translate(
-                    offset: Offset(0, isCompact ? 12 : 18),
-                    child: Container(
-                      margin:
-                          EdgeInsets.symmetric(horizontal: isCompact ? 0 : 6),
-                      padding: EdgeInsets.all(isCompact ? 12 : 20),
-                      decoration: BoxDecoration(
-                        color: context.cardColor,
-                        borderRadius:
-                            BorderRadius.circular(isCompact ? 20 : 24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: context.isDark ? 0.24 : 0.10,
-                            ),
-                            blurRadius: 24,
-                            offset: const Offset(0, 12),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _buildStatItem(
-                            icon: Icons.favorite,
-                            value: '$hearts',
-                            label: 'Vidas',
-                            color: AppColors.error,
-                            compact: isCompact,
-                          ),
-                          _buildDivider(compact: isCompact),
-                          _buildStatItem(
-                            icon: Icons.local_fire_department,
-                            value: '$streak',
-                            label: 'Racha',
-                            color: AppColors.warning,
-                            compact: isCompact,
-                          ),
-                          _buildDivider(compact: isCompact),
-                          _buildStatItem(
-                            icon: Icons.bolt,
-                            value: '$totalXp',
-                            label: 'XP Total',
-                            color: AppColors.brand,
-                            compact: isCompact,
-                          ),
-                          _buildDivider(compact: isCompact),
-                          _buildStatItem(
-                            icon: Icons.check_circle,
-                            value: '$completedLessons',
-                            label: 'Lecciones',
-                            color: AppColors.success,
-                            compact: isCompact,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 42),
+                  if (!isCompact && nextLesson != null) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    _bannerButton(nextLesson, color, depth),
+                  ],
                 ],
               ),
-            ),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    child: LinearProgressIndicator(
+                      value: progressPercent.clamp(0.0, 1.0),
+                      minHeight: 10,
+                      backgroundColor: depth.withValues(alpha: 0.55),
+                      valueColor: const AlwaysStoppedAnimation(Colors.white),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text('${(progressPercent * 100).round()}%',
+                    style: AppFonts.caps.copyWith(color: Colors.white)),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                '$completedLessons de $totalLessons lecciones completadas',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+              if (isCompact && nextLesson != null) ...[
+                const SizedBox(height: 14),
+                _bannerButton(nextLesson, color, depth),
+              ],
+            ],
+          ),
+        ));
+
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            isCompact ? 12 : 16, isCompact ? 8 : 16, isCompact ? 12 : 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // En móvil no hay panel derecho: los contadores van arriba.
+            if (!ResponsiveUtils.showRightPanel(context)) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const ApuLogo(size: 32, showName: false),
+                  ApuStatChip(
+                      kind: ApuStatKind.streak,
+                      value: '${userProgress?.streak ?? 0}',
+                      dense: true),
+                  ApuStatChip(
+                      kind: ApuStatKind.xp,
+                      value: '${userProgress?.totalXp ?? 0}',
+                      dense: true),
+                  ApuStatChip(
+                      kind: ApuStatKind.hearts,
+                      value: '${userProgress?.hearts ?? 5}',
+                      dense: true),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            banner,
           ],
         ),
       ),
     );
   }
 
-  Widget _buildContinuePill(String label, {bool compact = false}) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 18 : 16,
-        vertical: compact ? 10 : 12,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.primaryDark,
-            offset: Offset(0, 3),
+  /// Botón del encabezado: mismo color de la unidad con borde más oscuro.
+  Widget _bannerButton(CatalogLesson lesson, Color color, Color depth) {
+    // El lector de pantalla anuncia a qué lección lleva el botón.
+    return Semantics(
+        container: true,
+        button: true,
+        label: 'Siguiente lección ${lesson.title}',
+        onTap: () => _openLesson(lesson.id, color),
+        excludeSemantics: true,
+        child: ApuPressable(
+          onTap: () => _openLesson(lesson.id, color),
+          color: color,
+          borderColor: depth,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.play_arrow_rounded,
+                  color: Colors.white, size: 22),
+              const SizedBox(width: 6),
+              Text('CONTINUAR',
+                  style: AppFonts.button.copyWith(color: Colors.white)),
+            ],
           ),
-        ],
-      ),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: Colors.white,
-          fontFamily: AppFonts.display,
-          fontWeight: FontWeight.w700,
-          fontSize: compact ? 14 : 15,
-        ),
-      ),
-    );
+        ));
   }
 
-  Widget _buildMiniStat(IconData icon, String value, Color color) {
-    final isCompact = MediaQuery.of(context).size.width < 430;
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 8 : 10,
-        vertical: isCompact ? 5 : 6,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: isCompact ? 14 : 16),
-          SizedBox(width: isCompact ? 3 : 4),
-          Text(
-            value,
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: isCompact ? 13 : 14,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatItem({
-    required IconData icon,
-    required String value,
-    required String label,
-    required Color color,
-    bool compact = false,
-  }) {
-    return Column(
-      children: [
-        Container(
-          padding: EdgeInsets.all(compact ? 7 : 8),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: compact ? 18 : 20),
-        ),
-        SizedBox(height: compact ? 6 : 8),
-        Text(
-          value,
-          style: AppFonts.monoMd.copyWith(
-            fontSize: compact ? 16 : 18,
-            color: context.textPrimary,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            color: context.textSecondary,
-            fontSize: compact ? 11 : 12,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDivider({bool compact = false}) {
-    return Container(
-      width: 1,
-      height: compact ? 42 : 50,
-      color: context.dividerClr,
-    );
-  }
-
+  /// Acceso a Diálogos (en Android no hay barra lateral): tarjeta verde
+  /// presionable con el mismo estilo que la lista de conversaciones.
   Widget _buildDialoguesSection() {
+    const green = Color(0xFF2E9E57);
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.lg),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const DialoguesListScreen(),
-              ),
-            );
-          },
-          child: ApuCard(
-            tonal: true,
+      // La lista ya tiene margen lateral: así alinea con el encabezado.
+      padding: EdgeInsets.zero,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: 'Diálogos. Practica conversaciones reales',
+        child: ApuPressable(
+          color: green,
+          borderColor: AppColors.depth(green),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const DialoguesListScreen()),
+          ),
+          child: ExcludeSemantics(
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm + 2),
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: AppColors.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadii.base),
+                    color: Colors.white.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(Icons.forum_rounded,
-                      color: AppColors.tertiary, size: 26),
+                      color: Colors.white, size: 28),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Diálogos', style: text.titleLarge),
+                      Text('DIÁLOGOS',
+                          style: AppFonts.caps.copyWith(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85))),
                       const SizedBox(height: 2),
                       Text('Practica conversaciones reales',
-                          style: text.bodyMedium),
+                          style: text.titleMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_rounded,
-                    color: context.primaryAction, size: 22),
+                const Icon(Icons.chevron_right_rounded,
+                    color: Colors.white, size: 30),
               ],
             ),
           ),
@@ -995,224 +611,295 @@ class _LearnScreenState extends State<LearnScreen>
     );
   }
 
-  Widget _buildUnitHeader(
-      String title, String subtitle, IconData icon, Color color) {
-    return Container(
-      margin: const EdgeInsets.only(top: 24, bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            color.withValues(alpha: 0.1),
-            color.withValues(alpha: 0.05),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: color.withValues(alpha: 0.9),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: context.textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.arrow_forward_ios,
-              color: color.withValues(alpha: 0.5), size: 16),
-        ],
-      ),
+  Widget _buildUnitHeader(int unit, String subtitle) {
+    return ApuSectionDivider(
+      label: 'Unidad $unit · $subtitle',
+      color: context.isDark
+          ? Color.lerp(AppColors.unitColor(unit), Colors.white, 0.35)
+          : AppColors.unitColor(unit),
     );
   }
+
+  /// Desplazamiento horizontal del camino en zigzag según la posición del
+  /// nodo dentro de su unidad.
+  static const _zigzag = [0.0, -1.0, -1.6, -1.0, 0.0, 1.0, 1.6, 1.0];
 
   Widget _buildPathNode(
     int lessonNum,
     String title,
     IconData icon,
     Color color,
-    double xOffset,
+    int indexInUnit,
     UserProgress? userProgress,
     int animationIndex, {
     bool isCurrent = false,
   }) {
-    // Determinar si está desbloqueada basándose en el progreso real
-    bool isUnlocked =
+    final isUnlocked =
         userProgress?.isLessonUnlocked(lessonNum) ?? (lessonNum == 1);
-    bool isCompleted = userProgress?.isLessonCompleted(lessonNum) ?? false;
-    double progressValue =
+    final isCompleted = userProgress?.isLessonCompleted(lessonNum) ?? false;
+    final progressValue =
         userProgress?.getLessonProgressValue(lessonNum) ?? 0.0;
+    final width = MediaQuery.of(context).size.width;
+    final step = width < 430 ? 34.0 : 46.0;
+    final xOffset = _zigzag[indexInUnit % _zigzag.length] * step;
 
-    Color displayColor = isUnlocked
+    final fill = isUnlocked
         ? color
         : (context.isDark
             ? AppColors.darkSurfaceHighest
             : AppColors.lightSurfaceHigh);
+    final depth = isUnlocked
+        ? AppColors.depth(color)
+        : (context.isDark ? AppColors.darkSurfaceHigh : AppColors.lightBorder);
+    final iconColor = isUnlocked
+        ? Colors.white
+        : (context.isDark ? AppColors.darkOutline : AppColors.lightOutline);
+
+    Widget node = _PathNodeButton(
+      gestureKey: ValueKey('catalog-lesson-$lessonNum'),
+      onTap: isUnlocked ? () => _openLesson(lessonNum, color) : null,
+      fill: fill,
+      depth: depth,
+      child: Icon(
+        !isUnlocked
+            ? Icons.lock_rounded
+            : (isCompleted ? Icons.check_rounded : icon),
+        color: iconColor,
+        size: isCompleted ? 38 : 32,
+      ),
+    );
+
+    if (isCurrent) {
+      // Anillo de avance alrededor de la lección actual.
+      node = Stack(alignment: Alignment.center, children: [
+        SizedBox(
+          width: 98,
+          height: 98,
+          child: CircularProgressIndicator(
+            value: progressValue.clamp(0.0, 1.0),
+            strokeWidth: 8,
+            strokeCap: StrokeCap.round,
+            backgroundColor: context.borderColor,
+            valueColor: AlwaysStoppedAnimation(color),
+          ),
+        ),
+        Padding(padding: const EdgeInsets.only(bottom: 2), child: node),
+      ]);
+    }
+
+    final column = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isCurrent) ...[
+          _StartBubble(color: color),
+          const SizedBox(height: 6),
+        ],
+        node,
+        const SizedBox(height: 6),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontFamily: AppFonts.display,
+                fontWeight: FontWeight.w700,
+                color: isUnlocked ? context.textPrimary : context.textSecondary,
+              ),
+        ),
+      ],
+    );
+
+    // La mascota acompaña al camino en el lado libre del zigzag.
+    final showMascot = indexInUnit == 2 && width >= 360;
 
     return AnimatedBuilder(
       animation: _animationController,
       builder: (context, child) {
-        final delay = animationIndex * 0.03;
-        final double progress = _animationController.value;
-        final double adjustedProgress =
-            ((progress - delay) / (1.0 - delay.clamp(0.0, 0.9)))
-                .clamp(0.0, 1.0);
-        final animationValue = Curves.easeOutBack.transform(adjustedProgress);
-
+        final delay = (animationIndex * 0.03).clamp(0.0, 0.9);
+        final adjusted = ((_animationController.value - delay) / (1.0 - delay))
+            .clamp(0.0, 1.0);
+        final v = Curves.easeOutBack.transform(adjusted);
         return Transform.translate(
-          offset: Offset(0, 30 * (1 - animationValue)),
-          child: Opacity(
-            opacity: animationValue.clamp(0.0, 1.0),
-            child: child,
-          ),
+          offset: Offset(0, 30 * (1 - v)),
+          child: Opacity(opacity: v.clamp(0.0, 1.0), child: child),
         );
       },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 20),
-        child: Transform.translate(
-          offset: Offset(xOffset, 0),
-          child: Column(
-            children: [
-              if (isCurrent) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: context.selectedBg,
-                    borderRadius: BorderRadius.circular(AppRadii.full),
-                    border: Border.all(color: AppColors.brand),
-                  ),
-                  child: Text('Lección actual',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          fontFamily: AppFonts.display,
-                          color: context.primaryAction)),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              GestureDetector(
-                key: ValueKey('catalog-lesson-$lessonNum'),
-                onTap: isUnlocked ? () => _openLesson(lessonNum, color) : null,
-                child: Container(
-                  width: 85,
-                  height: 85,
-                  decoration: BoxDecoration(
-                    gradient: isUnlocked
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              displayColor,
-                              Color.lerp(displayColor, Colors.black, 0.15)!,
-                            ],
-                          )
-                        : null,
-                    color: isUnlocked ? null : displayColor,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: isUnlocked
-                            ? Color.lerp(displayColor, Colors.black, 0.4)!
-                                .withValues(alpha: 0.6)
-                            : Colors.grey.shade400.withValues(alpha: 0.5),
-                        offset: const Offset(0, 6),
-                        blurRadius: isUnlocked ? 8 : 0,
-                      ),
-                    ],
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Progress ring
-                      SizedBox(
-                        width: 75,
-                        height: 75,
-                        child: CircularProgressIndicator(
-                          value: isCompleted ? 1.0 : progressValue,
-                          strokeWidth: 4,
-                          backgroundColor: Colors.white.withValues(alpha: 0.2),
-                          valueColor: AlwaysStoppedAnimation(
-                            Colors.white.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ),
-                      // Icon
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          !isUnlocked
-                              ? Icons.lock
-                              : (isCompleted ? Icons.check : icon),
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                    ],
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            if (showMascot)
+              Positioned(
+                right: 0,
+                child: Opacity(
+                  opacity: isUnlocked ? 1 : 0.55,
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: width < 430 ? 96 : 150,
+                      height: width < 430 ? 96 : 150,
+                      fit: BoxFit.cover,
+                      semanticLabel: 'Mascota cóndor de APUGO',
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                  color:
-                      isUnlocked ? context.textPrimary : context.textSecondary,
-                ),
-              ),
-              if (isCompleted)
-                Container(
-                  margin: const EdgeInsets.only(top: 4),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.star_rounded,
-                          color: Color(0xFFFFC107), size: 16),
-                      SizedBox(width: 2),
-                      Text(
-                        'Completada',
-                        style: TextStyle(
-                          color: Color(0xFFF2A900),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+            Transform.translate(offset: Offset(xOffset, 0), child: column),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Nodo circular del camino con borde inferior "táctil" que se hunde.
+class _PathNodeButton extends StatefulWidget {
+  const _PathNodeButton({
+    required this.gestureKey,
+    required this.onTap,
+    required this.fill,
+    required this.depth,
+    required this.child,
+  });
+
+  /// Clave del detector de toques (las pruebas la usan para ubicar el nodo).
+  final Key gestureKey;
+  final VoidCallback? onTap;
+  final Color fill;
+  final Color depth;
+  final Widget child;
+
+  @override
+  State<_PathNodeButton> createState() => _PathNodeButtonState();
+}
+
+class _PathNodeButtonState extends State<_PathNodeButton> {
+  static const double _size = 72;
+  static const double _lift = 7;
+  bool _down = false;
+
+  void _set(bool v) {
+    if (widget.onTap == null || v == _down) return;
+    setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final drop = _down ? _lift : 0.0;
+    return GestureDetector(
+      key: widget.gestureKey,
+      onTap: widget.onTap,
+      onTapDown: (_) => _set(true),
+      onTapUp: (_) => _set(false),
+      onTapCancel: () => _set(false),
+      child: MouseRegion(
+        cursor:
+            widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+        child: SizedBox(
+          width: _size,
+          height: _size * 0.92 + _lift,
+          child: Stack(children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: _size * 0.92,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: widget.depth,
+                  borderRadius: const BorderRadius.all(
+                      Radius.elliptical(_size / 2, _size * 0.46)),
+                ),
+              ),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 70),
+              left: 0,
+              right: 0,
+              top: drop,
+              height: _size * 0.92,
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: widget.fill,
+                  borderRadius: const BorderRadius.all(
+                      Radius.elliptical(_size / 2, _size * 0.46)),
+                ),
+                child: widget.child,
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Globo "EMPEZAR" sobre la lección actual, con una pequeña punta.
+class _StartBubble extends StatelessWidget {
+  const _StartBubble({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = context.borderColor;
+    final textColor =
+        context.isDark ? Color.lerp(color, Colors.white, 0.35)! : color;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: context.cardColor,
+          borderRadius: BorderRadius.circular(AppRadii.base),
+          border: Border.all(color: border, width: 2),
+        ),
+        child:
+            Text('EMPEZAR', style: AppFonts.button.copyWith(color: textColor)),
+      ),
+      Transform.translate(
+        offset: const Offset(0, -2),
+        child: CustomPaint(
+          size: const Size(18, 9),
+          painter: _BubbleTipPainter(fill: context.cardColor, border: border),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _BubbleTipPainter extends CustomPainter {
+  _BubbleTipPainter({required this.fill, required this.border});
+
+  final Color fill;
+  final Color border;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..lineTo(size.width, 0);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = border
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+    canvas.drawRect(
+        Rect.fromLTWH(1.5, -1, size.width - 3, 2.2), Paint()..color = fill);
+    canvas.drawPath(
+        Path()
+          ..moveTo(1.6, 0)
+          ..lineTo(size.width / 2, size.height - 2.2)
+          ..lineTo(size.width - 1.6, 0)
+          ..close(),
+        Paint()..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(_BubbleTipPainter old) =>
+      old.fill != fill || old.border != border;
 }

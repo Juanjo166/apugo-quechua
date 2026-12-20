@@ -125,7 +125,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 de 30 lecciones completadas'), findsOneWidget);
       expect(find.text('Familia'), findsOneWidget);
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.text('CONTINUAR'));
       expect(opened, [2]);
 
       final locked = find.byKey(const ValueKey('catalog-lesson-3'));

@@ -1,287 +1,256 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive_utils.dart';
 import '../../data/dialogue_data.dart';
+import '../../widgets/apugo_ui.dart';
 import 'dialogue_screen.dart';
 
+/// Lista de diálogos agrupada por dificultad, con el mismo lenguaje visual
+/// del camino de lecciones: banner de color, divisores por nivel y tarjetas
+/// con relieve.
 class DialoguesListScreen extends StatelessWidget {
   const DialoguesListScreen({super.key});
+
+  static const _green = Color(0xFF2E9E57);
+
+  /// Nivel → (título, color, ícono del divisor).
+  static const _levels = <String, (String, Color, IconData)>{
+    'básico': ('Básico', Color(0xFF2E9E57), Icons.spa_rounded),
+    'intermedio': ('Intermedio', Color(0xFFE8892B), Icons.eco_rounded),
+    'avanzado': ('Avanzado', Color(0xFFE5484D), Icons.park_rounded),
+  };
+
+  /// Ícono propio de cada diálogo (en lugar del emoji de los datos).
+  static const _icons = <int, IconData>{
+    1: Icons.waving_hand_rounded,
+    2: Icons.shopping_basket_rounded,
+    3: Icons.explore_rounded,
+    4: Icons.restaurant_rounded,
+    5: Icons.handshake_rounded,
+    6: Icons.directions_bus_rounded,
+    7: Icons.local_hospital_rounded,
+    8: Icons.celebration_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
     final dialogues = DialogueData.dialogues;
 
-    // Agrupar por dificultad
-    final basicDialogues =
-        dialogues.where((d) => d['difficulty'] == 'básico').toList();
-    final intermediateDialogues =
-        dialogues.where((d) => d['difficulty'] == 'intermedio').toList();
-    final advancedDialogues =
-        dialogues.where((d) => d['difficulty'] == 'avanzado').toList();
-
     return Scaffold(
       backgroundColor: context.scaffoldBg,
       appBar: AppBar(
-        title: const Text(
-          'Diálogos',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text('Diálogos',
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700)),
         centerTitle: true,
-        backgroundColor: context.surfaceColor,
+        backgroundColor: context.scaffoldBg,
         foregroundColor: context.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2),
+          child: Container(height: 2, color: context.borderColor),
+        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: ResponsiveBody(
+        maxWidth: 680,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
           children: [
-            // Header
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.purple[400]!, Colors.purple[600]!],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.chat_bubble_outline,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Conversaciones',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'Practica Quechua en situaciones reales',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Nivel Básico
-            _buildDifficultySection(
-              context,
-              'Básico',
-              '🌱',
-              AppColors.success,
-              basicDialogues,
-            ),
-            const SizedBox(height: 20),
-
-            // Nivel Intermedio
-            _buildDifficultySection(
-              context,
-              'Intermedio',
-              '🌿',
-              Colors.orange,
-              intermediateDialogues,
-            ),
-            const SizedBox(height: 20),
-
-            // Nivel Avanzado
-            _buildDifficultySection(
-              context,
-              'Avanzado',
-              '🌳',
-              Colors.red,
-              advancedDialogues,
-            ),
+            _buildBanner(context, dialogues.length),
+            for (final entry in _levels.entries) ...[
+              const SizedBox(height: 28),
+              _buildLevelHeader(context, entry.value),
+              const SizedBox(height: 14),
+              for (final d
+                  in dialogues.where((d) => d['difficulty'] == entry.key))
+                _buildDialogueCard(context, d, entry.value.$2),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDifficultySection(
-    BuildContext context,
-    String title,
-    String emoji,
-    Color color,
-    List<Map<String, dynamic>> dialogues,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 24)),
-            const SizedBox(width: 8),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
+  Widget _buildBanner(BuildContext context, int total) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+      decoration: BoxDecoration(
+        color: _green,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        boxShadow: [
+          BoxShadow(color: AppColors.depth(_green), offset: const Offset(0, 5)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('CONVERSACIONES · $total DIÁLOGOS',
+                    style: AppFonts.caps.copyWith(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.85))),
+                const SizedBox(height: 6),
+                const Text(
+                  'Practica quechua en situaciones reales',
+                  style: TextStyle(
+                    fontFamily: AppFonts.display,
+                    fontSize: 22,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Escucha, responde y gana XP en cada conversación.',
+                  style: TextStyle(
+                      fontSize: 14, color: Colors.white.withValues(alpha: 0.9)),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(width: 12),
+          // Ilustración: dos globos de conversación superpuestos.
+          SizedBox(
+            width: 92,
+            height: 80,
+            child: Stack(children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                child: _bubble(Icons.chat_bubble_rounded, 58,
+                    Colors.white.withValues(alpha: 0.95), _green),
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: _bubble(Icons.chat_rounded, 46, const Color(0xFFE8A317),
+                    Colors.white),
+              ),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bubble(IconData icon, double size, Color bg, Color fg) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(size * 0.3),
+        ),
+        child: Icon(icon, color: fg, size: size * 0.55),
+      );
+
+  Widget _buildLevelHeader(
+      BuildContext context, (String, Color, IconData) level) {
+    final (title, color, icon) = level;
+    return Row(children: [
+      Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: [
+            BoxShadow(
+                color: AppColors.depth(color), offset: const Offset(0, 3)),
           ],
         ),
-        const SizedBox(height: 12),
-        ...dialogues.map(
-          (dialogue) => _buildDialogueCard(context, dialogue, color),
-        ),
-      ],
-    );
+        child: Icon(icon, color: Colors.white, size: 18),
+      ),
+      const SizedBox(width: 12),
+      Expanded(child: ApuSectionDivider(label: title, color: color)),
+    ]);
   }
 
   Widget _buildDialogueCard(
     BuildContext context,
     Map<String, dynamic> dialogue,
-    Color accentColor,
+    Color accent,
   ) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => DialogueScreen(
-                  dialogueId: dialogue['id'],
-                  dialogueTitle: dialogue['title'],
-                ),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                // Icono
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(
-                      dialogue['icon'],
-                      style: const TextStyle(fontSize: 28),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                // Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        dialogue['title'],
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: context.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        dialogue['subtitle'],
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: accentColor,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        dialogue['description'],
-                        style:
-                            TextStyle(fontSize: 12, color: context.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-                // XP reward
-                Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.star, color: Colors.amber, size: 16),
-                          const SizedBox(width: 4),
-                          Text(
-                            '+${dialogue['xpReward']}',
-                            style: const TextStyle(
-                              color: Colors.amber,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                      color: context.textSecondary,
-                    ),
-                  ],
-                ),
-              ],
+    final text = Theme.of(context).textTheme;
+    final icon = _icons[dialogue['id']] ?? Icons.forum_rounded;
+    final subtitleColor =
+        context.isDark ? Color.lerp(accent, Colors.white, 0.25)! : accent;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: ApuPressable(
+        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DialogueScreen(
+              dialogueId: dialogue['id'],
+              dialogueTitle: dialogue['title'],
             ),
           ),
+        ),
+        child: Row(
+          children: [
+            // Placa ilustrada con el color del nivel.
+            Container(
+              width: 58,
+              height: 58,
+              margin: const EdgeInsets.only(bottom: 4),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color.lerp(accent, Colors.white, 0.2)!, accent],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                      color: AppColors.depth(accent),
+                      offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Icon(icon, color: Colors.white, size: 30),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(dialogue['title'],
+                      style: text.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(dialogue['subtitle'],
+                      style: text.bodyMedium?.copyWith(
+                          color: subtitleColor,
+                          fontWeight: FontWeight.w700,
+                          fontStyle: FontStyle.italic)),
+                  const SizedBox(height: 2),
+                  Text(dialogue['description'], style: text.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.bolt_rounded,
+                      color: Color(0xFFE8A317), size: 20),
+                  Text('${dialogue['xpReward']} XP',
+                      style: AppFonts.caps.copyWith(
+                          fontSize: 13, color: const Color(0xFFE8A317))),
+                ]),
+                const SizedBox(height: 8),
+                Icon(Icons.chevron_right_rounded,
+                    color: context.textSecondary, size: 26),
+              ],
+            ),
+          ],
         ),
       ),
     );

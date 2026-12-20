@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message ?? 'Error de autenticacion'),
+          content: Text(e.message ?? 'Error de autenticación'),
           backgroundColor: Colors.red,
         ),
       );
@@ -180,14 +180,14 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 20),
         const Text(
-          'APUGO',
+          'apugo',
           style: TextStyle(
             fontFamily: AppFonts.display,
             fontFamilyFallback: AppFonts.sansFallback,
-            fontSize: 40,
+            fontSize: 48,
             fontWeight: FontWeight.w700,
             color: Colors.white,
-            letterSpacing: 1.2,
+            letterSpacing: -1,
           ),
         ),
         const SizedBox(height: 8),
@@ -220,11 +220,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Icon(chip.$1, size: 16, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text(
-                    chip.$2,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                  // Se ajusta en teléfonos angostos o con letra grande.
+                  Flexible(
+                    child: Text(
+                      chip.$2,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -249,14 +252,14 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.12),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+        // Tarjeta "táctil": borde de 2 px y canto inferior más grueso.
+        border: Border(
+          top: BorderSide(color: context.borderColor, width: 2),
+          left: BorderSide(color: context.borderColor, width: 2),
+          right: BorderSide(color: context.borderColor, width: 2),
+          bottom: BorderSide(color: context.borderColor, width: 6),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -278,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 8),
                 Text(
                   _isLogin
-                      ? 'Entra para seguir tus lecciones, practica y ranking semanal.'
+                      ? 'Entra para seguir tus lecciones, práctica y ranking semanal.'
                       : 'Guarda tu XP, desbloquea unidades y vuelve cuando quieras.',
                   style: TextStyle(
                     fontSize: 14,
@@ -297,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ],
                   style: TextStyle(color: textColor),
                   decoration: _buildInputDecoration(
-                    label: 'Correo electronico',
+                    label: 'Correo electrónico',
                     hint: 'tu@email.com',
                     icon: Icons.alternate_email_rounded,
                     fillColor: fieldColor,
@@ -305,7 +308,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   validator: (value) {
                     final email = value?.trim() ?? '';
                     if (email.isEmpty) return 'Ingresa tu correo';
-                    if (!email.contains('@')) return 'Correo invalido';
+                    if (!email.contains('@')) return 'Correo inválido';
                     return null;
                   },
                 ),
@@ -320,8 +323,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   onFieldSubmitted: (_) => _isLoading ? null : _authenticate(),
                   style: TextStyle(color: textColor),
                   decoration: _buildInputDecoration(
-                    label: 'Contrasena',
-                    hint: _isLogin ? 'Tu contrasena' : 'Minimo 6 caracteres',
+                    label: 'Contraseña',
+                    hint: _isLogin ? 'Tu contraseña' : 'Mínimo 6 caracteres',
                     icon: Icons.lock_outline_rounded,
                     fillColor: fieldColor,
                     trailing: IconButton(
@@ -337,8 +340,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   validator: (value) {
                     final password = value ?? '';
-                    if (password.isEmpty) return 'Ingresa tu contrasena';
-                    if (password.length < 6) return 'Minimo 6 caracteres';
+                    if (password.isEmpty) return 'Ingresa tu contraseña';
+                    if (password.length < 6) return 'Mínimo 6 caracteres';
                     return null;
                   },
                 ),
@@ -367,8 +370,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       Expanded(
                         child: Text(
                           _isLogin
-                              ? 'Tu progreso y racha se restauran automaticamente.'
-                              : 'Tu cuenta guardara XP, unidades y sesiones de practica.',
+                              ? 'Tu progreso y racha se restauran automáticamente.'
+                              : 'Tu cuenta guardará XP, unidades y sesiones de práctica.',
                           style: TextStyle(
                             fontSize: 13,
                             height: 1.35,
@@ -400,8 +403,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                     child: Text(
                       _isLogin
-                          ? 'Todavia no tienes cuenta? Registrate'
-                          : 'Ya tienes cuenta? Inicia sesion',
+                          ? '¿Todavía no tienes cuenta? Regístrate'
+                          : '¿Ya tienes cuenta? Inicia sesión',
                       style: TextStyle(
                         color: context.primaryAction,
                         fontFamily: AppFonts.display,
@@ -459,15 +462,10 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: BoxDecoration(
         color: selected ? context.cardColor : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
+        border: Border.all(
+          color: selected ? context.primaryAction : Colors.transparent,
+          width: 2,
+        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -477,10 +475,10 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
-              label,
+              label.toUpperCase(),
+              semanticsLabel: label,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
+              style: AppFonts.caps.copyWith(
                 color: selected ? context.primaryAction : context.textSecondary,
               ),
             ),

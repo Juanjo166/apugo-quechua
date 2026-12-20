@@ -4,7 +4,7 @@ import 'dart:math';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../data/lesson_data.dart';
-import '../../widgets/button_3d.dart';
+import '../../widgets/exercise_ui.dart';
 import '../../services/firestore_service.dart';
 import '../../services/audio_service.dart';
 import '../../widgets/achievement_unlocked_dialog.dart';
@@ -39,6 +39,9 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   List<String> selectedWords = [];
   List<String> availableWords = [];
 
+  /// Opción marcada antes de pulsar COMPROBAR.
+  String? _choice;
+
   late AnimationController _progressController;
   Animation<double>? _progressAnimation;
 
@@ -56,8 +59,13 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   void _loadQuestions() {
     // Combinar preguntas de todas las lecciones
     List<Map<String, dynamic>> allQuestions = [];
-    for (int i = 1; i <= 20; i++) {
-      allQuestions.addAll(LessonData.getQuestions(i));
+    // Se anota el título de la lección de origen al cargar, para no
+    // recorrer todo el catálogo en cada reconstrucción de la pantalla.
+    for (final lesson
+        in LessonData.lessons.where((l) => (l['id'] as int) <= 20)) {
+      for (final q in LessonData.getQuestions(lesson['id'] as int)) {
+        allQuestions.add({...q, '_lessonTitle': lesson['title']});
+      }
     }
     // Mezclar y tomar 15 preguntas aleatorias
     allQuestions.shuffle(Random());
@@ -66,6 +74,7 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
   }
 
   void _setupCurrentQuestion() {
+    _choice = null;
     final q = questions[currentQuestion];
     if (q['type'] == 'sentence') {
       final words = LessonData.getSentenceWords(q);
@@ -228,590 +237,164 @@ class _ReviewPracticeScreenState extends State<ReviewPracticeScreen>
 
     final q = questions[currentQuestion];
     final lessonInfo = _getLessonInfo(q);
+    final isSentence = q['type'] == 'sentence';
+    final isCorrect = selectedAnswer == q['correct'];
 
-    return Scaffold(
-      backgroundColor: context.scaffoldBg,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.white),
-          onPressed: () => _showExitDialog(),
-        ),
-        backgroundColor: AppColors.primary,
-        elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AnimatedBuilder(
-              animation: _progressController,
-              builder: (context, child) {
-                return LinearProgressIndicator(
-                  value: _progressAnimation?.value ?? 0,
-                  backgroundColor: Colors.white.withValues(alpha: 0.3),
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                  minHeight: 8,
-                  borderRadius: BorderRadius.circular(4),
-                );
-              },
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${currentQuestion + 1} / ${questions.length}',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.8),
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.bolt, color: Colors.amber, size: 18),
-                Text(
-                  '$score',
-                  style: const TextStyle(
-                    color: AppColors.success,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+    return ExerciseExitGuard(
+        title: '¿Salir del repaso?',
+        message: 'Perderás el avance de este repaso.',
+        child: Scaffold(
+          backgroundColor: context.scaffoldBg,
+          appBar: ExerciseTopBar(
+            progress:
+                (currentQuestion + (showResult ? 1 : 0)) / questions.length,
+            onClose: _showExitDialog,
+            trailing: ExerciseCounter(
+                icon: Icons.bolt_rounded,
+                value: '$score',
+                color: const Color(0xFFE8A317)),
           ),
-        ],
-      ),
-      body: ResponsiveBody(
-        maxWidth: 600,
-        child: Column(
-          children: [
-            // Indicador de lección
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-              color: AppColors.successContainer,
-              child: Row(
-                children: [
-                  Text(
-                    lessonInfo['icon'],
-                    style: const TextStyle(fontSize: 20),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    lessonInfo['title'],
-                    style: const TextStyle(
-                      color: AppColors.onSuccessContainer,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Emoji de pregunta
-                    Center(
-                      child: Text(
-                        q['image'] ?? '❓',
-                        style: const TextStyle(fontSize: 70),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Pregunta
-                    Text(
-                      q['question'],
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: context.textPrimary,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    // Opciones según tipo de pregunta
-                    if (q['type'] == 'sentence')
-                      _buildSentenceExercise(q)
-                    else
-                      Expanded(
-                        child: ListView(
-                          children: q['options']
-                              .map<Widget>((opt) => _buildOption(
-                                    opt,
-                                    q['correct'],
-                                  ))
-                              .toList(),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            // Panel inferior
-            _buildBottomPanel(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Map<String, dynamic> _getLessonInfo(Map<String, dynamic> question) {
-    // Buscar a qué lección pertenece esta pregunta
-    for (var lesson in LessonData.lessons) {
-      final lessonQuestions = LessonData.getQuestions(lesson['id']);
-      if (lessonQuestions.any((q) => q['question'] == question['question'])) {
-        return {
-          'icon': lesson['icon'],
-          'title': lesson['title'],
-        };
-      }
-    }
-    return {'icon': '📚', 'title': 'Repaso'};
-  }
-
-  Widget _buildOption(String text, String correct) {
-    bool isSelected = selectedAnswer == text;
-    bool isCorrect = text == correct;
-
-    Color bgColor = context.cardColor;
-    Color borderColor = context.borderColor;
-
-    if (showResult && isCorrect) {
-      bgColor = AppColors.successLight;
-      borderColor = AppColors.success;
-    } else if (showResult && isSelected && !isCorrect) {
-      bgColor = AppColors.errorLight;
-      borderColor = AppColors.error;
-    } else if (isSelected) {
-      bgColor = AppColors.successContainer;
-      borderColor = AppColors.success;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GestureDetector(
-        onTap: showResult ? null : () => _checkAnswer(text),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: borderColor,
-                offset: const Offset(0, 3),
-                blurRadius: 0,
-              )
-            ],
-          ),
-          child: Row(
+          body: Column(
             children: [
               Expanded(
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected
-                        ? AppColors.onSuccessContainer
-                        : context.textPrimary,
+                child: ResponsiveBody(
+                  maxWidth: 600,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ExerciseTag(
+                            icon: Icons.replay_rounded,
+                            label: 'Repaso · ${lessonInfo['title']}',
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ExerciseHeading(
+                          kicker:
+                              'Pregunta ${currentQuestion + 1} de ${questions.length}',
+                          question: q['question'],
+                          image: q['image'],
+                        ),
+                        const SizedBox(height: 24),
+                        if (isSentence)
+                          ExerciseSentenceBuilder(
+                            selected: selectedWords,
+                            available: availableWords,
+                            locked: showResult,
+                            onAdd: _selectWord,
+                            onRemove: _removeWord,
+                          )
+                        else
+                          for (var i = 0; i < q['options'].length; i++)
+                            _buildOption(q['options'][i], q['correct'], i + 1),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              if (showResult && isCorrect)
-                const Icon(Icons.check_circle, color: AppColors.success),
-              if (showResult && isSelected && !isCorrect)
-                const Icon(Icons.cancel, color: AppColors.error),
+              ExerciseFeedbackPanel(
+                showResult: showResult,
+                isCorrect: isCorrect,
+                correctAnswer: '${q['correct']}',
+                canCheck:
+                    isSentence ? selectedWords.isNotEmpty : _choice != null,
+                onCheck: () => isSentence
+                    ? _checkSentenceAnswer()
+                    : _checkAnswer(_choice!),
+                onContinue: _nextQuestion,
+                continueText: currentQuestion < questions.length - 1
+                    ? 'Continuar'
+                    : 'Finalizar',
+              ),
             ],
           ),
-        ),
-      ),
+        ));
+  }
+
+  Map<String, dynamic> _getLessonInfo(Map<String, dynamic> question) =>
+      {'title': question['_lessonTitle'] ?? 'Repaso'};
+
+  Widget _buildOption(String text, String correct, int number) {
+    final isCorrect = text == correct;
+    final state = showResult
+        ? (isCorrect
+            ? OptionState.correct
+            : (selectedAnswer == text ? OptionState.wrong : OptionState.idle))
+        : (_choice == text ? OptionState.selected : OptionState.idle);
+    return ExerciseOption(
+      text: text,
+      number: number,
+      state: state,
+      onTap: showResult ? null : () => setState(() => _choice = text),
     );
   }
 
-  Widget _buildSentenceExercise(Map<String, dynamic> q) {
-    final isCorrect = selectedWords.join(' ') == q['correct'];
-
-    return Expanded(
-      child: Column(
-        children: [
-          // Área de respuesta (palabras seleccionadas)
-          Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 60),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: showResult
-                  ? (isCorrect ? AppColors.successLight : AppColors.errorLight)
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: showResult
-                    ? (isCorrect ? AppColors.success : AppColors.error)
-                    : context.borderColor,
-                width: 2,
-              ),
-            ),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: selectedWords
-                  .map((word) => GestureDetector(
-                        onTap: showResult ? null : () => _removeWord(word),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: AppColors.success,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: AppColors.onSuccessContainer,
-                                offset: Offset(0, 3),
-                                blurRadius: 0,
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            word,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ),
-          const SizedBox(height: 20),
-          // Palabras disponibles
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: availableWords
-                .map((word) => GestureDetector(
-                      onTap: showResult ? null : () => _selectWord(word),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: context.cardColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border:
-                              Border.all(color: context.borderColor, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: context.borderColor,
-                              offset: const Offset(0, 3),
-                              blurRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          word,
-                          style: TextStyle(
-                            color: context.textPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ))
-                .toList(),
-          ),
-          const Spacer(),
-          // Botón comprobar
-          if (!showResult && selectedWords.isNotEmpty)
-            SizedBox(
-              width: double.infinity,
-              child: Button3D(
-                text: 'COMPROBAR',
-                color: AppColors.success,
-                onPressed: _checkSentenceAnswer,
-              ),
-            ),
-          if (showResult)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color:
-                    isCorrect ? AppColors.successLight : AppColors.errorLight,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    isCorrect ? Icons.check_circle : Icons.cancel,
-                    color: isCorrect ? AppColors.success : AppColors.error,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      isCorrect ? '¡Correcto!' : 'Respuesta: ${q['correct']}',
-                      style: TextStyle(
-                        color: isCorrect ? AppColors.success : AppColors.error,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBottomPanel() {
-    if (!showResult) return const SizedBox.shrink();
-
-    final q = questions[currentQuestion];
-    final isCorrect = selectedAnswer == q['correct'] ||
-        (q['type'] == 'sentence' && selectedWords.join(' ') == q['correct']);
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isCorrect ? AppColors.successLight : AppColors.errorLight,
-        border: Border(
-          top: BorderSide(
-            color: isCorrect ? AppColors.success : AppColors.error,
-            width: 2,
-          ),
-        ),
-      ),
-      child: SafeArea(
-        child: SizedBox(
-          width: double.infinity,
-          child: Button3D(
-            text: currentQuestion < questions.length - 1
-                ? 'CONTINUAR'
-                : 'FINALIZAR',
-            color: isCorrect ? AppColors.success : AppColors.error,
-            onPressed: _nextQuestion,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showExitDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('¿Salir del repaso?'),
-        content: const Text('Perderás tu progreso actual.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
-            child: const Text('Salir', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
+  Future<void> _showExitDialog() async {
+    if (await confirmExerciseExit(context,
+            title: '¿Salir del repaso?',
+            message: 'Perderás el avance de este repaso.') &&
+        mounted) {
+      Navigator.pop(context);
+    }
   }
 
   Widget _buildCompletedScreen() {
     final percentage = (correctAnswers / questions.length * 100).round();
     final isPerfect = correctAnswers == questions.length;
+    final blocked = _isSavingProgress || _saveError != null;
 
-    return Scaffold(
-      backgroundColor: isPerfect ? Colors.amber : AppColors.success,
-      body: SafeArea(
-        child: ResponsiveBody(
-          maxWidth: 600,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  isPerfect ? '🏆' : '🎉',
-                  style: const TextStyle(fontSize: 80),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  isPerfect ? '¡Perfecto!' : '¡Repaso Completado!',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isPerfect
-                      ? '¡Sin errores! Eres increíble 🌟'
-                      : 'Sigue practicando para mejorar',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 40),
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: context.cardColor,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _buildStatItem(
-                            icon: Icons.bolt,
-                            value: _isSavingProgress
-                                ? '...'
-                                : '${_xpResult?.grantedXp ?? 0}',
-                            label: 'XP Ganado',
-                            color: Colors.amber,
-                          ),
-                          Container(
-                            width: 1,
-                            height: 50,
-                            color: context.dividerClr,
-                          ),
-                          _buildStatItem(
-                            icon: Icons.check_circle,
-                            value: '$correctAnswers/${questions.length}',
-                            label: 'Correctas',
-                            color: AppColors.success,
-                          ),
-                          Container(
-                            width: 1,
-                            height: 50,
-                            color: context.dividerClr,
-                          ),
-                          _buildStatItem(
-                            icon: Icons.percent,
-                            value: '$percentage%',
-                            label: 'Precisión',
-                            color: Colors.blue,
-                          ),
-                        ],
-                      ),
-                      PracticeXpCapNotice(result: _xpResult),
-                      PracticeSaveStatus(
-                        isSaving: _isSavingProgress,
-                        errorMessage: _saveError,
-                        onRetry: _saveProgress,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 40),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isSavingProgress || _saveError != null
-                        ? null
-                        : () {
-                            setState(() {
-                              _loadQuestions();
-                              currentQuestion = 0;
-                              score = 0;
-                              correctAnswers = 0;
-                              selectedAnswer = null;
-                              showResult = false;
-                              isCompleted = false;
-                              _xpResult = null;
-                              _saveError = null;
-                            });
-                            _updateProgress();
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor:
-                          isPerfect ? Colors.amber.shade700 : AppColors.success,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 4,
-                    ),
-                    child: const Text(
-                      'PRACTICAR DE NUEVO',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: _isSavingProgress || _saveError != null
-                      ? null
-                      : () => Navigator.pop(context),
-                  child: const Text(
-                    'Volver al menú',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatItem({
-    required IconData icon,
-    required String value,
-    required String label,
-    required Color color,
-  }) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 28),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: context.textSecondary,
-          ),
+    return ExerciseResultView(
+      icon: isPerfect ? Icons.emoji_events_rounded : Icons.replay_rounded,
+      color: isPerfect ? const Color(0xFFE8A317) : AppColors.primary,
+      title: isPerfect ? '¡Repaso perfecto!' : '¡Repaso completado!',
+      subtitle: isPerfect
+          ? 'Sin errores. Tu quechua está en forma.'
+          : 'Sigue practicando para afianzar lo aprendido.',
+      stats: [
+        ResultStat(
+            Icons.bolt_rounded,
+            _isSavingProgress ? '...' : '${_xpResult?.grantedXp ?? 0}',
+            'XP total',
+            const Color(0xFFE8A317)),
+        ResultStat(
+            Icons.check_circle_rounded,
+            '$correctAnswers/${questions.length}',
+            'Correctas',
+            AppColors.success),
+        ResultStat(Icons.track_changes_rounded, '$percentage%', 'Precisión',
+            AppColors.primary),
+      ],
+      extra: [
+        PracticeXpCapNotice(result: _xpResult),
+        PracticeSaveStatus(
+          isSaving: _isSavingProgress,
+          errorMessage: _saveError,
+          onRetry: _saveProgress,
         ),
       ],
+      primaryText: 'Practicar de nuevo',
+      onPrimary: blocked
+          ? null
+          : () {
+              setState(() {
+                _loadQuestions();
+                currentQuestion = 0;
+                score = 0;
+                correctAnswers = 0;
+                selectedAnswer = null;
+                showResult = false;
+                isCompleted = false;
+                _xpResult = null;
+                _saveError = null;
+              });
+              _updateProgress();
+            },
+      secondaryText: 'Volver al menú',
+      onSecondary: blocked ? null : () => Navigator.pop(context),
     );
   }
 }

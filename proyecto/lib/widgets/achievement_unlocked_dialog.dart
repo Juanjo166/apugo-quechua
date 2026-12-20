@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'achievement_badge.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/achievement.dart';
@@ -23,7 +24,7 @@ class AchievementUnlockedDialog extends StatefulWidget {
   }) {
     // Reproducir sonido de logro
     AudioService().playAchievement();
-    
+
     return showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -156,10 +157,10 @@ class _AchievementUnlockedDialogState extends State<AchievementUnlockedDialog>
                                 ],
                               ),
                               child: Center(
-                                child: Text(
-                                  widget.achievement.emoji,
-                                  style: const TextStyle(fontSize: 40),
-                                ),
+                                child: AchievementBadge(
+                                    achievement: widget.achievement,
+                                    unlocked: true,
+                                    size: 56),
                               ),
                             ),
                           );

@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../services/firestore_service.dart';
 import '../../services/course_progress_sync.dart';
 import '../../widgets/loading_states.dart';
+import '../../core/utils/responsive_utils.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   final bool isActive;
@@ -81,26 +82,46 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
     return Scaffold(
       backgroundColor: context.scaffoldBg,
-      appBar: AppBar(
-        title: Text(
-          'Ranking',
-          style: TextStyle(
-            color: context.textPrimary,
-            fontWeight: FontWeight.bold,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(208),
+        child: SafeArea(
+          bottom: false,
+          child: ResponsiveBody(
+            maxWidth: 640,
+            child: Column(
+              children: [
+                const SizedBox(height: 18),
+                const _LeagueBadges(),
+                const SizedBox(height: 12),
+                Text('Ranking de APUGO',
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('Gana XP en tus lecciones para subir posiciones',
+                    style: Theme.of(context).textTheme.bodyMedium),
+                const SizedBox(height: 8),
+                TabBar(
+                  controller: _tabController,
+                  labelColor: context.primaryAction,
+                  unselectedLabelColor: context.textSecondary,
+                  labelStyle: AppFonts.caps,
+                  unselectedLabelStyle: AppFonts.caps,
+                  indicatorColor: context.primaryAction,
+                  indicatorWeight: 3,
+                  dividerColor: context.borderColor,
+                  dividerHeight: 2,
+                  tabs: const [
+                    Tab(
+                        child:
+                            Text('ESTA SEMANA', semanticsLabel: 'Esta semana')),
+                    Tab(child: Text('TODOS', semanticsLabel: 'Todos')),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        backgroundColor: context.surfaceColor,
-        elevation: 0,
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: AppColors.primary,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(text: 'Esta Semana'),
-            Tab(text: 'Todos'),
-          ],
         ),
       ),
       body: TabBarView(
@@ -129,7 +150,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
         if (snapshot.hasError) {
           return ErrorState(
-            message: 'No se pudo cargar el ranking: ${snapshot.error}',
+            message:
+                'No pudimos cargar el ranking. Revisa tu conexión e inténtalo de nuevo.',
             onRetry: _refresh,
           );
         }
@@ -146,263 +168,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           );
         }
 
-        int? myPosition;
-        for (int i = 0; i < leaderboard.length; i++) {
-          if (leaderboard[i]['uid'] == currentUserId) {
-            myPosition = i + 1;
-            break;
-          }
-        }
-
-        return Column(
-          children: [
-            if (leaderboard.length >= 3)
-              _buildTop3(
-                leaderboard.take(3).toList(),
-                currentUserId,
-                weekly: weekly,
-              ),
-            if (myPosition != null && myPosition > 3)
-              _buildMyPositionCard(
-                leaderboard[myPosition - 1],
-                myPosition,
-                weekly: weekly,
-              ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                itemCount: leaderboard.length < 3
-                    ? leaderboard.length
-                    : leaderboard.length - 3,
-                itemBuilder: (context, index) {
-                  final position =
-                      leaderboard.length < 3 ? index + 1 : index + 4;
-                  final user = leaderboard[position - 1];
-                  final isMe = user['uid'] == currentUserId;
-
-                  return _buildLeaderboardItem(
-                    user,
-                    position,
-                    isMe,
-                    weekly: weekly,
-                  );
-                },
-              ),
-            ),
-          ],
+        return ResponsiveBody(
+          maxWidth: 640,
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            itemCount: leaderboard.length,
+            itemBuilder: (context, index) {
+              final user = leaderboard[index];
+              final isMe = user['uid'] == currentUserId;
+              return Column(children: [
+                _buildLeaderboardItem(user, index + 1, isMe, weekly: weekly),
+                // Zona de medallas: los tres primeros puestos.
+                if (index == 2 && leaderboard.length > 3) const _ZoneDivider(),
+              ]);
+            },
+          ),
         );
       },
-    );
-  }
-
-  Widget _buildTop3(
-    List<Map<String, dynamic>> top3,
-    String? currentUserId, {
-    required bool weekly,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            context.isDark
-                ? AppColors.tertiary.withValues(alpha: 0.08)
-                : AppColors.tertiary,
-            context.scaffoldBg,
-          ],
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (top3.length > 1)
-            _buildPodiumItem(top3[1], 2, currentUserId, weekly: weekly),
-          _buildPodiumItem(top3[0], 1, currentUserId, weekly: weekly),
-          if (top3.length > 2)
-            _buildPodiumItem(top3[2], 3, currentUserId, weekly: weekly),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPodiumItem(
-    Map<String, dynamic> user,
-    int position,
-    String? currentUserId, {
-    required bool weekly,
-  }) {
-    final isMe = user['uid'] == currentUserId;
-    final displayName = _displayNameForUser(user);
-    final xp = _getXpValue(user, weekly: weekly);
-
-    final colors = {
-      1: AppColors.tertiary,
-      2: Colors.grey.shade400,
-      3: Colors.brown.shade300,
-    };
-    final heights = {1: 100.0, 2: 70.0, 3: 50.0};
-    final avatarSizes = {1: 50.0, 2: 40.0, 3: 35.0};
-    final medalIcons = {
-      1: Icons.emoji_events,
-      2: Icons.workspace_premium,
-      3: Icons.military_tech,
-    };
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          medalIcons[position],
-          size: position == 1 ? 32 : 24,
-          color: colors[position],
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isMe ? AppColors.primary : colors[position]!,
-              width: 3,
-            ),
-            boxShadow: isMe
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      spreadRadius: 2,
-                    ),
-                  ]
-                : null,
-          ),
-          child: CircleAvatar(
-            radius: avatarSizes[position],
-            backgroundColor: colors[position]!.withValues(alpha: 0.2),
-            child: Text(
-              displayName[0].toUpperCase(),
-              style: TextStyle(
-                fontSize: avatarSizes[position]! * 0.6,
-                fontWeight: FontWeight.bold,
-                color: colors[position],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: 80,
-          child: Text(
-            isMe ? 'Tu' : displayName,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: isMe ? AppColors.primary : context.textPrimary,
-            ),
-          ),
-        ),
-        Text(
-          '$xp XP',
-          style: TextStyle(
-            fontSize: 11,
-            color: context.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: 70,
-          height: heights[position],
-          decoration: BoxDecoration(
-            color: colors[position],
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                colors[position]!,
-                colors[position]!.withValues(alpha: 0.7),
-              ],
-            ),
-          ),
-          child: Center(
-            child: Text(
-              '$position',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 24,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMyPositionCard(
-    Map<String, dynamic> user,
-    int position, {
-    required bool weekly,
-  }) {
-    final xp = _getXpValue(user, weekly: weekly);
-
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary, width: 2),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: Text(
-                '#$position',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              weekly ? 'Tu posicion semanal' : 'Tu posicion actual',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: context.textPrimary,
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              const Icon(Icons.bolt, color: AppColors.warning, size: 20),
-              Text(
-                '$xp XP',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -415,101 +197,154 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     final displayName = _displayNameForUser(user);
     final xp = _getXpValue(user, weekly: weekly);
     final streak = user['streak'] ?? 0;
+    const medals = {
+      1: Color(0xFFE8A317),
+      2: Color(0xFF9AA7B0),
+      3: Color(0xFFC0773A),
+    };
+    final avatarColor = AppColors.unitColors[
+        displayName.codeUnits.fold<int>(0, (a, b) => a + b) %
+            AppColors.unitColors.length];
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color:
-            isMe ? AppColors.primary.withValues(alpha: 0.1) : context.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: isMe ? Border.all(color: AppColors.primary, width: 2) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(
-              alpha: context.isDark ? 0.15 : 0.03,
-            ),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: isMe ? context.selectedBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadii.md),
       ),
       child: Row(
         children: [
           SizedBox(
-            width: 30,
-            child: Text(
-              '$position',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: isMe ? AppColors.primary : context.textSecondary,
-              ),
-            ),
+            width: 40,
+            child: medals[position] != null
+                ? Icon(Icons.military_tech_rounded,
+                    color: medals[position], size: 32)
+                : Text(
+                    '$position',
+                    textAlign: TextAlign.center,
+                    style: AppFonts.button.copyWith(
+                      fontSize: 17,
+                      color: context.textSecondary,
+                    ),
+                  ),
           ),
+          const SizedBox(width: 10),
           CircleAvatar(
-            radius: 20,
-            backgroundColor: isMe
-                ? AppColors.primary
-                : (context.isDark
-                    ? Colors.grey.shade700
-                    : Colors.grey.shade200),
+            radius: 24,
+            backgroundColor: avatarColor.withValues(alpha: 0.18),
             child: Text(
               displayName[0].toUpperCase(),
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: isMe ? Colors.white : context.textPrimary,
-              ),
+              style: AppFonts.button
+                  .copyWith(fontSize: 20, letterSpacing: 0, color: avatarColor),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isMe ? '$displayName (Tu)' : displayName,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isMe ? AppColors.primary : context.textPrimary,
-                  ),
+                  isMe ? '$displayName (Tú)' : displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color:
+                            isMe ? context.primaryAction : context.textPrimary,
+                      ),
                 ),
                 if (streak > 0)
                   Row(
                     children: [
-                      const Icon(
-                        Icons.local_fire_department,
-                        color: AppColors.warning,
-                        size: 14,
-                      ),
+                      const Icon(Icons.local_fire_department_rounded,
+                          color: AppColors.warning, size: 16),
+                      const SizedBox(width: 2),
                       Text(
-                        ' $streak dias',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.textSecondary,
-                        ),
+                        '$streak ${streak == 1 ? 'día' : 'días'} de racha',
+                        style: AppFonts.caps.copyWith(
+                            fontSize: 12,
+                            letterSpacing: 0.2,
+                            color: AppColors.warning),
                       ),
                     ],
                   ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: isMe
-                  ? AppColors.primary.withValues(alpha: 0.2)
-                  : context.subtleBg,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              '$xp XP',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: isMe ? AppColors.primary : context.textPrimary,
+          Text(
+            '$xp XP',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: isMe ? context.primaryAction : context.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Insignias de división decorativas sobre el ranking.
+class _LeagueBadges extends StatelessWidget {
+  const _LeagueBadges();
+
+  @override
+  Widget build(BuildContext context) {
+    const colors = [
+      Color(0xFF2E9E57),
+      Color(0xFF7A5AC8),
+      AppColors.primary,
+      Color(0xFFE8A317),
+      Color(0xFFE8892B),
+    ];
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < colors.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Container(
+              width: i == 2 ? 62 : 44,
+              height: i == 2 ? 62 : 44,
+              decoration: BoxDecoration(
+                color: i <= 2 ? colors[i] : context.subtleBg,
+                borderRadius: BorderRadius.circular(i == 2 ? 18 : 14),
+                border: Border.all(
+                    color: i <= 2
+                        ? AppColors.depth(colors[i])
+                        : context.borderColor,
+                    width: 3),
+              ),
+              child: Icon(
+                i <= 2 ? Icons.emoji_events_rounded : Icons.lock_rounded,
+                color: i <= 2 ? Colors.white : context.textSecondary,
+                size: i == 2 ? 34 : 22,
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Línea que separa a los tres primeros puestos del resto.
+class _ZoneDivider extends StatelessWidget {
+  const _ZoneDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.arrow_upward_rounded,
+              color: Color(0xFF2E9E57), size: 22),
+          const SizedBox(width: 8),
+          Text('ZONA DE MEDALLAS',
+              style: AppFonts.caps.copyWith(color: const Color(0xFF2E9E57))),
+          const SizedBox(width: 8),
+          const Icon(Icons.arrow_upward_rounded,
+              color: Color(0xFF2E9E57), size: 22),
         ],
       ),
     );

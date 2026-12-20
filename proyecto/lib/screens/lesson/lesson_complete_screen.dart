@@ -3,6 +3,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../widgets/animations.dart';
 import '../../services/audio_service.dart';
+import '../../widgets/button_3d.dart';
+import '../../widgets/exercise_ui.dart';
 
 class LessonCompleteScreen extends StatefulWidget {
   final int xpEarned;
@@ -64,6 +66,21 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
     super.dispose();
   }
 
+  static const _gold = Color(0xFFE8A317);
+
+  String get _summary {
+    final pct = widget.totalQuestions == 0
+        ? 0
+        : (widget.correctAnswers / widget.totalQuestions * 100).round();
+    final title =
+        widget.isPerfect ? '¡Lección perfecta!' : '¡Lección completada!';
+    return '$title ${widget.lessonTitle}. +${widget.xpEarned} XP, '
+        '${widget.correctAnswers}/${widget.totalQuestions} correctas, '
+        '$pct% de precisión.';
+  }
+
+  Color get _accent => widget.isPerfect ? _gold : AppColors.success;
+
   int get _starsEarned {
     final percentage = widget.correctAnswers / widget.totalQuestions;
     if (percentage == 1) return 3;
@@ -88,237 +105,204 @@ class _LessonCompleteScreenState extends State<LessonCompleteScreen>
           body: SafeArea(
             child: ResponsiveBody(
               maxWidth: 600,
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Spacer(),
-                    // Icono de celebración
-                    FadeSlideAnimation(
-                      delay: 0,
-                      child: Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: widget.isPerfect
-                              ? AppColors.warning.withValues(alpha: 0.2)
-                              : AppColors.success.withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          widget.isPerfect
-                              ? Icons.emoji_events_rounded
-                              : Icons.check_circle_rounded,
-                          size: 80,
-                          color: widget.isPerfect
-                              ? AppColors.warning
-                              : AppColors.success,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-
-                    // Título
-                    FadeSlideAnimation(
-                      delay: 1,
-                      child: Text(
-                        widget.isPerfect
-                            ? '¡Perfecto!'
-                            : '¡Lección Completada!',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          color: context.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    FadeSlideAnimation(
-                      delay: 2,
-                      child: Text(
-                        widget.lessonTitle,
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: context.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-
-                    // Estrellas
-                    FadeSlideAnimation(
-                      delay: 3,
-                      child: AnimatedBuilder(
-                        animation: _starAnimation,
-                        builder: (context, child) {
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(3, (index) {
-                              final isEarned = index < _starsEarned;
-                              final delay = index * 0.2;
-                              final progress =
-                                  ((_starAnimation.value - delay) / 0.6)
-                                      .clamp(0.0, 1.0);
-
-                              return Transform.scale(
-                                scale: isEarned ? progress : 0.8,
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
-                                  child: Icon(
-                                    Icons.star_rounded,
-                                    size: index == 1 ? 80 : 60,
-                                    color: isEarned
-                                        ? AppColors.warning
-                                        : (context.isDark
-                                            ? Colors.grey.shade600
-                                            : Colors.grey.shade300),
-                                  ),
-                                ),
-                              );
-                            }),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-
-                    // Stats
-                    FadeSlideAnimation(
-                      delay: 4,
-                      child: Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: context.cardColor,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: context.isDark ? 0.15 : 0.05,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+              // Se desplaza en teléfonos bajos o con letra grande.
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _StatItem(
-                              icon: Icons.bolt_rounded,
-                              iconColor: AppColors.warning,
-                              value: '+${widget.xpEarned}',
-                              label: 'XP',
+                            const Spacer(),
+                            // Un solo resumen para lectores de pantalla en vez
+                            // de leer medalla, estrellas y tarjetas por separado.
+                            Semantics(
+                              container: true,
+                              excludeSemantics: true,
+                              label: _summary,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Icono de celebración
+                                  FadeSlideAnimation(
+                                    delay: 0,
+                                    child: Container(
+                                      width: 128,
+                                      height: 128,
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Color.lerp(
+                                                _accent, Colors.white, 0.25)!,
+                                            _accent,
+                                          ],
+                                        ),
+                                        border: Border.all(
+                                            color: Colors.white, width: 5),
+                                        boxShadow: [
+                                          BoxShadow(
+                                              color: AppColors.depth(_accent),
+                                              offset: const Offset(0, 8)),
+                                        ],
+                                      ),
+                                      child: Icon(
+                                        widget.isPerfect
+                                            ? Icons.emoji_events_rounded
+                                            : Icons.check_rounded,
+                                        size: 72,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 32),
+
+                                  // Título
+                                  FadeSlideAnimation(
+                                    delay: 1,
+                                    child: Text(
+                                      widget.isPerfect
+                                          ? '¡Lección perfecta!'
+                                          : '¡Lección completada!',
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: context.isDark
+                                                  ? Color.lerp(_accent,
+                                                      Colors.white, 0.3)
+                                                  : AppColors.depth(_accent)),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+
+                                  FadeSlideAnimation(
+                                    delay: 2,
+                                    child: Text(
+                                      widget.lessonTitle,
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: context.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 40),
+
+                                  // Estrellas
+                                  FadeSlideAnimation(
+                                    delay: 3,
+                                    child: AnimatedBuilder(
+                                      animation: _starAnimation,
+                                      builder: (context, child) {
+                                        return Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: List.generate(3, (index) {
+                                            final isEarned =
+                                                index < _starsEarned;
+                                            final delay = index * 0.2;
+                                            final progress =
+                                                ((_starAnimation.value -
+                                                            delay) /
+                                                        0.6)
+                                                    .clamp(0.0, 1.0);
+
+                                            return Transform.scale(
+                                              scale: isEarned ? progress : 0.8,
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 8),
+                                                child: Icon(
+                                                  Icons.star_rounded,
+                                                  size: index == 1 ? 80 : 60,
+                                                  color: isEarned
+                                                      ? _gold
+                                                      : (context.isDark
+                                                          ? AppColors
+                                                              .darkSurfaceHighest
+                                                          : AppColors
+                                                              .lightSurfaceHighest),
+                                                ),
+                                              ),
+                                            );
+                                          }),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(height: 40),
+
+                                  // Stats
+                                  FadeSlideAnimation(
+                                    delay: 4,
+                                    child: Row(children: [
+                                      Expanded(
+                                        child: ResultStatCard(
+                                            stat: ResultStat(
+                                                Icons.bolt_rounded,
+                                                '+${widget.xpEarned}',
+                                                'XP total',
+                                                _gold)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: ResultStatCard(
+                                            stat: ResultStat(
+                                                Icons.check_circle_rounded,
+                                                '${widget.correctAnswers}/${widget.totalQuestions}',
+                                                'Correctas',
+                                                AppColors.success)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: ResultStatCard(
+                                            stat: ResultStat(
+                                                Icons.track_changes_rounded,
+                                                '${(widget.correctAnswers / widget.totalQuestions * 100).round()}%',
+                                                'Precisión',
+                                                AppColors.primary)),
+                                      ),
+                                    ]),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Container(
-                              width: 1,
-                              height: 40,
-                              color: context.dividerClr,
+
+                            const Spacer(),
+
+                            // Botón continuar
+                            FadeSlideAnimation(
+                              delay: 5,
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: Button3D(
+                                  text: 'Continuar',
+                                  color: AppColors.success,
+                                  onPressed: _closeLessonFlow,
+                                ),
+                              ),
                             ),
-                            _StatItem(
-                              icon: Icons.check_circle_rounded,
-                              iconColor: AppColors.success,
-                              value:
-                                  '${widget.correctAnswers}/${widget.totalQuestions}',
-                              label: 'Correctas',
-                            ),
-                            Container(
-                              width: 1,
-                              height: 40,
-                              color: context.dividerClr,
-                            ),
-                            _StatItem(
-                              icon: Icons.percent_rounded,
-                              iconColor: AppColors.primary,
-                              value:
-                                  '${(widget.correctAnswers / widget.totalQuestions * 100).round()}%',
-                              label: 'Precisión',
-                            ),
+                            const SizedBox(height: 16),
                           ],
                         ),
                       ),
                     ),
-
-                    const Spacer(),
-
-                    // Botón continuar
-                    FadeSlideAnimation(
-                      delay: 5,
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _closeLessonFlow,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.success,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 18),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            elevation: 4,
-                            shadowColor:
-                                AppColors.success.withValues(alpha: 0.4),
-                          ),
-                          child: const Text(
-                            'Continuar',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _StatItem extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String value;
-  final String label;
-
-  const _StatItem({
-    required this.icon,
-    required this.iconColor,
-    required this.value,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, color: iconColor, size: 28),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: context.textPrimary,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: context.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

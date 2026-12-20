@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
@@ -11,6 +16,13 @@ final themeService = ThemeService();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Android 15 dibuja la app de borde a borde; se activa en todas las
+  // versiones para que el aspecto sea el mismo y cada pantalla respete la
+  // muesca y la barra de gestos con SafeArea.
+  if (!kIsWeb) {
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  }
 
   // Inicializar Firebase con opciones de plataforma
   await Firebase.initializeApp(
@@ -40,10 +52,21 @@ class ApuGoApp extends StatelessWidget {
         return MaterialApp(
           title: 'ApuGo',
           debugShowCheckedModeBanner: false,
+          // Textos propios de Flutter (copiar/pegar, diálogos, calendario) en
+          // español, igual que el resto de la app.
+          locale: const Locale('es'),
+          supportedLocales: const [Locale('es')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeService.themeMode,
           home: const AuthWrapper(),
+          // Pantallas sin AppBar (camino, resultados) también fijan el color
+          // de los íconos de las barras del sistema.
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppTheme.overlayStyle(Theme.of(context).brightness),
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );
