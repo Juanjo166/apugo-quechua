@@ -66,7 +66,13 @@ class _PracticeScreenState extends State<PracticeScreen>
               SliverSafeArea(
                 bottom: false,
                 sliver: SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+                  // El fondo suma la altura de la barra de cristal (extendBody).
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    20,
+                    20,
+                    100 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       if (!wide) ...[

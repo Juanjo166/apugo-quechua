@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive_utils.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../../models/user_progress.dart';
 import '../../widgets/chatbot_fab.dart';
 import '../learn/learn_screen.dart';
@@ -85,15 +87,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // En móvil: usar bottom navigation bar
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final navBarColor = isDark ? AppColors.darkNavBar : AppColors.lightNavBar;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isCompact = screenWidth < 430;
-    final isVeryCompact = screenWidth < 370;
+    // En móvil: barra flotante de cristal líquido (estilo iOS 27). El
+    // contenido pasa por debajo (extendBody) y se refracta en la barra.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final current = appNavItems[_selectedIndex].color;
 
     return Scaffold(
+      extendBody: true,
       // De borde a borde en Android: el contenido se detiene bajo la barra
       // de estado para que al desplazarse no quede debajo del reloj.
       body: SafeArea(
@@ -105,37 +105,31 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       // Flutter lo eleva automáticamente por encima de la barra inferior.
       floatingActionButton: const ChatbotFab(),
-      // Barra inferior plana con borde superior de 2 px.
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: navBarColor,
-          border: Border(
-            top: BorderSide(color: context.borderColor, width: 2),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          minimum: EdgeInsets.symmetric(
-            horizontal: isCompact ? 6 : 10,
-            vertical: isCompact ? 6 : 8,
-          ),
-          child: Row(
-            children: [
-              for (var index = 0; index < appNavItems.length; index++)
-                Expanded(
-                  child: _NavBarItem(
-                    icon: appNavItems[index].icon,
-                    color: appNavItems[index].color,
-                    label: appNavItems[index].label,
-                    isSelected: _selectedIndex == index,
-                    compact: isCompact,
-                    veryCompact: isVeryCompact,
-                    onTap: () => _onTap(index),
-                  ),
-                ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: GlassTabBar.bottom(
+        selectedIndex: _selectedIndex,
+        onTabSelected: _onTap,
+        tabs: [
+          for (final item in appNavItems)
+            GlassTab(
+              icon: Icon(item.icon, color: item.color),
+              label: item.label,
+              semanticLabel: item.label,
+            ),
+        ],
+        // La gota (lente) usa el sombreador completo en Android/iOS; el
+        // fondo estático de la barra va en calidad estándar para ahorrar GPU
+        // y mantener 60/120 fps. En web el paquete ya usa la versión ligera.
+        quality: kIsWeb ? GlassQuality.standard : GlassQuality.premium,
+        backgroundQuality: GlassQuality.standard,
+        selectedLabelColor:
+            isDark ? Color.lerp(current, Colors.white, 0.35) : current,
+        unselectedLabelColor: context.textSecondary,
+        selectedLabelStyle: AppFonts.caps.copyWith(fontSize: 11),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        labelFontSize: 11,
+        // Escala al presionar la gota; el rebote al llegar lo da la física
+        // de gelatina nativa del paquete (IndicatorJellyPhysics.native).
+        pressScale: 1.06,
       ),
     );
   }
@@ -180,147 +174,4 @@ class _MobileHomePagesState extends State<_MobileHomePages> {
         physics: const NeverScrollableScrollPhysics(),
         children: widget.pages,
       );
-}
-
-class _NavBarItem extends StatefulWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final bool isSelected;
-  final bool compact;
-  final bool veryCompact;
-  final VoidCallback onTap;
-
-  const _NavBarItem({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.isSelected,
-    required this.compact,
-    required this.veryCompact,
-    required this.onTap,
-  });
-
-  @override
-  State<_NavBarItem> createState() => _NavBarItemState();
-}
-
-class _NavBarItemState extends State<_NavBarItem>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.9).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final unselectedColor = context.textSecondary;
-    final selectedColor = context.primaryAction;
-    final buttonRadius = widget.compact ? 18.0 : 20.0;
-    final itemPadding = EdgeInsets.symmetric(
-      horizontal: widget.compact ? (widget.veryCompact ? 8 : 10) : 12,
-      vertical: widget.compact ? 6 : 8,
-    );
-    final iconPadding = widget.compact ? 7.0 : 8.0;
-    final selectedIconSize = widget.compact ? 23.0 : 26.0;
-    final unselectedIconSize = widget.compact ? 20.0 : 23.0;
-    final selectedFontSize = widget.compact ? 10.5 : 12.0;
-    final unselectedFontSize = widget.compact ? 10.0 : 11.0;
-
-    return AnimatedBuilder(
-      animation: _scaleAnimation,
-      builder: (context, child) {
-        return Transform.scale(
-          scale: _scaleAnimation.value,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(buttonRadius),
-              onTap: widget.onTap,
-              onHighlightChanged: (isHighlighted) {
-                if (isHighlighted) {
-                  _controller.forward();
-                } else {
-                  _controller.reverse();
-                }
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                padding: itemPadding,
-                decoration: BoxDecoration(
-                  color: widget.isSelected
-                      ? context.selectedBg
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(buttonRadius),
-                  border: Border.all(
-                    color:
-                        widget.isSelected ? selectedColor : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      padding: EdgeInsets.all(iconPadding),
-                      decoration: const BoxDecoration(
-                        color: Colors.transparent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        widget.icon,
-                        size: widget.isSelected
-                            ? selectedIconSize
-                            : unselectedIconSize,
-                        color: widget.color,
-                      ),
-                    ),
-                    SizedBox(height: widget.compact ? 3 : 4),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      style: TextStyle(
-                        fontSize: widget.isSelected
-                            ? selectedFontSize
-                            : unselectedFontSize,
-                        fontWeight: widget.isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color:
-                            widget.isSelected ? selectedColor : unselectedColor,
-                      ),
-                      child: Text(
-                        widget.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 }

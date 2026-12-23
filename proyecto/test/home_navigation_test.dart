@@ -1,6 +1,7 @@
 import 'package:duolingo_clone/screens/home/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 const _app = MaterialApp(
   home: HomeScreen(
@@ -51,6 +52,33 @@ void main() {
     tester.view.physicalSize = const Size(1280, 900);
     await tester.pumpAndSettle();
     expect(find.text('Pagina 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('en movil la barra de cristal flota sobre el contenido', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app);
+
+    // El contenido pasa por debajo de la barra (extendBody).
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.extendBody, isTrue);
+    expect(find.byType(GlassTabBar), findsOneWidget);
+    // La lente dibuja una segunda copia de cada etiqueta para magnificarla,
+    // pero el lector de pantalla debe anunciar cada pestaña una sola vez.
+    final semantics = tester.ensureSemantics();
+    for (final label in ['Aprender', 'Practicar', 'Ranking', 'Perfil']) {
+      expect(find.text(label), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('^$label')), findsOneWidget);
+    }
+    semantics.dispose();
+
+    await tester.tap(find.text('Ranking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pagina 2').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/auth_wrapper.dart';
 import 'services/audio_service.dart';
@@ -38,7 +39,20 @@ void main() async {
     // En web, algunos servicios de audio pueden no estar disponibles
   }
 
-  runApp(const ApuGoApp());
+  // Precalienta los sombreadores del cristal líquido para que la barra
+  // inferior no tenga un primer cuadro lento.
+  try {
+    await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
+  } catch (e) {
+    debugPrint('Cristal líquido sin precalentar: $e');
+  }
+
+  runApp(LiquidGlassWidgets.wrap(
+    theme: const GlassThemeData.ios27(),
+    // El cristal sigue el tema claro/oscuro de la app.
+    brightnessResolver: Theme.maybeBrightnessOf,
+    child: const ApuGoApp(),
+  ));
 }
 
 class ApuGoApp extends StatelessWidget {
