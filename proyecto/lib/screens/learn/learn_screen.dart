@@ -220,7 +220,8 @@ class _LearnScreenState extends State<LearnScreen>
               ...nodes,
               // Espacio para que el botón del Tutor IA no tape la última
               // lección.
-              const SizedBox(height: 112),
+              // Espacio para el botón flotante y la barra de cristal (extendBody).
+              SizedBox(height: 112 + MediaQuery.paddingOf(context).bottom),
             ]),
           ),
         ),

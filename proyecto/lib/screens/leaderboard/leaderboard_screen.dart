@@ -171,7 +171,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         return ResponsiveBody(
           maxWidth: 640,
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            // El fondo suma la altura de la barra de cristal (extendBody).
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              100 + MediaQuery.paddingOf(context).bottom,
+            ),
             itemCount: leaderboard.length,
             itemBuilder: (context, index) {
               final user = leaderboard[index];

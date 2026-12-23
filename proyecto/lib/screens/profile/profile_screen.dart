@@ -117,7 +117,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 12),
                       _buildActions(),
                       // Espacio para que el botón del Tutor IA no tape la última fila.
-                      const SizedBox(height: 112),
+                      // Espacio para el botón flotante y la barra de cristal.
+                      SizedBox(
+                        height: 112 + MediaQuery.paddingOf(context).bottom,
+                      ),
                     ],
                   ),
                 ),
